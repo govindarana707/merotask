@@ -1,6 +1,6 @@
 # MeroTask — UI/UX Design System
 
-Version: 1.3 | Owner-approved dashboard reference, branding and global shell
+Version: 1.4 | Owner-approved dashboard reference, branding, compact sizing and global shell
 
 ## 1. Purpose
 This document is the single source of truth for MeroTask's visual design. Read it before implementing or modifying any frontend page. Preserve existing functionality. The owner-approved dashboard reference at `docs/design/dashboard-reference.png` defines the dashboard composition and styling; the reference is reconciled here. Preserve the existing palette and component conventions where compatible.
@@ -36,16 +36,29 @@ Use shared CSS custom properties; never scatter hardcoded values across pages. D
   --color-danger-bg: #fef2f2;
   --color-dedication-heart: #9c6570;
   --font-family: Inter, system-ui, -apple-system, sans-serif;
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-  --space-5: 20px;
-  --space-6: 24px;
-  --space-8: 32px;
-  --radius-control: 8px;
-  --radius-panel: 16px;
-  --header-height: 82px;
+  --font-size-root: 16px;
+  --font-size-small: 11px;
+  --font-size-meta: 11px;
+  --font-size-body: 13px;
+  --font-size-control: 12px;
+  --font-size-navigation: 13px;
+  --font-size-task: 13px;
+  --font-size-section: 16px;
+  --font-size-page: 22px;
+  --font-size-statistic: 28px;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --line-height-body: 1.4;
+  --space-1: 3px;
+  --space-2: 6px;
+  --space-3: 9px;
+  --space-4: 12px;
+  --space-5: 16px;
+  --space-6: 20px;
+  --space-8: 26px;
+  --radius-control: 6px;
+  --radius-panel: 12px;
+  --header-height: 60px;
   --content-max-width: 1440px;
 }
 ```
@@ -57,28 +70,28 @@ Use Inter consistently, with the system fallback if unavailable. Do not add a re
 
 | Role | Size | Weight | Line height |
 |---|---:|---:|---:|
-| Greeting | 36px | 700 | 1.2 |
-| Section heading | 24px | 700 | 1.3 |
-| Statistic | 40px | 700 | 1.2 |
-| Table task title | 20px | 700 | 1.3 |
-| Body / task title | 16px | 400–600 | 1.5 |
-| Button / navigation | 16px | 500–600 | 1.4 |
-| Metadata / status | 14px | 400–600 | 1.5 |
+| Greeting | 22px | 500–600 | 1.2 |
+| Section heading | 16px | 500–600 | 1.3 |
+| Statistic | 28px | 500–600 | 1.2 |
+| Task title | 13px | 500–600 | 1.3 |
+| Body | 13px | 400–600 | 1.4 |
+| Button / navigation | 13px | 500–600 | 1.4 |
+| Metadata / status | 11px | 400–600 | 1.4 |
 
 Use tabular numerals for clocks and statistics. Avoid bolding every label.
 
 ## 5. Shared application shell
 - Top navigation, never a desktop sidebar.
-- MeroTask wordmark at left with green "Mero" and dark "Task"; Dashboard, Tasks, Shop when implemented, Recurring Tasks, Profile and Settings links with consistent outline icons.
-- Use `public/assets/images/logo-icon.png` at 32 × 32px beside the wordmark in the shared navigation. Keep the image's aspect ratio and use its transparent background.
+- MeroTask wordmark at left with green "Mero" and dark "Task"; primary navigation in this order: Dashboard, Tasks, Recurring Tasks, Categories, Shop. Keep Loyalty Points and the Profile menu accessible, including Profile and Settings, with consistent outline icons.
+- Use `public/assets/images/logo-icon.png` at approximately 24–26px beside the wordmark in the shared navigation. Keep the image's aspect ratio and use its transparent background.
 - Use `public/assets/images/logo.png` on the login page when implemented, preserving its aspect ratio and transparent background; do not enlarge it beyond its natural size.
 - The shared document-head partial builds favicon, stylesheet and script URLs with `asset_url()`. Use `asset_url()` for local assets and `app_url()` for application-root links so URLs work whether `public` is the web root or a subdirectory.
 - Keep the shared top navigation sticky at the top with a solid surface, subtle bottom border and a light shadow only while scrolled. Keep dropdowns above page content and dialogs in the browser top layer.
 - Use a shared, non-sticky footer on application pages: `© 2026 MeroTask`, the centered dedication “Designed with purpose, developed in remembrance of Sani.” preceded by a small outlined muted-rose heart, and an application version only when an existing reliable source provides it. Stack and center the footer sections on narrow screens.
 - Profile menu at right with circular initial avatar, username and dropdown indicator. Profile, settings and sign-out actions remain demo-only until implemented.
 - Active navigation uses a subtle green background or underline, consistently across pages.
-- Center the main content with a maximum width of 1440px and 24–32px desktop gutters.
-- Use a 24px section gap and 16–24px panel padding. Prefer thin borders over shadows.
+- Center the main content with a maximum width of 1440px and compact desktop gutters.
+- Use 16–20px section gaps and 12–16px panel padding. Prefer thin borders over shadows.
 - Share header, footer if needed, buttons, form fields, badges, dialogs and feedback components through reusable templates and CSS.
 
 ## 6. Dashboard layout
@@ -118,8 +131,8 @@ Login uses the same wordmark, palette, typography, form controls and button styl
 
 ## 11. Component rules
 - Primary buttons: solid green, white text. Secondary buttons: white surface, neutral border. Destructive actions: semantic red.
-- Controls: minimum 36px desktop height; aim for 44px touch targets on mobile. Use visible keyboard focus outlines and distinct disabled/loading states.
-- Icons: consistent Lucide-like outline style, generally 16–22px, with accessible names for icon-only controls. Reuse local icons or inline SVG rather than adding a dependency unnecessarily.
+- Controls: minimum 36px desktop height and approximately 40px on mobile. Use visible keyboard focus outlines and distinct disabled/loading states.
+- Icons: consistent Lucide-like outline style, generally 14–18px, with accessible names for icon-only controls. Reuse local icons or inline SVG rather than adding a dependency unnecessarily.
 - Motion: short 120–180ms transitions for hover/focus only; honor prefers-reduced-motion.
 - Feedback: consistent inline errors and success messages; no unnecessary toast spam.
 
@@ -131,7 +144,7 @@ Login uses the same wordmark, palette, typography, form controls and button styl
 | 768–1023px | Stack dashboard columns when needed; summary wraps naturally; navigation may wrap |
 | < 768px | Single-column task sections; compact wrapping header navigation; greeting/date wrap; table rows reflow without horizontal page overflow |
 
-At narrow widths, task rows wrap metadata and actions rather than causing horizontal page overflow. Test at 360, 390, 768, 1024 and 1440px. Preserve readable content at 200% zoom.
+At narrow widths, task rows wrap metadata and actions rather than causing horizontal page overflow. Desktop task table rows should remain approximately 48–56px tall. Test at 360, 390, 768, 1024 and 1440px. Preserve readable content at 200% zoom.
 
 ## 13. Implementation and consistency checks
 - Read AGENTS.md and this document before frontend changes.
