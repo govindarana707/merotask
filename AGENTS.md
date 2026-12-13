@@ -6,3 +6,4 @@
 - Keep database timestamps in UTC; convert to `Asia/Kathmandu` only for display.
 - Use PDO prepared statements for database queries and keep credentials out of version control.
 - Run PHP syntax checks and the narrowest relevant verification after PHP changes.
+- Read and comply with `UI-UX.md` for every frontend task. Treat it as the visual source of truth and do not modify it without owner approval.
