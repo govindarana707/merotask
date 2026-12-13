@@ -6,6 +6,9 @@
     <link rel="icon" href="<?= e(asset_url('images/favicon.ico')) ?>" type="image/x-icon">
     <link rel="stylesheet" href="<?= e(asset_url('css/app.css')) ?>">
     <link rel="stylesheet" href="<?= e(asset_url('css/async-ui.css')) ?>">
+    <?php foreach (($pageStyles ?? []) as $pageStyle): ?>
+        <link rel="stylesheet" href="<?= e(asset_url($pageStyle)) ?>">
+    <?php endforeach; ?>
     <script src="<?= e(asset_url('js/app-shell.js')) ?>" defer></script>
     <script src="<?= e(asset_url('js/api-client.js')) ?>" defer></script>
     <script src="<?= e(asset_url('js/async-ui.js')) ?>" defer></script>

@@ -18,6 +18,9 @@
     const emptyState = document.querySelector('[data-routine-empty]');
     const filterEmptyState = document.querySelector('[data-filter-empty]');
     const weekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+    const weekdayShortNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    const iconTemplates = new Map([...document.querySelectorAll('[data-routine-icon]')]
+        .map((template) => [template.dataset.routineIcon, template.content.firstElementChild]));
     const dateFormatter = new Intl.DateTimeFormat('en-US', {
         timeZone: 'Asia/Kathmandu',
         month: 'short',
@@ -26,6 +29,7 @@
     });
     let activeFrequency = 'all';
     let noticeTimeout;
+    let openMenuTrigger = null;
 
     function element(tag, className = '', text = '') {
         const node = document.createElement(tag);
@@ -85,6 +89,65 @@
         return `${summary}.`;
     }
 
+    function scheduleFrequency(routine) {
+        if (routine.frequency === 'daily') {
+            return 'Daily';
+        }
+        if (routine.frequency === 'weekly') {
+            const selectedDays = routine.weekdays
+                .slice()
+                .sort((first, second) => first - second);
+            if (selectedDays.length === 1) {
+                return `Every ${weekdays[selectedDays[0] - 1]}`;
+            }
+            return selectedDays
+                .map((day) => weekdayShortNames[day - 1])
+                .join(', ') || 'Weekly';
+        }
+        if (routine.frequency === 'monthly') {
+            return `Monthly · ${ordinal(Number(routine.monthDay))}`;
+        }
+        const unit = routine.intervalUnit.replace(/s$/, '');
+        const count = Number(routine.intervalCount);
+        return `Every ${count} ${unit}${count === 1 ? '' : 's'}`;
+    }
+
+    function categoryIconName(routine) {
+        const normalized = routine.category.toLocaleLowerCase();
+        const taskName = routine.name.toLocaleLowerCase();
+        if (taskName.includes('plant')) {
+            return 'sprout';
+        }
+        if (taskName.includes('budget') || taskName.includes('finance') || taskName.includes('money')) {
+            return 'wallet';
+        }
+        if (normalized.includes('health') || normalized.includes('fitness')) {
+            return 'heart';
+        }
+        if (normalized.includes('growth') || normalized.includes('education') || normalized.includes('study')) {
+            return 'book-open';
+        }
+        if (normalized.includes('household') || normalized.includes('home')) {
+            return 'home';
+        }
+        if (normalized.includes('work')) {
+            return 'tasks';
+        }
+        return 'calendar';
+    }
+
+    function appendIcon(container, name, className = '') {
+        const templateIcon = iconTemplates.get(name);
+        if (!templateIcon) {
+            return;
+        }
+        const icon = templateIcon.cloneNode(true);
+        if (className) {
+            icon.classList.add(className);
+        }
+        container.append(icon);
+    }
+
     function updateSummary() {
         const frequency = form.elements.frequency.value;
         const selectedDays = [...form.querySelectorAll('input[name="weekdays"]:checked')]
@@ -129,62 +192,108 @@
         document.querySelector('[data-total-routines]').textContent = String(routines.length);
         document.querySelector('[data-active-routines]').textContent = String(activeCount);
         document.querySelector('[data-paused-routines]').textContent = String(routines.length - activeCount);
+        document.querySelector('[data-counted-routines]').textContent = String(routines.length);
     }
 
     function createRoutineRow(routine) {
-        const row = element('article', 'recurring-row');
+        const row = element('tr', 'recurring-table__row');
         row.dataset.routineId = routine.id;
         row.dataset.frequency = routine.frequency;
         row.dataset.status = routine.active ? 'active' : 'paused';
         row.dataset.search = `${routine.name} ${routine.category}`.toLocaleLowerCase();
 
-        const main = element('div', 'recurring-row__main');
-        const titleLine = element('div', 'recurring-row__title-line');
-        titleLine.append(element('h3', 'recurring-row__name', routine.name));
-        const status = element('span', `recurring-status recurring-status--${routine.active ? 'active' : 'paused'}`, routine.active ? 'Active' : 'Paused');
-        titleLine.append(status);
-        main.append(titleLine);
-        const priority = routine.priority.charAt(0).toLocaleUpperCase() + routine.priority.slice(1);
-        main.append(element('p', 'recurring-row__category', `${routine.category} · ${priority} priority`));
-        if (routine.description) {
-            main.append(element('p', 'recurring-row__description', routine.description));
+        const taskCell = element('td', 'recurring-table__task-cell');
+        const taskContent = element('div', 'recurring-table__task-content');
+        const iconName = categoryIconName(routine);
+        const categoryIcon = element('span', `recurring-category-icon recurring-category-icon--${iconName}`);
+        appendIcon(categoryIcon, iconName);
+        const taskCopy = element('div', 'recurring-table__task-copy');
+        taskCopy.append(
+            element('h3', 'recurring-table__task-name', routine.name),
+            element('p', 'recurring-table__category', routine.category)
+        );
+        taskContent.append(categoryIcon, taskCopy);
+        taskCell.append(taskContent);
+
+        const scheduleCell = element('td', 'recurring-table__schedule-cell');
+        scheduleCell.dataset.label = 'Schedule';
+        const scheduleCopy = element('div', 'recurring-table__schedule-copy');
+        scheduleCopy.append(
+            element('p', 'recurring-table__schedule-frequency', scheduleFrequency(routine))
+        );
+        const scheduleTime = element('p', 'recurring-table__schedule-time');
+        appendIcon(scheduleTime, 'clock');
+        scheduleTime.append(element('span', '', routine.dueTime ? formatTime(routine.dueTime) : 'Anytime'));
+        scheduleCopy.append(scheduleTime);
+        scheduleCell.append(scheduleCopy);
+
+        const nextCell = element('td', 'recurring-table__next-cell');
+        nextCell.dataset.label = 'Next Run';
+        const hasNextRun = routine.active && routine.nextOccurrence;
+        const nextRun = element('span', `recurring-table__next-run${hasNextRun ? '' : ' recurring-table__next-run--empty'}`);
+        if (hasNextRun) {
+            appendIcon(nextRun, 'calendar');
+            nextRun.append(element('span', '', formatDate(routine.nextOccurrence)));
+        } else {
+            nextRun.textContent = '—';
         }
-        main.append(element('p', 'recurring-row__schedule', recurrenceSummary(routine)));
+        nextCell.append(nextRun);
 
-        const details = element('dl', 'recurring-row__details');
-        const detailsItems = [
-            ['Next', routine.nextOccurrence ? formatDate(routine.nextOccurrence) : 'Not set'],
-            ['Due time', routine.dueTime ? formatTime(routine.dueTime) : 'Not set'],
-            ['Reward', `${Number(routine.completionReward).toLocaleString()} LP`, 'recurring-points--reward'],
-            ['Penalty', `${Number(routine.failurePenalty).toLocaleString()} LP`, 'recurring-points--penalty'],
-        ];
-        detailsItems.forEach(([label, value, valueClass = '']) => {
-            const item = element('div', 'recurring-row__detail');
-            item.append(element('dt', '', label));
-            item.append(element('dd', valueClass, value));
-            details.append(item);
+        const pointsCell = element('td', 'recurring-table__points-cell');
+        pointsCell.dataset.label = 'LP';
+        const pointsCopy = element('div', 'recurring-table__points-copy');
+        const penalty = Number(routine.failurePenalty);
+        pointsCopy.append(
+            element('span', 'recurring-table__reward', `+${Number(routine.completionReward).toLocaleString()} LP`),
+            element('span', `recurring-table__penalty${penalty === 0 ? ' recurring-table__penalty--zero' : ''}`, `${penalty === 0 ? '' : '−'}${penalty.toLocaleString()} LP`)
+        );
+        pointsCell.append(pointsCopy);
+
+        const statusCell = element('td', 'recurring-table__status-cell');
+        statusCell.dataset.label = 'Status';
+        statusCell.append(element(
+            'span',
+            `recurring-status-badge${routine.active ? ' recurring-status-badge--active' : ''}`,
+            routine.active ? 'Active' : 'Paused'
+        ));
+
+        const actionsCell = element('td', 'recurring-table__actions-cell');
+        actionsCell.dataset.label = 'Actions';
+        const menuId = `routine-actions-${routine.id}`;
+        const menuTrigger = element('button', 'recurring-action-trigger');
+        menuTrigger.type = 'button';
+        menuTrigger.setAttribute('aria-label', `Actions for ${routine.name}`);
+        menuTrigger.setAttribute('aria-haspopup', 'menu');
+        menuTrigger.setAttribute('aria-expanded', 'false');
+        menuTrigger.setAttribute('aria-controls', menuId);
+        menuTrigger.dataset.actionMenuTrigger = '';
+        appendIcon(menuTrigger, 'more-vertical');
+
+        const menu = element('div', 'recurring-action-menu');
+        menu.id = menuId;
+        menu.hidden = true;
+        menu.setAttribute('role', 'menu');
+        menu.setAttribute('aria-label', `Actions for ${routine.name}`);
+        [
+            ['edit', 'Edit routine', ''],
+            ['toggle', routine.active ? 'Pause routine' : 'Resume routine', ''],
+            ['archive', 'Archive routine', 'recurring-action-menu__item--danger'],
+        ].forEach(([action, label, extraClass]) => {
+            const menuItem = element('button', `recurring-action-menu__item ${extraClass}`.trim(), label);
+            menuItem.type = 'button';
+            menuItem.dataset.routineAction = action;
+            menuItem.setAttribute('role', 'menuitem');
+            menuItem.tabIndex = -1;
+            menu.append(menuItem);
         });
+        actionsCell.append(menuTrigger, menu);
 
-        const actions = element('div', 'recurring-row__actions');
-        const editButton = element('button', 'button button--neutral', 'Edit');
-        editButton.type = 'button';
-        editButton.dataset.routineAction = 'edit';
-        editButton.setAttribute('aria-label', `Edit ${routine.name}`);
-        const pauseButton = element('button', 'button button--neutral', routine.active ? 'Pause' : 'Resume');
-        pauseButton.type = 'button';
-        pauseButton.dataset.routineAction = 'toggle';
-        pauseButton.setAttribute('aria-label', `${routine.active ? 'Pause' : 'Resume'} ${routine.name}`);
-        const archiveButton = element('button', 'button button--text-danger', 'Archive');
-        archiveButton.type = 'button';
-        archiveButton.dataset.routineAction = 'archive';
-        archiveButton.setAttribute('aria-label', `Archive ${routine.name}`);
-        actions.append(editButton, pauseButton, archiveButton);
-
-        row.append(main, details, actions);
+        row.append(taskCell, scheduleCell, nextCell, pointsCell, statusCell, actionsCell);
         return row;
     }
 
     function renderRoutines() {
+        closeActionMenu();
         const query = searchInput.value.trim().toLocaleLowerCase();
         const status = statusFilter.value;
         const visible = routines.filter((routine) => {
@@ -194,16 +303,65 @@
                 && `${routine.name} ${routine.category}`.toLocaleLowerCase().includes(query);
         });
         list.replaceChildren(...visible.map(createRoutineRow));
+        document.querySelector('[data-visible-routines]').textContent = String(visible.length);
         emptyState.hidden = routines.length !== 0;
         filterEmptyState.hidden = routines.length === 0 || visible.length !== 0;
         updateCounters();
     }
 
-    function focusRoutineAction(id, action) {
+    function focusRoutineAction(id) {
         const row = [...list.querySelectorAll('[data-routine-id]')]
             .find((item) => item.dataset.routineId === id);
-        const button = row?.querySelector(`[data-routine-action="${action}"]`);
+        const button = row?.querySelector('[data-action-menu-trigger]');
         (button || document.querySelector('[data-open-routine-dialog]')).focus();
+    }
+
+    function closeActionMenu(returnFocus = false) {
+        if (!openMenuTrigger) {
+            return;
+        }
+        const trigger = openMenuTrigger;
+        const menu = document.getElementById(trigger.getAttribute('aria-controls'));
+        trigger.setAttribute('aria-expanded', 'false');
+        if (menu) {
+            menu.hidden = true;
+        }
+        openMenuTrigger = null;
+        if (returnFocus && trigger.isConnected) {
+            trigger.focus();
+        }
+    }
+
+    function positionActionMenu(trigger, menu) {
+        const triggerRect = trigger.getBoundingClientRect();
+        const menuRect = menu.getBoundingClientRect();
+        const margin = 8;
+        const top = triggerRect.bottom + menuRect.height + margin <= window.innerHeight
+            ? triggerRect.bottom + 4
+            : Math.max(margin, triggerRect.top - menuRect.height - 4);
+        const left = Math.min(
+            Math.max(margin, triggerRect.right - menuRect.width),
+            window.innerWidth - menuRect.width - margin
+        );
+        menu.style.top = `${top}px`;
+        menu.style.left = `${left}px`;
+    }
+
+    function openActionMenu(trigger) {
+        if (openMenuTrigger === trigger) {
+            closeActionMenu(true);
+            return;
+        }
+        closeActionMenu();
+        const menu = document.getElementById(trigger.getAttribute('aria-controls'));
+        if (!menu) {
+            return;
+        }
+        openMenuTrigger = trigger;
+        trigger.setAttribute('aria-expanded', 'true');
+        menu.hidden = false;
+        positionActionMenu(trigger, menu);
+        menu.querySelector('[role="menuitem"]').focus();
     }
 
     function resetForm() {
@@ -333,7 +491,13 @@
     });
 
     list.addEventListener('click', (event) => {
-        const button = event.target.closest('[data-routine-action]');
+        const target = event.target instanceof Element ? event.target : null;
+        const menuTrigger = target?.closest('[data-action-menu-trigger]');
+        if (menuTrigger) {
+            openActionMenu(menuTrigger);
+            return;
+        }
+        const button = target?.closest('[data-routine-action]');
         if (!button) {
             return;
         }
@@ -345,24 +509,98 @@
         const routine = routines[routineIndex];
 
         if (button.dataset.routineAction === 'edit') {
+            closeActionMenu(true);
             openEditor(routine);
         } else if (button.dataset.routineAction === 'toggle') {
+            closeActionMenu();
             routine.active = !routine.active;
             renderRoutines();
-            focusRoutineAction(routine.id, 'toggle');
+            focusRoutineAction(routine.id);
             showNotice(`Preview routine ${routine.active ? 'resumed' : 'paused'}; no data was saved.`);
-        } else if (window.confirm(`Archive “${routine.name}” from this preview? No saved data will be changed.`)) {
+        } else if (button.dataset.routineAction === 'archive') {
+            if (!window.confirm(`Archive “${routine.name}” from this preview? No saved data will be changed.`)) {
+                closeActionMenu(true);
+                return;
+            }
+            closeActionMenu();
             routines.splice(routineIndex, 1);
             renderRoutines();
             const nextRoutine = routines[Math.min(routineIndex, routines.length - 1)];
             if (nextRoutine) {
-                focusRoutineAction(nextRoutine.id, 'edit');
+                focusRoutineAction(nextRoutine.id);
             } else {
                 document.querySelector('[data-open-routine-dialog]').focus();
             }
             showNotice('Preview routine removed from this page only; no data was saved.');
         }
     });
+
+    list.addEventListener('keydown', (event) => {
+        const menuItem = event.target instanceof Element
+            ? event.target.closest('[role="menuitem"]')
+            : null;
+        if (!menuItem) {
+            return;
+        }
+        const menu = menuItem.closest('[role="menu"]');
+        const items = [...menu.querySelectorAll('[role="menuitem"]')];
+        const currentIndex = items.indexOf(menuItem);
+        let nextIndex = currentIndex;
+        if (event.key === 'ArrowDown') {
+            nextIndex = (currentIndex + 1) % items.length;
+        } else if (event.key === 'ArrowUp') {
+            nextIndex = (currentIndex - 1 + items.length) % items.length;
+        } else if (event.key === 'Home') {
+            nextIndex = 0;
+        } else if (event.key === 'End') {
+            nextIndex = items.length - 1;
+        } else {
+            return;
+        }
+        event.preventDefault();
+        items[nextIndex].focus();
+    });
+
+    document.addEventListener('pointerdown', (event) => {
+        if (!openMenuTrigger || !(event.target instanceof Node)) {
+            return;
+        }
+        const menu = document.getElementById(openMenuTrigger.getAttribute('aria-controls'));
+        if (openMenuTrigger.contains(event.target) || menu?.contains(event.target)) {
+            return;
+        }
+        closeActionMenu();
+    });
+
+    document.addEventListener('focusin', (event) => {
+        if (!openMenuTrigger || !(event.target instanceof Node)) {
+            return;
+        }
+        const menu = document.getElementById(openMenuTrigger.getAttribute('aria-controls'));
+        if (openMenuTrigger.contains(event.target) || menu?.contains(event.target)) {
+            return;
+        }
+        closeActionMenu();
+    });
+
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && openMenuTrigger) {
+            event.preventDefault();
+            closeActionMenu(true);
+        }
+    });
+
+    const repositionOpenMenu = () => {
+        if (!openMenuTrigger) {
+            return;
+        }
+        const menu = document.getElementById(openMenuTrigger.getAttribute('aria-controls'));
+        if (menu) {
+            positionActionMenu(openMenuTrigger, menu);
+        }
+    };
+    window.addEventListener('resize', repositionOpenMenu);
+    window.addEventListener('scroll', repositionOpenMenu, true);
 
     form.addEventListener('submit', (event) => {
         event.preventDefault();
@@ -379,7 +617,7 @@
         }
         renderRoutines();
         dialog.close();
-        focusRoutineAction(routine.id, 'edit');
+        focusRoutineAction(routine.id);
         showNotice('Preview updated for this page only; no task or points data was saved.');
     });
 

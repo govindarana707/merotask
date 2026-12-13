@@ -2,6 +2,7 @@
 
 $pageTitle = 'Recurring Tasks · MeroTask';
 $pageScripts = ['js/recurring-tasks.js'];
+$pageStyles = ['css/recurring-tasks.css'];
 $categories = ['Work', 'Personal Growth', 'Health & Fitness', 'Household', 'Other'];
 $weekdays = [
     1 => 'Monday',
@@ -24,19 +25,40 @@ include __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'docu
         <section class="recurring-heading" aria-labelledby="page-title">
             <div>
                 <h1 class="page-title" id="page-title">Recurring Tasks</h1>
-                <p class="recurring-heading__description">Manage routines that create separate task occurrences.</p>
+                <p class="recurring-heading__description">Manage your repeating tasks and build consistent routines.</p>
             </div>
             <button class="button button--primary" type="button" data-open-routine-dialog>
-                <?= svg_icon('plus') ?><span>Add Recurring Task</span>
+                <?= svg_icon('plus') ?><span>Add Routine</span>
             </button>
         </section>
 
-        <p class="recurring-data-note" role="note">Preview data only. Changes are temporary and will reset when you leave or reload this page. No tasks or Loyalty Points are saved.</p>
+        <p class="recurring-preview-note" role="note">
+            <?= svg_icon('info') ?>
+            <span>Preview data only. Changes are temporary and will reset when you leave or reload this page. No tasks or Loyalty Points are saved.</span>
+        </p>
 
-        <section class="recurring-summary" aria-label="Routine totals">
-            <div><span>Total routines</span><strong data-total-routines><?= e(count($recurringTasks)) ?></strong></div>
-            <div><span>Active</span><strong class="recurring-status__active" data-active-routines><?= e($activeRoutineCount) ?></strong></div>
-            <div><span>Paused</span><strong class="recurring-status__paused" data-paused-routines><?= e($pausedRoutineCount) ?></strong></div>
+        <section class="recurring-summary-cards" aria-label="Routine totals">
+            <article class="recurring-summary-card">
+                <span class="recurring-summary-card__icon recurring-summary-card__icon--total"><?= svg_icon('repeat') ?></span>
+                <span class="recurring-summary-card__content">
+                    <span>Total routines</span>
+                    <strong data-total-routines><?= e(count($recurringTasks)) ?></strong>
+                </span>
+            </article>
+            <article class="recurring-summary-card">
+                <span class="recurring-summary-card__icon recurring-summary-card__icon--active"><?= svg_icon('play') ?></span>
+                <span class="recurring-summary-card__content">
+                    <span>Active</span>
+                    <strong class="recurring-status__active" data-active-routines><?= e($activeRoutineCount) ?></strong>
+                </span>
+            </article>
+            <article class="recurring-summary-card">
+                <span class="recurring-summary-card__icon recurring-summary-card__icon--paused"><?= svg_icon('pause') ?></span>
+                <span class="recurring-summary-card__content">
+                    <span>Paused</span>
+                    <strong class="recurring-status__paused" data-paused-routines><?= e($pausedRoutineCount) ?></strong>
+                </span>
+            </article>
         </section>
 
         <section class="recurring-list-panel" aria-labelledby="routine-list-heading">
@@ -48,7 +70,7 @@ include __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'docu
                         <circle cx="10.8" cy="10.8" r="6.8"></circle>
                         <path d="m16 16 5 5"></path>
                     </svg>
-                    <input type="search" placeholder="Search task name or category" autocomplete="off" data-routine-search>
+                    <input type="search" placeholder="Search routines..." autocomplete="off" data-routine-search>
                 </label>
                 <label class="recurring-status-filter">
                     <span class="visually-hidden">Filter by status</span>
@@ -61,14 +83,40 @@ include __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'docu
             </div>
 
             <div class="recurring-frequency-filters" role="group" aria-label="Filter by frequency">
-                <?php foreach (['all' => 'All', 'daily' => 'Daily', 'weekly' => 'Weekly', 'monthly' => 'Monthly', 'custom' => 'Custom'] as $frequency => $label): ?>
+                <?php foreach (['all' => 'All routines', 'daily' => 'Daily', 'weekly' => 'Weekly', 'monthly' => 'Monthly', 'custom' => 'Custom'] as $frequency => $label): ?>
                     <button class="recurring-frequency-filter<?= $frequency === 'all' ? ' is-active' : '' ?>" type="button" data-frequency-filter="<?= e($frequency) ?>" aria-pressed="<?= $frequency === 'all' ? 'true' : 'false' ?>"><?= e($label) ?></button>
                 <?php endforeach; ?>
             </div>
 
-            <div class="recurring-list" data-routine-list aria-live="polite" aria-relevant="additions removals text"></div>
-            <p class="recurring-empty" data-routine-empty hidden>No recurring tasks yet. Add a routine to preview it here.</p>
-            <p class="recurring-empty" data-filter-empty hidden>No routines match the selected search and filters.</p>
+            <div class="recurring-table-container">
+                <table class="recurring-table">
+                    <caption class="visually-hidden">Recurring routine schedules, next runs, Loyalty Points, and status.</caption>
+                    <colgroup>
+                        <col class="recurring-table__task-column">
+                        <col class="recurring-table__schedule-column">
+                        <col class="recurring-table__next-column">
+                        <col class="recurring-table__points-column">
+                        <col class="recurring-table__status-column">
+                        <col class="recurring-table__actions-column">
+                    </colgroup>
+                    <thead>
+                        <tr>
+                            <th scope="col">Task</th>
+                            <th scope="col">Schedule</th>
+                            <th scope="col">Next Run</th>
+                            <th scope="col">LP</th>
+                            <th scope="col">Status</th>
+                            <th scope="col">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody data-routine-list aria-live="polite" aria-relevant="additions removals text"></tbody>
+                </table>
+                <p class="recurring-empty" data-routine-empty hidden>No recurring tasks yet. Add a routine to preview it here.</p>
+                <p class="recurring-empty" data-filter-empty hidden>No routines match the selected search and filters.</p>
+                <p class="recurring-table-footer" aria-live="polite">
+                    Showing <span data-visible-routines><?= e(count($recurringTasks)) ?></span> of <span data-counted-routines><?= e(count($recurringTasks)) ?></span> routines
+                </p>
+            </div>
             <noscript><p class="recurring-empty">Enable JavaScript to interact with this preview-only page.</p></noscript>
         </section>
     </main>
@@ -215,6 +263,9 @@ include __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'docu
     </dialog>
 
     <p class="recurring-notice" role="status" aria-live="polite" data-routine-notice hidden></p>
+    <?php foreach (['tasks', 'book-open', 'heart', 'home', 'wallet', 'sprout', 'calendar', 'clock', 'more-vertical'] as $iconName): ?>
+        <template data-routine-icon="<?= e($iconName) ?>"><?= svg_icon($iconName) ?></template>
+    <?php endforeach; ?>
     <script type="application/json" id="routine-preview-data"><?= json_encode($recurringTasks, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR) ?></script>
 </body>
 </html>
