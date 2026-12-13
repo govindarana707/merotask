@@ -13,7 +13,8 @@ final class SupabaseException extends RuntimeException
     {
         parent::__construct(match ($errorCode) {
             'CONFIG_MISSING' => 'SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY are required.',
-            'CONFIG_INVALID' => 'Supabase requires an HTTPS origin and a valid publishable key.',
+            'CONFIG_INVALID' => 'Supabase requires a valid origin for the selected environment and a publishable key.',
+            'ENVIRONMENT_INVALID' => 'Select hosted, or select local with APP_ENV=development.',
             'CURL_UNAVAILABLE' => 'The PHP cURL extension is required.',
             'REQUEST_INVALID' => 'The Supabase request method, path, token or JSON body is invalid.',
             'TIMEOUT' => 'The Supabase request timed out.',
@@ -35,15 +36,27 @@ final class SupabaseConfig
 {
     public readonly string $origin;
 
-    public function __construct(string $url, #[\SensitiveParameter] private readonly string $publishableKey)
+    public function __construct(
+        #[\SensitiveParameter] string $url,
+        #[\SensitiveParameter] private readonly string $publishableKey,
+        public readonly string $environment = 'hosted',
+        string $appEnvironment = 'production'
+    )
     {
+        if (!in_array($environment, ['hosted', 'local'], true)
+            || ($environment === 'local' && $appEnvironment !== 'development')) {
+            throw new SupabaseException('ENVIRONMENT_INVALID');
+        }
         if ($url === '' || $publishableKey === '') {
             throw new SupabaseException('CONFIG_MISSING');
         }
 
-        // An origin only: no userinfo, path, query, fragment, alternate scheme or port.
-        if (!preg_match('~\Ahttps://[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?/?\z~D', $url)
-            || filter_var($url, FILTER_VALIDATE_URL) === false
+        // Hosted: HTTPS origin only. Development: literal MeroTask loopback endpoint only.
+        $validOrigin = $environment === 'local'
+            ? in_array($url, ['http://127.0.0.1:59421', 'http://127.0.0.1:59421/'], true)
+            : preg_match('~\Ahttps://[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?/?\z~D', $url)
+                && filter_var($url, FILTER_VALIDATE_URL) !== false;
+        if (!$validOrigin
             || !preg_match('/\Asb_publishable_[A-Za-z0-9_-]{20,200}\z/D', $publishableKey)) {
             throw new SupabaseException('CONFIG_INVALID');
         }
@@ -53,7 +66,12 @@ final class SupabaseConfig
 
     public static function fromEnvironment(): self
     {
-        return new self((string) getenv('SUPABASE_URL'), (string) getenv('SUPABASE_PUBLISHABLE_KEY'));
+        return new self(
+            (string) getenv('SUPABASE_URL'),
+            (string) getenv('SUPABASE_PUBLISHABLE_KEY'),
+            getenv('MEROTASK_ENV') === false ? 'hosted' : (string) getenv('MEROTASK_ENV'),
+            getenv('APP_ENV') === false ? 'production' : (string) getenv('APP_ENV')
+        );
     }
 
     public function headers(#[\SensitiveParameter] ?string $accessToken): array
@@ -155,7 +173,7 @@ final class SupabaseHttpClient
             CURLOPT_CUSTOMREQUEST => $method,
             CURLOPT_FOLLOWLOCATION => false,
             CURLOPT_MAXREDIRS => 0,
-            CURLOPT_PROTOCOLS => CURLPROTO_HTTPS,
+            CURLOPT_PROTOCOLS => $this->config->environment === 'local' ? CURLPROTO_HTTP : CURLPROTO_HTTPS,
             CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTPS,
             CURLOPT_SSL_VERIFYPEER => true,
             CURLOPT_SSL_VERIFYHOST => 2,

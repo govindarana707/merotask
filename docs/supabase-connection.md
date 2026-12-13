@@ -4,9 +4,9 @@
 
 Core PHP remains server-rendered. The connection foundation adds no application tables, authentication flow, business handlers or UI persistence. The legacy MySQL connector and schema remain separate and unchanged.
 
-`config/supabase.php` loads the existing `.env` bootstrap and returns `SupabaseHttpClient`. It requires `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`; missing settings raise `CONFIG_MISSING`, and invalid settings raise `CONFIG_INVALID` without echoing values. Existing process variables take precedence. The URL must be a lowercase HTTPS origin with no credentials, port, path (except an optional trailing slash), query or fragment. The key must have the modern `sb_publishable_` prefix and a 20–200 character URL-safe suffix. This validates format, not validity or project membership; the hosted check confirms acceptance. Legacy JWT API keys and secret keys are rejected.
+`config/supabase.php` reads only the explicitly selected environment file and returns `SupabaseHttpClient`, without changing process settings. `MEROTASK_ENV=hosted` (the backward-compatible default) reads `.env`; `MEROTASK_ENV=local` reads `.env.local`. Process settings take precedence, and there is no fallback between files. The existing MySQL bootstrap remains separate. It requires `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`; missing settings raise `CONFIG_MISSING`, invalid settings raise `CONFIG_INVALID`, and invalid/unsafe environment selection raises `ENVIRONMENT_INVALID`, without echoing values. Hosted config requires the exact MeroTask HTTPS origin. The key must have the modern `sb_publishable_` prefix and a 20–200 character URL-safe suffix. This validates format, not validity or project membership; connectivity checks confirm acceptance. Legacy JWT API keys and secret keys are rejected.
 
-The configured origin is trusted deployment configuration, never user input. This phase intentionally supports hosted HTTPS origins only; HTTP local Supabase requires a separately reviewed development policy later. Keep `.env` out of Git, use deployment secret/environment management, restrict filesystem access and serve only `public/`.
+The configured origin and environment selection are trusted deployment configuration, never request input. Hosted mode enforces HTTPS. Only explicitly selected local mode with `APP_ENV=development` permits literal `http://127.0.0.1:59421`; alternate ports, host aliases, other loopback addresses and hosted URLs are rejected there. Keep `.env`, `.env.local` and `.env.cli` out of Git, use deployment secret/environment management, restrict filesystem access and serve only `public/`. See [migration/environment workflow](supabase-migrations.md).
 
 ## Request boundary
 
@@ -20,7 +20,7 @@ $response = $supabase->request('GET', '/auth/v1/settings');
 
 Non-null request bodies are JSON encoded and cannot accompany GET/HEAD. The publishable key is sent only as `apikey`; an optional user JWT is sent as `Authorization: Bearer ...`. JWT syntax checking here prevents header injection; it does not validate identity or claims. The token applies only to that request. No service-role or secret-key path exists.
 
-cURL verifies certificates and hostnames, permits HTTPS only, disables redirects and verbose output, and uses fixed 5-second connection/15-second total timeouts. Redirects fail without following Location, so credentials cannot be forwarded to a different origin. Requests are not retried; future mutations must implement server-side idempotency. The transport interface is a trusted test seam, not an application input.
+cURL verifies certificates and hostnames, permits HTTPS only in hosted mode (HTTP only at the validated local development origin), disables redirects and verbose output, and uses fixed 5-second connection/15-second total timeouts. Redirects fail without following Location, so credentials cannot be forwarded to a different origin. TLS verification flags remain enabled in both modes. Requests are not retried; future mutations must implement server-side idempotency. The transport interface is a trusted test seam, not an application input.
 
 Successful JSON responses retain HTTP status and decoded data (objects as associative arrays). JSON media types, including `application/*+json`, are accepted. HEAD, 204 and 205 return null data. Other empty, malformed or non-JSON success responses raise `INVALID_RESPONSE`. JSON null is a valid response.
 
@@ -40,7 +40,7 @@ Ordinary user requests should use the publishable key plus the verified user's a
 
 ## Verification and official references
 
-`php tests/php/supabase-transport-test.php` runs deterministic tests with a fake transport, including TLS/redirect/timeouts option checks, JSON handling, status mapping, injected timeout/network failures and log redaction. It makes no network requests. `php tests/php/supabase-connection-check.php` is an explicit CLI-only check that makes exactly one read-only hosted request and prints no response body. Fake transport tests verify timeout classification; the hosted check exercises real cURL/TLS, not a live timeout scenario.
+`php tests/php/supabase-transport-test.php` runs deterministic tests with a fake transport, including TLS/redirect/timeouts option checks, JSON handling, status mapping, injected timeout/network failures and log redaction. `php tests/php/supabase-environment-test.php` verifies environment selection, production/loopback guards, hosted identity and no fallback. They make no network requests. `php tests/php/supabase-connection-check.php --environment=hosted` (or `--environment=local`) is an explicit CLI-only check that makes exactly one read-only request and prints no response body. Fake transport tests verify timeout classification; hosted checks exercise real cURL/TLS, not a live timeout scenario.
 
 - [Supabase API keys](https://supabase.com/docs/guides/getting-started/api-keys)
 - [Server-side authentication](https://supabase.com/docs/guides/auth/server-side)

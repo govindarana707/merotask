@@ -48,8 +48,12 @@ final class FakeSupabaseTransport implements SupabaseTransport
 
 $log = tempnam(sys_get_temp_dir(), 'merotask-supabase-');
 $oldLog = ini_get('error_log');
+$oldMode = getenv('MEROTASK_ENV');
+$oldAppEnvironment = getenv('APP_ENV');
 ini_set('error_log', $log);
 try {
+    putenv('MEROTASK_ENV=hosted');
+    putenv('APP_ENV=production');
     $key = 'sb_publishable_' . str_repeat('x', 24); // Fictional test credential.
     $origin = 'https://example.supabase.co';
     expect_supabase('CONFIG_MISSING', static fn () => new SupabaseConfig('', $key));
@@ -140,6 +144,8 @@ try {
     check_supabase(!str_contains($debug, $key), 'Debug output exposed a key.');
     echo "Supabase transport tests passed (configuration, origin, TLS, JSON, status, redirects, timeout, network, redaction).\n";
 } finally {
+    putenv($oldMode === false ? 'MEROTASK_ENV' : 'MEROTASK_ENV=' . $oldMode);
+    putenv($oldAppEnvironment === false ? 'APP_ENV' : 'APP_ENV=' . $oldAppEnvironment);
     ini_set('error_log', $oldLog);
     unlink($log);
 }

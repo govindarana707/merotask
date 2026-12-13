@@ -38,7 +38,7 @@ Settings (`index.php?page=settings`) is available from the profile dropdown. Its
 
 ## Supabase connection foundation
 
-Copy `.env.example` to the Git-ignored `.env`, then replace `SUPABASE_URL` with the HTTPS origin for the intended project and `SUPABASE_PUBLISHABLE_KEY` with its active `sb_publishable_...` key. The intended hosted project is `merotask` (`esjbiigkmoumlgyuylcs`). Process environment variables override `.env` values. Example placeholders intentionally fail validation until replaced. Never put credentials in tracked files or serve the repository root; use `public/` as the document root.
+Copy `.env.example` to the Git-ignored `.env`, then replace `SUPABASE_URL` with the HTTPS origin for the intended project and `SUPABASE_PUBLISHABLE_KEY` with its active `sb_publishable_...` key. The hosted project is restricted to `merotask` (`esjbiigkmoumlgyuylcs`). Process environment variables override selected-file values. Example placeholders intentionally fail validation until replaced. Never put credentials in tracked files or serve the repository root; use `public/` as the document root.
 
 Requiring `config/supabase.php` returns a reusable `MeroTask\Support\SupabaseHttpClient`. It uses PHP cURL with TLS verification and no dependencies. It does not contact Supabase until `request()` is called. See [connection architecture](docs/supabase-connection.md) for requests, errors, security constraints and future authentication work.
 
@@ -59,4 +59,6 @@ Database timestamps remain UTC; use `App\Support\Timezone::toKathmandu()` only f
 
 ## Isolated local Supabase
 
-The `merotask-local` development stack uses ports 59420–59429, separate from SanIE. See [local Supabase setup](docs/local-supabase.md) for the pinned CLI, startup/shutdown, service URLs and future local migration commands. This does not switch the hosted `.env` or PHP connection to local HTTP, and includes no application schema.
+The `merotask-local` development stack uses ports 59420–59429, separate from SanIE. See [local Supabase setup](docs/local-supabase.md) for the pinned CLI, startup/shutdown and service URLs. Select `MEROTASK_ENV=local` with `APP_ENV=development` in ignored `.env.local` to allow only MeroTask's loopback HTTP origin; hosted mode remains HTTPS-only and uses the preserved `.env`.
+
+The [migration workflow](docs/supabase-migrations.md) defines exact hosted linking, explicit environment checks, history comparison, schema diffs, advisors, dry-runs and future approved deployment. `supabase/migrations/` is the source of truth for future application schema; no application migration is included yet.

@@ -2,7 +2,7 @@
 
 ## Isolation and versions
 
-Run commands from `C:\laragon\www\merotask`. This checkout uses project ID `merotask-local`, PostgreSQL major version 17 and Supabase CLI **2.122.0** with Docker Desktop's Linux engine (verified Docker client/server **29.10.1**, WSL2). It is not linked to a hosted project. The hosted `.env` remains unchanged, and the PHP HTTP client still accepts hosted HTTPS origins only; this setup does not switch the application to local HTTP or implement authentication.
+Run commands from `C:\laragon\www\merotask`. This checkout uses project ID `merotask-local`, PostgreSQL major version 17 and Supabase CLI **2.122.0** with Docker Desktop's Linux engine (verified Docker client/server **29.10.1**, WSL2). Phase 1.4 adds an exact hosted MeroTask link and explicit PHP local/hosted selection; see [migration workflow](supabase-migrations.md). The hosted `.env` remains unchanged. Local HTTP requires explicit development mode; authentication remains unimplemented.
 
 Before setup, PATH, MeroTask npm dependencies, global npm dependencies, neighboring project binaries and the npm cache were inspected. MeroTask had no npm manifest or CLI dependency. Compatible Windows CLI binaries existed in the npm cache and SanIE tooling. The npm-cache 2.122.0 binary was copied into Git-ignored `supabase/.tools/supabase.exe`; no package was installed and SanIE files were not changed. The binary's SHA-256 is `F51F287379F72F8D3CDF8469836FD1474141E57F9935A6FB8EDD0F60BDB4995E`.
 
@@ -32,7 +32,7 @@ Optional analytics/log collection is disabled in config. During verification, Ve
 
 ## Startup, status and shutdown
 
-The wrapper uses an explicit absolute workdir and captures raw CLI output in memory because start/status can print credentials. It reports fixed outcomes and allowlisted loopback URLs only, and never writes raw output to disk. It can be invoked from any working directory by using its absolute path.
+The wrapper uses an explicit absolute workdir and captures raw CLI output in memory because start/status can print credentials. It reports fixed outcomes and allowlisted loopback URLs only, and never writes raw output to disk. Start/Status also reject unhealthy or non-running project containers. It can be invoked from any working directory by using its absolute path.
 
 ```powershell
 .\scripts\supabase-local.ps1 -Action Start
@@ -65,11 +65,11 @@ These commands are documented for later approved schema work; setup itself creat
 .\scripts\supabase-local.ps1 -Action MigrationUp
 ```
 
-The wrapper suppresses raw migration output as well; review SQL files under `supabase/migrations/` and inspect local metadata for exact results. Keep UTC timestamps, UUID ownership and per-user RLS/grants in future migrations. The MySQL `database/schema.sql` is not compatible with PostgreSQL and is not imported. Do not link or run hosted push/pull/config commands as part of local setup.
+The wrapper suppresses raw migration output as well; review SQL files under `supabase/migrations/` and inspect local metadata for exact results. Keep UTC timestamps, UUID ownership and per-user RLS/grants in future migrations. The MySQL `database/schema.sql` is not compatible with PostgreSQL and is not imported. Hosted checks now use the separately guarded [migration workflow](supabase-migrations.md); local setup never deploys hosted SQL.
 
 ## Verification
 
-Verification on 2026-12-13: the credential-safe wrapper completed Start/Status and a non-destructive Stop/Start cycle. All ten configured containers were running; every container with a Docker health check was healthy. Read-only Auth/REST/Storage and Studio/mail UI checks returned HTTP 200, and SMTP/POP3 accepted TCP connections. PostgreSQL reported 17.11 and UTC, with zero application tables in `public`, no application migration files and no application migration history table. Local migration listing and dry-run preview succeeded without applying SQL. Existing PHP transport/API foundation tests and PowerShell syntax checks passed.
+Phase 1.3 verification on 2026-12-13, before hosted linking: the credential-safe wrapper completed Start/Status and a non-destructive Stop/Start cycle. All ten configured containers were running; every container with a Docker health check was healthy. Read-only Auth/REST/Storage and Studio/mail UI checks returned HTTP 200, and SMTP/POP3 accepted TCP connections. PostgreSQL reported 17.11 and UTC, with zero application tables in `public`, no application migration files and no application migration history table. Local migration listing and dry-run preview succeeded without applying SQL. Existing PHP transport/API foundation tests and PowerShell syntax checks passed.
 
 The hosted `.env` and four unrelated auth files were verified byte-identical. SanIE's seven container IDs/start times were unchanged, and existing networks/volumes plus MeroTask's data volumes were retained. No hosted link metadata was created. Binaries and generated secret/state files are Git-ignored.
 
