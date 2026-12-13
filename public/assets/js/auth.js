@@ -1,0 +1,65 @@
+(() => {
+    'use strict';
+    const form = document.getElementById('auth-form');
+    const feedback = document.getElementById('auth-feedback');
+    const register = form.dataset.mode === 'register';
+    const password = document.getElementById('password');
+    const confirmation = document.getElementById('confirm-password');
+    const showFeedback = (message) => {
+        feedback.textContent = message;
+        feedback.hidden = false;
+    };
+    const validate = (input) => {
+        let message = '';
+        if (!input.value.trim()) message = 'This field is required.';
+        else if (input.type === 'email' && input.validity.typeMismatch) message = 'Enter a valid email address.';
+        else if (register && input === password && input.value.length < 8) message = 'Use at least 8 characters.';
+        else if (input === confirmation && input.value !== password.value) message = 'Passwords do not match.';
+        const error = document.getElementById(input.id + '-error');
+        error.textContent = message;
+        error.hidden = !message;
+        input.setAttribute('aria-invalid', String(Boolean(message)));
+        return !message;
+    };
+    const fields = [...form.querySelectorAll('input[required]')];
+    form.addEventListener('submit', (event) => {
+        event.preventDefault();
+        feedback.hidden = true;
+        const invalid = fields.filter(input => !validate(input));
+        if (invalid.length) {
+            invalid[0].focus();
+            return;
+        }
+        showFeedback(register
+            ? 'UI preview only. Registration is not connected; no account was created.'
+            : 'UI preview only. Authentication is not connected; you have not been logged in.');
+    });
+    fields.forEach(input => input.addEventListener('input', () => {
+        feedback.hidden = true;
+        if (input.getAttribute('aria-invalid') === 'true') validate(input);
+        if (input === password && confirmation?.value) validate(confirmation);
+    }));
+    document.querySelectorAll('[data-password-toggle]').forEach(button => {
+        const input = document.getElementById(button.getAttribute('aria-controls'));
+        const label = document.querySelector('label[for="' + input.id + '"]').textContent.toLowerCase();
+        button.addEventListener('click', () => {
+            const visible = input.type === 'password';
+            input.type = visible ? 'text' : 'password';
+            button.setAttribute('aria-label', (visible ? 'Hide ' : 'Show ') + label);
+            button.setAttribute('aria-pressed', String(visible));
+        });
+    });
+    if (register) {
+        const strength = document.getElementById('password-strength');
+        password.addEventListener('input', () => {
+            const value = password.value;
+            const score = value.length >= 8 ? 1 + Number(/[a-z]/.test(value) && /[A-Z]/.test(value)) + Number(/\d/.test(value)) + Number(/[^a-zA-Z0-9]/.test(value)) : 0;
+            strength.querySelector('meter').value = score;
+            strength.querySelector('span').textContent = !value ? 'Use at least 8 characters.' : ['Too short', 'Weak', 'Fair', 'Good', 'Strong'][score];
+        });
+    }
+    document.getElementById('forgot-password')?.addEventListener('click', () => {
+        showFeedback('Password recovery is not available in this UI preview.');
+    });
+    form.querySelector('fieldset').disabled = false;
+})();

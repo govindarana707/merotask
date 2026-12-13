@@ -39,6 +39,13 @@ function e(string|int|null $value): string
 function svg_icon(string $name, string $class = 'icon'): string
 {
     $paths = [
+        'mail' => '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 7 9-7"/>',
+        'lock' => '<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/>',
+        'eye-off' => '<path d="m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M2 12s4-7 10-7c2 0 4 .8 5.6 2M22 12s-4 7-10 7c-2 0-4-.8-5.6-2"/>',
+        'login' => '<path d="M11 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7M3 12h12m-5-5 5 5-5 5"/>',
+        'user-plus' => '<circle cx="9" cy="7" r="4"/><path d="M2 21v-2a6 6 0 0 1 6-6h2a6 6 0 0 1 4 1M19 12v8m-4-4h8"/>',
+        'target' => '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="m12 12 9-9"/>',
+        'gift' => '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v9h14v-9M12 8v13M12 8C3 8 6 1 10 4l2 4c9 0 6-7 2-4Z"/>',
         'file' => '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>',
         'chart' => '<path d="M4 20V10h4v10M10 20V4h4v16M16 20v-7h4v7"/>',
         'coins' => '<ellipse cx="9" cy="6" rx="6" ry="3"/><path d="M3 6v4c0 4 12 4 12 0V6M3 10v4c0 4 12 4 12 0"/><path d="M15 9c4-1 6 1 6 3v6c0 4-12 4-12 0v-1M15 15c3 1 6-1 6-3"/>',

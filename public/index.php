@@ -14,6 +14,12 @@ if (in_array($_GET['page'] ?? '', ['', 'home'], true)) {
     exit;
 }
 
+if (in_array($_GET['page'] ?? '', ['login', 'register'], true)) {
+    $isRegister = $_GET['page'] === 'register';
+    require $projectRoot . '/app/Views/auth.php';
+    exit;
+}
+
 $nepalTimezone = new DateTimeZone('Asia/Kathmandu');
 $utcNow = new DateTimeImmutable('now', new DateTimeZone('UTC'));
 $nepalNow = $utcNow->setTimezone($nepalTimezone);

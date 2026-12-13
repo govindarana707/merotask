@@ -81,7 +81,7 @@
 .landing-about-inner span { font-weight:var(--font-weight-semibold); }
 .landing-about-inner p { margin:0; }
 .landing-about .app-footer__inner { max-width:1360px; }
-#landing-access-dialog .task-dialog__body>.button { text-decoration:none; }
+
 @media(max-width:1200px) {
   .landing-container { width:calc(100% - 64px); }
   .landing-demo-nav { display:none; }

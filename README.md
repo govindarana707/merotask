@@ -17,7 +17,7 @@ php -S 127.0.0.1:8080 -t public
 
 Shared asset and dashboard links are derived from the current PHP front-controller path. The public directory can therefore be served as the web root or from a project subdirectory without setting a host-, port-, or directory-specific base URL.
 
-The root URL (or `index.php?page=home`) displays the public landing page. The existing dashboard preview is available at `index.php?page=dashboard`; the other named application routes remain unchanged. Login and registration are not implemented. The landing dashboard illustration contains independent fictional sample data. See `docs/landing-ui.md`.
+The root URL (or `index.php?page=home`) displays the public landing page. The existing dashboard preview is available at `index.php?page=dashboard`; the other named application routes remain unchanged. Login and registration have UI-only previews at `index.php?page=login` and `index.php?page=register`; authentication is not connected. See `docs/auth-ui.md`. The landing dashboard illustration contains independent fictional sample data. See `docs/landing-ui.md`.
 
 The dashboard uses generated demo tasks and does not connect to MySQL. Its fixture covers current-day tasks, overdue and upcoming items, including a daily recurring task. Task actions, profile actions, and Add Task are demonstrations only; changes are not saved. The Recurring Tasks page is also a UI-only preview; changes last only for the current page view. There is no authentication yet.
 
