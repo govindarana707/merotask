@@ -23,6 +23,8 @@ The dashboard uses generated demo tasks and does not connect to MySQL. Its fixtu
 
 Tasks (`index.php?page=tasks`) has its own static fixture, combined filters, views, pagination and temporary add/edit/delete/completion controls. Counts are derived from that fixture and changes do not propagate to the Dashboard or Loyalty Points. See `docs/tasks-ui.md`.
 
+Tasks also includes a bulk import dialog with a downloadable Excel template, local file selection and an explicitly fictional validation preview. No spreadsheet is parsed, uploaded or imported. See `docs/task-import-ui.md`.
+
 The Loyalty Points page and Add Task reward/penalty fields are UI-only. No balances or transactions are stored; pending backend policy decisions are documented in `docs/loyalty-points-backend-decisions.md`.
 
 The Reward Shop, reward editor, and image previews are also UI-only. Rewards, images, balances, redemptions, and usage updates are not saved; backend requirements are documented in `docs/reward-shop-backend-requirements.md`.

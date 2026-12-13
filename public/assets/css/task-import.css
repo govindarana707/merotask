@@ -1,0 +1,44 @@
+.management-heading-actions { display:flex; flex-wrap:wrap; gap:var(--space-3); }
+.task-import-dialog { width:min(720px,calc(100vw - var(--space-6))); max-width:720px; }
+.task-import-body { gap:var(--space-4); }
+.task-import-notice { display:flex; align-items:flex-start; gap:var(--space-3); padding:var(--space-3); margin:0; background:var(--color-primary-soft); color:var(--color-primary); border-radius:var(--radius-control); }
+.task-import-body section { display:grid; gap:var(--space-4); min-width:0; }
+.task-import-template { display:flex; align-items:center; justify-content:space-between; gap:var(--space-4); padding-bottom:var(--space-4); border-bottom:1px solid var(--color-border); }
+.task-import-template strong,.task-import-body h3 { font-size:var(--font-size-body); font-weight:var(--font-weight-semibold); margin:0; }
+.task-import-template p,.task-import-drop p { color:var(--color-muted); margin:var(--space-1) 0 0; font-size:var(--font-size-control); }
+.task-import-template .button { flex-shrink:0; }
+.task-import-drop { display:grid; justify-items:center; gap:var(--space-2); padding:var(--space-6); border:1px dashed var(--color-control-border); border-radius:var(--radius-panel); background:var(--color-bg); text-align:center; }
+.task-import-drop.is-dragging { border-color:var(--color-primary); background:var(--color-primary-soft); }
+.task-import-file-icon { width:36px; height:36px; flex:0 0 36px; display:grid; place-items:center; color:var(--color-primary); background:var(--color-primary-soft); border-radius:var(--radius-control); }
+.task-import-drop .button { margin-top:var(--space-2); }
+.task-import-selected { display:flex; align-items:center; gap:var(--space-3); padding:var(--space-3); border:1px solid var(--color-border); border-radius:var(--radius-control); }
+.task-import-file-details { flex:1 1 auto; min-width:0; overflow-wrap:anywhere; }
+.task-import-file-details small,.task-import-table small { display:block; color:var(--color-muted); font-size:var(--font-size-meta); }
+.task-import-file-actions,.task-import-footer { display:flex; flex-wrap:wrap; gap:var(--space-3); align-items:center; }
+.task-import-footer { justify-content:flex-end; padding-top:var(--space-3); border-top:1px solid var(--color-border); }
+.task-import-footer .button { min-width:0; }
+.task-import-error { color:var(--color-danger); margin:0; }
+.task-import-preview-source,.task-import-disabled-note { color:var(--color-muted); margin:0; overflow-wrap:anywhere; }
+.task-import-counts { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:var(--space-3); }
+.task-import-count { display:grid; gap:var(--space-2); padding:var(--space-3); border:1px solid var(--color-border); border-radius:var(--radius-control); }
+.task-import-count span { color:var(--color-muted); font-size:var(--font-size-meta); }
+.task-import-count strong { font-size:var(--font-size-section); font-variant-numeric:tabular-nums; }
+.task-import-count--valid strong { color:var(--color-primary); }
+.task-import-count--duplicate strong { color:var(--color-pending); }
+.task-import-count--invalid strong { color:var(--color-danger); }
+.task-import-table { width:100%; border-collapse:collapse; font-size:var(--font-size-control); }
+.task-import-table caption { text-align:left; color:var(--color-muted); font-size:var(--font-size-meta); padding-bottom:var(--space-2); }
+.task-import-table th,.task-import-table td { padding:var(--space-2); border-bottom:1px solid var(--color-border); text-align:left; vertical-align:middle; }
+.task-import-table th { background:var(--color-bg); font-weight:var(--font-weight-semibold); }
+.task-import-dialog button:disabled { opacity:.65; cursor:not-allowed; }
+@media(max-width:600px) {
+  .task-import-template,.task-import-selected { flex-wrap:wrap; }
+  .task-import-counts { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .task-import-dialog .button,.management-heading-actions .button { min-height:40px; }
+  .task-import-table,.task-import-table tbody { display:block; }
+  .task-import-table thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  .task-import-table tr { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); border-bottom:1px solid var(--color-border); padding:var(--space-2) 0; }
+  .task-import-table td { display:block; border:0; min-width:0; overflow-wrap:anywhere; }
+  .task-import-table td:nth-child(2),.task-import-table td:last-child { grid-column:1/-1; }
+  .task-import-table td::before { content:attr(data-label); display:block; color:var(--color-muted); font-size:var(--font-size-meta); }
+}
