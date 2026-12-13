@@ -26,6 +26,14 @@ if (($_GET['page'] ?? '') === 'shop') {
     exit;
 }
 
+if (($_GET['page'] ?? '') === 'recurring-tasks') {
+    $activeNav = 'recurring-tasks';
+    $recurringTaskFactory = require $projectRoot . DIRECTORY_SEPARATOR . 'app' . DIRECTORY_SEPARATOR . 'Data' . DIRECTORY_SEPARATOR . 'demo_recurring_tasks.php';
+    $recurringTasks = $recurringTaskFactory($today);
+    require $projectRoot . DIRECTORY_SEPARATOR . 'app' . DIRECTORY_SEPARATOR . 'Views' . DIRECTORY_SEPARATOR . 'recurring-tasks.php';
+    exit;
+}
+
 $taskFactory = require $projectRoot . DIRECTORY_SEPARATOR . 'app' . DIRECTORY_SEPARATOR . 'Data' . DIRECTORY_SEPARATOR . 'demo_tasks.php';
 $tasks = $taskFactory($today);
 
