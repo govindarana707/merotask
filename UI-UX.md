@@ -1,6 +1,6 @@
 # MeroTask — UI/UX Design System
 
-Version: 1.2 | Owner-approved dashboard reference and branding
+Version: 1.3 | Owner-approved dashboard reference, branding and global shell
 
 ## 1. Purpose
 This document is the single source of truth for MeroTask's visual design. Read it before implementing or modifying any frontend page. Preserve existing functionality. The owner-approved dashboard reference at `docs/design/dashboard-reference.png` defines the dashboard composition and styling; the reference is reconciled here. Preserve the existing palette and component conventions where compatible.
@@ -34,6 +34,7 @@ Use shared CSS custom properties; never scatter hardcoded values across pages. D
   --color-completed-bg: #eaf4ed;
   --color-danger: #991b1b;
   --color-danger-bg: #fef2f2;
+  --color-dedication-heart: #9c6570;
   --font-family: Inter, system-ui, -apple-system, sans-serif;
   --space-1: 4px;
   --space-2: 8px;
@@ -68,10 +69,12 @@ Use tabular numerals for clocks and statistics. Avoid bolding every label.
 
 ## 5. Shared application shell
 - Top navigation, never a desktop sidebar.
-- MeroTask wordmark at left with green "Mero" and dark "Task"; Dashboard, Tasks, Recurring Tasks, Profile and Settings links with consistent outline icons.
+- MeroTask wordmark at left with green "Mero" and dark "Task"; Dashboard, Tasks, Shop when implemented, Recurring Tasks, Profile and Settings links with consistent outline icons.
 - Use `public/assets/images/logo-icon.png` at 32 × 32px beside the wordmark in the shared navigation. Keep the image's aspect ratio and use its transparent background.
 - Use `public/assets/images/logo.png` on the login page when implemented, preserving its aspect ratio and transparent background; do not enlarge it beyond its natural size.
-- The shared document-head partial includes `public/assets/images/favicon.ico` from `/assets/images/favicon.ico`. Reuse that partial on application pages so the favicon and shared stylesheet remain consistent.
+- The shared document-head partial builds favicon, stylesheet and script URLs with `asset_url()`. Use `asset_url()` for local assets and `app_url()` for application-root links so URLs work whether `public` is the web root or a subdirectory.
+- Keep the shared top navigation sticky at the top with a solid surface, subtle bottom border and a light shadow only while scrolled. Keep dropdowns above page content and dialogs in the browser top layer.
+- Use a shared, non-sticky footer on application pages: `© 2026 MeroTask`, the centered dedication “Designed with purpose, developed in remembrance of Sani.” preceded by a small outlined muted-rose heart, and an application version only when an existing reliable source provides it. Stack and center the footer sections on narrow screens.
 - Profile menu at right with circular initial avatar, username and dropdown indicator. Profile, settings and sign-out actions remain demo-only until implemented.
 - Active navigation uses a subtle green background or underline, consistently across pages.
 - Center the main content with a maximum width of 1440px and 24–32px desktop gutters.

@@ -1,8 +1,8 @@
 <a class="skip-link" href="#main-content">Skip to content</a>
 <header class="topbar">
     <div class="topbar__inner">
-        <a class="wordmark" href="/" aria-label="MeroTask Dashboard">
-            <img class="wordmark__icon" src="/assets/images/logo-icon.png" alt="" width="32" height="32">
+        <a class="wordmark" href="<?= e(app_url()) ?>" aria-label="MeroTask Dashboard">
+            <img class="wordmark__icon" src="<?= e(asset_url('images/logo-icon.png')) ?>" alt="" width="32" height="32">
             <span class="wordmark__text"><span>Mero</span>Task</span>
         </a>
 
@@ -10,7 +10,7 @@
             <?php
             $activeNav = $activeNav ?? 'dashboard';
             $navigationItems = [
-                ['label' => 'Dashboard', 'icon' => 'dashboard', 'href' => 'index.php', 'active' => $activeNav === 'dashboard'],
+                ['label' => 'Dashboard', 'icon' => 'dashboard', 'href' => app_url('index.php'), 'active' => $activeNav === 'dashboard'],
                 ['label' => 'Tasks', 'icon' => 'tasks', 'href' => '#today-tasks'],
                 ['label' => 'Recurring Tasks', 'icon' => 'repeat', 'href' => '#task-morning-running'],
                 ['label' => 'Profile', 'icon' => 'profile', 'href' => '#profile', 'demo_action' => 'profile page'],

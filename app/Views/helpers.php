@@ -2,6 +2,35 @@
 
 declare(strict_types=1);
 
+function app_base_path(): string
+{
+    $scriptName = str_replace('\\', '/', (string) ($_SERVER['SCRIPT_NAME'] ?? ''));
+    $directory = dirname($scriptName);
+
+    if ($directory === '.' || $directory === '/' || $directory === '\\') {
+        return '';
+    }
+
+    return '/' . trim($directory, '/');
+}
+
+function app_url(string $path = ''): string
+{
+    $basePath = app_base_path();
+    $path = ltrim($path, '/');
+
+    if ($path === '') {
+        return $basePath === '' ? '/' : $basePath . '/';
+    }
+
+    return $basePath . '/' . $path;
+}
+
+function asset_url(string $path): string
+{
+    return app_url('assets/' . ltrim($path, '/'));
+}
+
 function e(string|int|null $value): string
 {
     return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
@@ -25,6 +54,7 @@ function svg_icon(string $name, string $class = 'icon'): string
         'check' => '<path d="m5 12 4 4L19 6"/>',
         'more' => '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
         'arrow-right' => '<path d="M5 12h14M13 6l6 6-6 6"/>',
+        'heart' => '<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21l7.78-7.55 1.06-1.06a5.5 5.5 0 0 0 0-7.78Z"/>',
     ];
 
     if (!isset($paths[$name])) {

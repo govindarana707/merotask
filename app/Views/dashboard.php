@@ -2,7 +2,7 @@
 <html lang="en">
 <?php
 $pageTitle = 'Dashboard · MeroTask';
-$pageScripts = ['/assets/js/dashboard.js'];
+$pageScripts = ['js/dashboard.js'];
 include __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'document-head.php';
 ?>
 <body>
@@ -157,6 +157,7 @@ include __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'docu
         <p class="demo-note">Static demo · Task changes are not saved.</p>
     </main>
 
+    <?php include __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'app-footer.php'; ?>
     <?php include __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'add-task-dialog.php'; ?>
 
     <div class="live-notice" id="demo-notice" role="status" aria-live="polite" aria-atomic="true"></div>

@@ -42,6 +42,22 @@
         return 'Good evening';
     }
 
+    function closeDropdown(dropdown, returnFocus = false) {
+        const trigger = dropdown.querySelector('[data-dropdown-trigger]');
+        const panel = document.getElementById(trigger?.getAttribute('aria-controls') ?? '');
+
+        if (!trigger || !panel) {
+            return;
+        }
+
+        trigger.setAttribute('aria-expanded', 'false');
+        panel.hidden = true;
+
+        if (returnFocus) {
+            trigger.focus();
+        }
+    }
+
     function updateClock() {
         const now = new Date();
         const parts = new Intl.DateTimeFormat('en-US', {
@@ -60,32 +76,6 @@
         if (currentDate !== activeDate) {
             window.location.reload();
         }
-    }
-
-    function closeDropdown(dropdown, returnFocus = false) {
-        const trigger = dropdown.querySelector('[data-dropdown-trigger]');
-        const panel = document.getElementById(trigger?.getAttribute('aria-controls') ?? '');
-
-        if (!trigger || !panel) {
-            return;
-        }
-
-        trigger.setAttribute('aria-expanded', 'false');
-        panel.hidden = true;
-
-        if (returnFocus) {
-            trigger.focus();
-        }
-    }
-
-    function closeOpenDropdowns(except = null) {
-        document.querySelectorAll('.dropdown [data-dropdown-trigger][aria-expanded="true"]').forEach((trigger) => {
-            const dropdown = trigger.closest('.dropdown');
-
-            if (dropdown && dropdown !== except) {
-                closeDropdown(dropdown);
-            }
-        });
     }
 
     function showDemoNotice(message) {
@@ -123,23 +113,6 @@
 
         if (dialogClose) {
             dialogClose.closest('dialog')?.close();
-            return;
-        }
-
-        const trigger = target.closest('[data-dropdown-trigger]');
-
-        if (trigger) {
-            const dropdown = trigger.closest('.dropdown');
-            const panel = document.getElementById(trigger.getAttribute('aria-controls'));
-
-            if (!dropdown || !panel) {
-                return;
-            }
-
-            const shouldOpen = trigger.getAttribute('aria-expanded') !== 'true';
-            closeOpenDropdowns(dropdown);
-            trigger.setAttribute('aria-expanded', String(shouldOpen));
-            panel.hidden = !shouldOpen;
             return;
         }
 
@@ -186,10 +159,6 @@
 
             return;
         }
-
-        if (!target.closest('.dropdown')) {
-            closeOpenDropdowns();
-        }
     });
 
     document.addEventListener('keydown', (event) => {
@@ -203,13 +172,6 @@
             event.preventDefault();
             openDialog.close();
             return;
-        }
-
-        const openTrigger = document.querySelector('.dropdown [data-dropdown-trigger][aria-expanded="true"]');
-
-        if (openTrigger) {
-            event.preventDefault();
-            closeDropdown(openTrigger.closest('.dropdown'), true);
         }
     });
 })();
