@@ -1,36 +1,49 @@
 <?php
 $dialogId = 'task-details-' . $task['id'];
 ?>
-<article class="task-row">
-    <div class="task-row__main">
-        <div class="task-row__title-line">
+<tr id="task-<?= e($task['id']) ?>" class="task-table__row">
+    <td class="task-table__number" data-column="number"><?= e($rowNumber) ?></td>
+    <td class="task-table__task" data-column="task">
+        <div class="task-table__title-line">
             <button class="task-title" type="button" data-open-dialog="<?= e($dialogId) ?>">
                 <?= e($task['title']) ?>
             </button>
-            <?php include __DIR__ . DIRECTORY_SEPARATOR . 'status-badge.php'; ?>
+            <?php if ($task['recurrence'] !== null): ?>
+                <span class="task-recurring"><?= svg_icon('repeat') ?><span><?= e($task['recurrence']) ?></span></span>
+            <?php endif; ?>
         </div>
-        <p class="task-row__context"><?= e(task_time_context($task, $today)) ?></p>
-    </div>
-
-    <div class="task-row__actions">
-        <?php if ($task['status'] === 'pending'): ?>
-            <button class="button button--primary button--compact" type="button" data-demo-action="start" data-task-title="<?= e($task['title']) ?>">Start</button>
-        <?php elseif ($task['status'] === 'in_progress'): ?>
-            <button class="button button--primary button--compact" type="button" data-demo-action="complete" data-task-title="<?= e($task['title']) ?>">Complete</button>
-        <?php else: ?>
-            <button class="button button--secondary button--compact" type="button" data-open-dialog="<?= e($dialogId) ?>">View</button>
+        <?php $taskContext = task_time_context($task); ?>
+        <?php if ($taskContext !== null): ?>
+            <p class="task-table__context"><?= svg_icon('clock') ?><span><?= e($taskContext) ?></span></p>
         <?php endif; ?>
-
+    </td>
+    <td class="task-table__status" data-column="status">
+        <?php include __DIR__ . DIRECTORY_SEPARATOR . 'status-badge.php'; ?>
+    </td>
+    <td class="task-table__action" data-column="action">
+        <?php if ($task['status'] === 'pending'): ?>
+            <button class="button button--outline" type="button" data-demo-action="start" data-task-title="<?= e($task['title']) ?>">
+                <?= svg_icon('play') ?><span>Start</span>
+            </button>
+        <?php elseif ($task['status'] === 'in_progress'): ?>
+            <button class="button button--outline" type="button" data-demo-action="complete" data-task-title="<?= e($task['title']) ?>">
+                <?= svg_icon('check') ?><span>Complete</span>
+            </button>
+        <?php else: ?>
+            <button class="button button--neutral" type="button" data-open-dialog="<?= e($dialogId) ?>">View</button>
+        <?php endif; ?>
+    </td>
+    <td class="task-table__overflow" data-column="more">
         <div class="dropdown task-dropdown">
             <button
-                class="button button--secondary button--compact task-more"
+                class="overflow-trigger"
                 type="button"
                 aria-label="More actions for <?= e($task['title']) ?>"
                 aria-expanded="false"
                 aria-controls="menu-<?= e($task['id']) ?>"
                 data-dropdown-trigger
             >
-                More
+                <?= svg_icon('more') ?>
             </button>
             <div class="dropdown-panel dropdown-panel--right" id="menu-<?= e($task['id']) ?>" hidden>
                 <button class="dropdown-item" type="button" data-open-dialog="<?= e($dialogId) ?>">View details</button>
@@ -46,7 +59,5 @@ $dialogId = 'task-details-' . $task['id'];
                 <button class="dropdown-item dropdown-item--danger" type="button" data-demo-action="delete" data-task-title="<?= e($task['title']) ?>">Delete</button>
             </div>
         </div>
-    </div>
-</article>
-
-<?php include __DIR__ . DIRECTORY_SEPARATOR . 'task-details-dialog.php'; ?>
+    </td>
+</tr>

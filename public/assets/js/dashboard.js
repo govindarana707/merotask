@@ -144,6 +144,10 @@
         const demoAction = target.closest('[data-demo-action]');
 
         if (demoAction) {
+            if (demoAction instanceof HTMLAnchorElement) {
+                event.preventDefault();
+            }
+
             const action = demoAction.getAttribute('data-demo-action');
             const taskTitle = demoAction.getAttribute('data-task-title');
 

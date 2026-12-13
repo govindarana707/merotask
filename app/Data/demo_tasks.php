@@ -17,7 +17,8 @@ return static function (DateTimeImmutable $today): array {
         string $status,
         int $createdMinutesAgo,
         ?int $startedMinutesAgo = null,
-        ?int $completedMinutesAgo = null
+        ?int $completedMinutesAgo = null,
+        ?string $recurrence = null
     ) use ($timestamp): array {
         $createdAt = $timestamp($createdMinutesAgo);
         $startedAt = $startedMinutesAgo === null ? null : $timestamp($startedMinutesAgo);
@@ -55,78 +56,99 @@ return static function (DateTimeImmutable $today): array {
             'created_at' => $createdAt,
             'first_started_at' => $startedAt,
             'completed_at' => $completedAt,
+            'recurrence' => $recurrence,
             'history' => $history,
         ];
     };
 
     return [
         $createTask(
-            'prepare-weekly-report',
-            'Prepare the weekly project report',
-            'Gather the latest milestones and note any blockers before sharing the update.',
+            'natija-development',
+            'NATIJA development',
+            'Continue the latest development work and note anything that needs follow-up.',
             $day(0),
             'in_progress',
-            240,
-            75
+            380,
+            138
         ),
         $createTask(
-            'pay-electricity-bill',
-            'Pay the electricity bill',
-            null,
+            'study-dsa',
+            'Study DSA',
+            'Review one topic and solve a few practice problems.',
             $day(0),
             'pending',
-            105
-        ),
-        $createTask(
-            'reply-to-sunita',
-            'Reply to Sunita about Saturday',
-            'Confirm a time for the family lunch.',
-            $day(0),
-            'completed',
-            190,
-            145,
-            45
-        ),
-        $createTask(
-            'pick-up-laundry',
-            'Pick up laundry',
-            'Bring the receipt from the kitchen counter.',
-            $day(0),
-            'pending',
-            35
-        ),
-        $createTask(
-            'send-rent-receipt',
-            'Send the rent receipt to the landlord',
-            null,
-            $day(-3),
-            'pending',
-            960
-        ),
-        $createTask(
-            'review-insurance',
-            'Review the health insurance renewal',
-            'Check the coverage dates and compare the renewal amount.',
-            $day(-1),
-            'in_progress',
-            780,
             300
         ),
         $createTask(
-            'plan-weekend-hike',
-            'Plan the weekend hike',
-            'Check the weather and share a route with the group.',
-            $day(1),
+            'sanie-sync-issue',
+            'SanIE sync issue fix',
+            'Reproduce the sync issue and verify the fix with a clean test run.',
+            $day(0),
             'pending',
-            50
+            245
         ),
         $createTask(
-            'renew-library-books',
-            'Renew the library books',
+            'prepare-documentation',
+            'Prepare documentation',
+            'Update the setup notes and confirm that the steps are clear.',
+            $day(0),
+            'completed',
+            360,
+            210,
+            88
+        ),
+        $createTask(
+            'check-daily-expenses',
+            'Check daily expenses',
             null,
-            $day(4),
+            $day(0),
+            'completed',
+            420,
+            320,
+            248
+        ),
+        $createTask(
+            'morning-running',
+            'Morning Running',
+            'A short morning run before the day gets busy.',
+            $day(0),
             'pending',
-            20
+            45,
+            null,
+            null,
+            'Daily'
+        ),
+        $createTask(
+            'fix-project-report-issues',
+            'Fix project report issues',
+            'Review the open report comments and resolve the remaining items.',
+            $day(-1),
+            'pending',
+            1440
+        ),
+        $createTask(
+            'php-practice',
+            'PHP practice',
+            'Work through a focused PHP exercise.',
+            $day(1),
+            'pending',
+            55
+        ),
+        $createTask(
+            'project-report',
+            'Project report',
+            'Gather notes for the next project update.',
+            $day(2),
+            'pending',
+            40
+        ),
+        $createTask(
+            'database-optimization',
+            'Database optimization',
+            'Review slow queries and document possible improvements.',
+            $day(3),
+            'pending',
+            30
         ),
     ];
 };

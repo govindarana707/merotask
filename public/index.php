@@ -42,33 +42,24 @@ $completedTodayCount = count(array_filter(
 ));
 $progressPercent = $todayTaskCount === 0 ? 0 : (int) round($completedTodayCount / $todayTaskCount * 100);
 
-if ($todayTaskCount === 0) {
-    $progressMessage = 'No tasks are due today.';
-} elseif ($completedTodayCount === $todayTaskCount) {
-    $progressMessage = 'Everything due today is complete. Nice work.';
-} else {
-    $progressMessage = sprintf(
-        '%d of %d tasks complete. Keep moving at your pace.',
-        $completedTodayCount,
-        $todayTaskCount
-    );
-}
-
 $summaryCards = [
     [
+        'key' => 'pending',
         'label' => 'Pending',
         'value' => count(array_filter($todayTasks, static fn (array $task): bool => $task['status'] === 'pending')),
-        'caption' => 'Due today',
+        'icon' => 'clock',
     ],
     [
+        'key' => 'overdue',
         'label' => 'Overdue',
         'value' => count($overdueTasks),
-        'caption' => 'Still incomplete',
+        'icon' => 'warning',
     ],
     [
+        'key' => 'completed',
         'label' => 'Completed',
         'value' => $completedTodayCount,
-        'caption' => 'Due today',
+        'icon' => 'check-circle',
     ],
 ];
 

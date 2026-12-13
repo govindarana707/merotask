@@ -1,9 +1,9 @@
 # MeroTask — UI/UX Design System
 
-Version: 1.0 | Proposed implementation baseline
+Version: 1.1 | Owner-approved dashboard reference
 
 ## 1. Purpose
-This document is the single source of truth for MeroTask's visual design. Read it before implementing or modifying any frontend page. Preserve existing functionality. Do not introduce new colors, layouts, components or dependencies without a justified, owner-approved update to this document.
+This document is the single source of truth for MeroTask's visual design. Read it before implementing or modifying any frontend page. Preserve existing functionality. The owner-approved dashboard reference at `docs/design/dashboard-reference.png` defines the dashboard composition and styling; the reference is reconciled here. Preserve the existing palette and component conventions where compatible.
 
 ## 2. Design principles
 - Minimal personal productivity interface, not a generic analytics dashboard.
@@ -13,7 +13,7 @@ This document is the single source of truth for MeroTask's visual design. Read i
 - Use Core PHP templates, shared CSS and vanilla JavaScript. Use existing assets where possible.
 
 ## 3. Design tokens
-Use shared CSS custom properties; never scatter hardcoded values across pages.
+Use shared CSS custom properties; never scatter hardcoded values across pages. Dashboard-specific tints derive from the existing pending, danger and completed semantic colors.
 
 ```css
 :root {
@@ -42,9 +42,9 @@ Use shared CSS custom properties; never scatter hardcoded values across pages.
   --space-5: 20px;
   --space-6: 24px;
   --space-8: 32px;
-  --radius-control: 6px;
-  --radius-panel: 10px;
-  --header-height: 64px;
+  --radius-control: 8px;
+  --radius-panel: 16px;
+  --header-height: 82px;
   --content-max-width: 1440px;
 }
 ```
@@ -56,36 +56,38 @@ Use Inter consistently, with the system fallback if unavailable. Do not add a re
 
 | Role | Size | Weight | Line height |
 |---|---:|---:|---:|
-| Page heading | 26px | 600 | 1.3 |
-| Section heading | 18px | 600 | 1.4 |
-| Statistic | 30px | 600 | 1.2 |
-| Body / task title | 14px | 400–500 | 1.5 |
-| Button / navigation | 14px | 500 | 1.4 |
-| Metadata / status | 12–13px | 400–500 | 1.5 |
+| Greeting | 36px | 700 | 1.2 |
+| Section heading | 24px | 700 | 1.3 |
+| Statistic | 40px | 700 | 1.2 |
+| Table task title | 20px | 700 | 1.3 |
+| Body / task title | 16px | 400–600 | 1.5 |
+| Button / navigation | 16px | 500–600 | 1.4 |
+| Metadata / status | 14px | 400–600 | 1.5 |
 
 Use tabular numerals for clocks and statistics. Avoid bolding every label.
 
 ## 5. Shared application shell
 - Top navigation, never a desktop sidebar.
-- MeroTask text wordmark at left; Dashboard and Tasks links beside it.
-- Profile menu at right with profile/logout actions where implemented. Preserve existing Profile and Settings routes if present; do not invent unfinished features or notification controls.
+- MeroTask wordmark at left with green "Mero" and dark "Task"; Dashboard, Tasks, Recurring Tasks, Profile and Settings links with consistent outline icons.
+- Profile menu at right with circular initial avatar, username and dropdown indicator. Profile, settings and sign-out actions remain demo-only until implemented.
 - Active navigation uses a subtle green background or underline, consistently across pages.
 - Center the main content with a maximum width of 1440px and 24–32px desktop gutters.
 - Use a 24px section gap and 16–24px panel padding. Prefer thin borders over shadows.
 - Share header, footer if needed, buttons, form fields, badges, dialogs and feedback components through reusable templates and CSS.
 
 ## 6. Dashboard layout
-1. Compact greeting row: greeting on left, live date and time on right. No large hero banner.
-2. Summary row: Today's Progress is the largest element, followed by compact Pending, Overdue and Completed statistics. Do not add an In Progress summary tile.
-3. Main content: Today's Tasks on the left (approximately 60%), Overdue and Upcoming on the right (approximately 40%). Use content-driven heights, not equal-height forced cards.
-4. Add Task action in Today's Tasks heading. View All links in secondary sections lead to relevant Tasks filters.
+1. Large greeting on the left and calendar date/live Kathmandu clock on the right of the same row. Keep the header free of subtitles and eyebrow labels.
+2. Four-column summary row: Today's Progress occupies approximately 46%; Pending, Overdue and Completed divide the remaining width. Use pale amber, red and green semantic tints for the three summary cards. Do not add an In Progress summary tile.
+3. Main content: a numbered Today's Tasks table on the left (approximately 60%) and compact Overdue Tasks and Upcoming Tasks panels stacked on the right (approximately 40%).
+4. Today's Tasks table columns are serial number, task, status, action and overflow. Include a calendar heading icon, task count, Add Task action and lightly tinted table header. Secondary panels use semantic warning/calendar icons, task counts, due-date details and View All links.
+5. Daily recurring tasks appear in Today's Tasks with a subtle repeat icon and Daily label. Do not add a separate dashboard recurring section.
 
-Use actual database records, not demo data. Today's progress = completed tasks due today / all tasks due today. When there are no tasks due today, show a neutral empty state instead of dividing by zero. Pending and Completed summary counts refer to today's tasks; Overdue counts all incomplete tasks past their due date. Overdue is not a stored status. Upcoming lists incomplete future-due tasks. Do not silently change due dates.
+Use actual database records outside explicitly scoped static-demo tasks. Today's progress = completed tasks due today / all tasks due today. When there are no tasks due today, show a neutral empty state instead of dividing by zero. Pending and Completed summary counts refer to today's tasks; Overdue counts all incomplete tasks past their due date. Overdue is not a stored status. Upcoming lists incomplete future-due tasks. Do not silently change due dates.
 
 Live clock uses Asia/Kathmandu and updates each second without layout shifts. Update the date and greeting at day boundaries; refresh date-dependent task groups through existing data-loading logic. Server time remains authoritative for stored timestamps.
 
 ## 7. Task rows and actions
-- Show task title, compact status, relevant start/completion time and action. Do not show full descriptions in lists.
+- In the dashboard table show serial number, bold keyboard-accessible task title, compact status badge, relevant start/completion time, contextual action and horizontal three-dot overflow. Do not show full descriptions in lists.
 - Task title is a keyboard-accessible control opening Task Details.
 - Pending: Start. In Progress: Complete. Completed: View.
 - Overflow menu contains applicable Edit, View, status changes and Delete actions. Confirm destructive actions.
@@ -111,16 +113,16 @@ Login uses the same wordmark, palette, typography, form controls and button styl
 ## 11. Component rules
 - Primary buttons: solid green, white text. Secondary buttons: white surface, neutral border. Destructive actions: semantic red.
 - Controls: minimum 36px desktop height; aim for 44px touch targets on mobile. Use visible keyboard focus outlines and distinct disabled/loading states.
-- Icons: consistent Lucide outline style, generally 16–20px, with accessible names for icon-only controls. Reuse local icons or inline SVG rather than adding a dependency unnecessarily.
+- Icons: consistent Lucide-like outline style, generally 16–22px, with accessible names for icon-only controls. Reuse local icons or inline SVG rather than adding a dependency unnecessarily.
 - Motion: short 120–180ms transitions for hover/focus only; honor prefers-reduced-motion.
 - Feedback: consistent inline errors and success messages; no unnecessary toast spam.
 
 ## 12. Responsive behavior
 | Width | Behavior |
 |---|---|
-| >= 1024px | Two-column dashboard; horizontal header and summary |
-| 768–1023px | Stack task sections when needed; summary wraps naturally |
-| < 768px | Single-column task sections; compact header, accessible mobile navigation, greeting/date wrap |
+| >= 1024px | Two-column dashboard; horizontal five-item navigation and four-column summary |
+| 768–1023px | Stack dashboard columns when needed; summary wraps naturally; navigation may wrap |
+| < 768px | Single-column task sections; compact wrapping header navigation; greeting/date wrap; table rows reflow without horizontal page overflow |
 
 At narrow widths, task rows wrap metadata and actions rather than causing horizontal page overflow. Test at 360, 390, 768, 1024 and 1440px. Preserve readable content at 200% zoom.
 
@@ -134,4 +136,4 @@ At narrow widths, task rows wrap metadata and actions rather than causing horizo
 - Commit each verified meaningful micro-task separately. Update this document only for approved design-system changes.
 
 ## 14. Reference and decisions
-The latest approved dashboard concept uses top navigation, compact greeting with right-aligned live date/time, progress and three summary statistics, explicit task action buttons and secondary Overdue/Upcoming sections. This document takes precedence over incidental visual artifacts in generated mockups. Exact color tokens, font sizes, breakpoints and component dimensions above are proposed defaults for owner review; once accepted, keep them consistent across the application.
+The owner-approved reference at `docs/design/dashboard-reference.png` takes precedence for dashboard proportions, header navigation, greeting, summary-card treatments, numbered task table, action buttons and secondary panels. Recurring Tasks is an approved navigation addition, and a Daily task appears inline in Today's Tasks. This document records those decisions; keep them consistent across the application.

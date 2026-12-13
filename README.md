@@ -15,7 +15,7 @@ Run the dashboard from the `public` document root:
 php -S 127.0.0.1:8080 -t public
 ```
 
-The dashboard uses generated demo tasks and does not connect to MySQL. Task actions, profile actions, and Add Task are demonstrations only; changes are not saved. There is no authentication or full Tasks page yet.
+The dashboard uses generated demo tasks and does not connect to MySQL. Its fixture covers current-day tasks, overdue and upcoming items, including a daily recurring task. Task actions, profile actions, and Add Task are demonstrations only; changes are not saved. There is no authentication, full Tasks page, or Recurring Tasks page yet.
 
 ## Database foundation
 

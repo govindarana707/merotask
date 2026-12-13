@@ -15,34 +15,30 @@
 
     <main class="page-shell" id="main-content">
         <section class="greeting-row" aria-labelledby="page-title">
-            <div>
-                <p class="eyebrow">Your day, at a glance</p>
-                <h1 class="page-title" id="page-title"><span id="greeting-text"><?= e($greeting) ?></span>, Govinda</h1>
-            </div>
-            <div class="clock-block" aria-label="Current time in Kathmandu">
-                <time class="clock-block__date" id="nepal-date"><?= e($nepalNow->format('l, F j, Y')) ?></time>
-                <time class="clock-block__time" id="nepal-clock" datetime="<?= e($utcNow->format(DATE_ATOM)) ?>"><?= e($nepalNow->format('g:i:s A')) ?></time>
-                <span class="clock-block__timezone">Kathmandu · NPT</span>
+            <h1 class="page-title" id="page-title"><span id="greeting-text"><?= e($greeting) ?></span>, Govinda.</h1>
+            <div class="clock-block" aria-label="Current date and time in Kathmandu">
+                <span class="clock-block__item">
+                    <?= svg_icon('calendar') ?>
+                    <time class="clock-block__date" id="nepal-date"><?= e($nepalNow->format('l, j F Y')) ?></time>
+                </span>
+                <span class="clock-block__separator" aria-hidden="true"></span>
+                <span class="clock-block__item clock-block__item--time">
+                    <?= svg_icon('clock') ?>
+                    <time class="clock-block__time" id="nepal-clock" datetime="<?= e($utcNow->format(DATE_ATOM)) ?>"><?= e($nepalNow->format('g:i:s A')) ?></time>
+                </span>
             </div>
         </section>
 
-        <section class="overview-grid" aria-label="Today's progress and task summary">
-            <article class="panel progress-card">
-                <div class="panel-heading">
-                    <div>
-                        <p class="eyebrow">Today</p>
-                        <h2 class="section-title">Today's progress</h2>
-                    </div>
-                    <?php if ($todayTaskCount > 0): ?>
-                        <span class="progress-card__fraction"><?= e($completedTodayCount) ?> <span>of <?= e($todayTaskCount) ?></span></span>
-                    <?php endif; ?>
-                </div>
-
+        <section class="overview-grid" aria-label="Today's progress and summary">
+            <article class="progress-card">
+                <h2 class="overview-title">Today's Progress</h2>
                 <?php if ($todayTaskCount > 0): ?>
-                    <progress class="progress-track" value="<?= e($progressPercent) ?>" max="100" aria-label="Today's task completion" aria-valuetext="<?= e($progressPercent . '% complete') ?>"><?= e($progressPercent) ?>%</progress>
-                    <div class="progress-card__footer">
-                        <p><?= e($progressMessage) ?></p>
-                        <span class="progress-card__percent"><?= e($progressPercent) ?>%</span>
+                    <div class="progress-card__readout">
+                        <p class="progress-card__percent"><?= e($progressPercent) ?>%</p>
+                        <div class="progress-card__meter">
+                            <p class="progress-card__completed"><?= e($completedTodayCount) ?> of <?= e($todayTaskCount) ?> completed</p>
+                            <progress class="progress-track" value="<?= e($progressPercent) ?>" max="100" aria-label="Today's task completion" aria-valuetext="<?= e($progressPercent . '% complete') ?>"><?= e($progressPercent) ?>%</progress>
+                        </div>
                     </div>
                 <?php else: ?>
                     <?php
@@ -59,21 +55,47 @@
         </section>
 
         <div class="dashboard-grid">
-            <section class="panel task-panel" id="tasks-today" aria-labelledby="today-heading">
-                <header class="panel-heading">
-                    <div>
-                        <p class="eyebrow">Keep your focus</p>
-                        <h2 class="section-title" id="today-heading">Today's tasks <span class="section-count"><?= e($todayTaskCount) ?></span></h2>
-                    </div>
-                    <button class="button button--primary" type="button" data-demo-action="add task">Add task</button>
+            <section class="task-panel" id="today-tasks" aria-labelledby="today-heading">
+                <header class="task-panel__heading">
+                    <h2 class="section-title" id="today-heading">
+                        <?= svg_icon('calendar') ?>
+                        <span>Today's Tasks <span class="section-count">(<?= e($todayTaskCount) ?>)</span></span>
+                    </h2>
+                    <button class="button button--primary add-task-button" type="button" data-demo-action="add task">
+                        <?= svg_icon('plus') ?><span>Add Task</span>
+                    </button>
                 </header>
 
                 <?php if ($todayTasks !== []): ?>
-                    <div class="task-list">
-                        <?php foreach ($todayTasks as $task): ?>
-                            <?php include __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'task-row.php'; ?>
-                        <?php endforeach; ?>
-                    </div>
+                    <table class="task-table" aria-label="Today's tasks">
+                        <colgroup>
+                            <col class="task-table__column-number">
+                            <col class="task-table__column-task">
+                            <col class="task-table__column-status">
+                            <col class="task-table__column-action">
+                            <col class="task-table__column-more">
+                        </colgroup>
+                        <thead>
+                            <tr>
+                                <th scope="col">#</th>
+                                <th scope="col">Task</th>
+                                <th scope="col">Status</th>
+                                <th scope="col">Action</th>
+                                <th scope="col"><span class="visually-hidden">More actions</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($todayTasks as $index => $task): ?>
+                                <?php
+                                $rowNumber = $index + 1;
+                                include __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'task-row.php';
+                                ?>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                    <?php foreach ($todayTasks as $task): ?>
+                        <?php include __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'task-details-dialog.php'; ?>
+                    <?php endforeach; ?>
                 <?php else: ?>
                     <?php
                     $emptyTitle = 'No tasks due today';
@@ -84,19 +106,19 @@
             </section>
 
             <div class="secondary-sections">
-                <section class="panel secondary-panel" id="overdue" aria-labelledby="overdue-heading">
-                    <header class="panel-heading">
-                        <div>
-                            <p class="eyebrow">Needs attention</p>
-                            <h2 class="section-title" id="overdue-heading">Overdue <span class="section-count"><?= e(count($overdueTasks)) ?></span></h2>
-                        </div>
-                        <a class="text-link" href="#overdue-tasks">View all</a>
+                <section class="section-panel section-panel--overdue" id="overdue" aria-labelledby="overdue-heading">
+                    <header class="section-panel__header section-panel__header--overdue">
+                        <h2 class="section-title" id="overdue-heading">
+                            <?= svg_icon('warning') ?>
+                            <span>Overdue Tasks <span class="section-count">(<?= e(count($overdueTasks)) ?>)</span></span>
+                        </h2>
+                        <a class="view-all" href="#overdue-task-list">View All <?= svg_icon('arrow-right') ?></a>
                     </header>
 
                     <?php if ($overdueTasks !== []): ?>
-                        <div class="task-list" id="overdue-tasks">
+                        <div class="side-task-list" id="overdue-task-list">
                             <?php foreach ($overdueTasks as $task): ?>
-                                <?php include __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'task-row.php'; ?>
+                                <?php include __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'side-task-row.php'; ?>
                             <?php endforeach; ?>
                         </div>
                     <?php else: ?>
@@ -108,19 +130,19 @@
                     <?php endif; ?>
                 </section>
 
-                <section class="panel secondary-panel" id="upcoming" aria-labelledby="upcoming-heading">
-                    <header class="panel-heading">
-                        <div>
-                            <p class="eyebrow">Coming up</p>
-                            <h2 class="section-title" id="upcoming-heading">Upcoming <span class="section-count"><?= e(count($upcomingTasks)) ?></span></h2>
-                        </div>
-                        <a class="text-link" href="#upcoming-tasks">View all</a>
+                <section class="section-panel section-panel--upcoming" id="upcoming" aria-labelledby="upcoming-heading">
+                    <header class="section-panel__header section-panel__header--upcoming">
+                        <h2 class="section-title" id="upcoming-heading">
+                            <?= svg_icon('calendar') ?>
+                            <span>Upcoming Tasks <span class="section-count">(<?= e(count($upcomingTasks)) ?>)</span></span>
+                        </h2>
+                        <a class="view-all" href="#upcoming-task-list">View All <?= svg_icon('arrow-right') ?></a>
                     </header>
 
                     <?php if ($upcomingTasks !== []): ?>
-                        <div class="task-list" id="upcoming-tasks">
+                        <div class="side-task-list" id="upcoming-task-list">
                             <?php foreach ($upcomingTasks as $task): ?>
-                                <?php include __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'task-row.php'; ?>
+                                <?php include __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'side-task-row.php'; ?>
                             <?php endforeach; ?>
                         </div>
                     <?php else: ?>
@@ -134,7 +156,7 @@
             </div>
         </div>
 
-        <p class="demo-note">Demo dashboard · Tasks and actions are not saved.</p>
+        <p class="demo-note">Static demo · Task changes are not saved.</p>
     </main>
 
     <div class="live-notice" id="demo-notice" role="status" aria-live="polite" aria-atomic="true"></div>

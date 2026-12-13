@@ -1,11 +1,29 @@
 <a class="skip-link" href="#main-content">Skip to content</a>
 <header class="topbar">
     <div class="topbar__inner">
-        <a class="wordmark" href="index.php" aria-label="MeroTask Dashboard">MeroTask</a>
+        <a class="wordmark" href="index.php" aria-label="MeroTask Dashboard"><span>Mero</span>Task</a>
 
         <nav class="primary-nav" aria-label="Primary navigation">
-            <a class="primary-nav__link<?= $activeNav === 'dashboard' ? ' is-active' : '' ?>" href="index.php"<?= $activeNav === 'dashboard' ? ' aria-current="page"' : '' ?>>Dashboard</a>
-            <a class="primary-nav__link" href="#tasks-today">Tasks</a>
+            <?php
+            $navigationItems = [
+                ['label' => 'Dashboard', 'icon' => 'dashboard', 'href' => 'index.php', 'active' => true],
+                ['label' => 'Tasks', 'icon' => 'tasks', 'href' => '#today-tasks'],
+                ['label' => 'Recurring Tasks', 'icon' => 'repeat', 'href' => '#task-morning-running'],
+                ['label' => 'Profile', 'icon' => 'profile', 'href' => '#profile', 'demo_action' => 'profile page'],
+                ['label' => 'Settings', 'icon' => 'settings', 'href' => '#settings', 'demo_action' => 'settings page'],
+            ];
+            ?>
+            <?php foreach ($navigationItems as $item): ?>
+                <a
+                    class="primary-nav__link<?= !empty($item['active']) ? ' is-active' : '' ?>"
+                    href="<?= e($item['href']) ?>"
+                    <?php if (!empty($item['active'])): ?>aria-current="page"<?php endif; ?>
+                    <?php if (isset($item['demo_action'])): ?>data-demo-action="<?= e($item['demo_action']) ?>"<?php endif; ?>
+                >
+                    <?= svg_icon($item['icon']) ?>
+                    <span><?= e($item['label']) ?></span>
+                </a>
+            <?php endforeach; ?>
         </nav>
 
         <div class="dropdown profile-dropdown">
@@ -18,14 +36,14 @@
                 aria-controls="profile-menu"
                 data-dropdown-trigger
             >
-                <span class="profile-trigger__avatar" aria-hidden="true">GR</span>
+                <span class="profile-trigger__avatar" aria-hidden="true">G</span>
                 <span class="profile-trigger__name">Govinda</span>
-                <span class="profile-trigger__caret" aria-hidden="true"></span>
+                <?= svg_icon('chevron-down', 'icon profile-trigger__caret') ?>
             </button>
             <div class="dropdown-panel dropdown-panel--right" id="profile-menu" hidden>
                 <p class="dropdown-panel__label">Demo account</p>
-                <button class="dropdown-item" type="button" data-demo-action="profile">Profile</button>
-                <button class="dropdown-item" type="button" data-demo-action="settings">Settings</button>
+                <button class="dropdown-item" type="button" data-demo-action="profile page">Profile</button>
+                <button class="dropdown-item" type="button" data-demo-action="settings page">Settings</button>
                 <button class="dropdown-item" type="button" data-demo-action="sign out">Sign out</button>
             </div>
         </div>
