@@ -13,6 +13,13 @@ $nepalTimezone = new DateTimeZone('Asia/Kathmandu');
 $utcNow = new DateTimeImmutable('now', new DateTimeZone('UTC'));
 $nepalNow = $utcNow->setTimezone($nepalTimezone);
 $today = $nepalNow->setTime(0, 0);
+
+if (($_GET['page'] ?? '') === 'loyalty-points') {
+    $activeNav = 'loyalty-points';
+    require $projectRoot . DIRECTORY_SEPARATOR . 'app' . DIRECTORY_SEPARATOR . 'Views' . DIRECTORY_SEPARATOR . 'loyalty-points.php';
+    exit;
+}
+
 $taskFactory = require $projectRoot . DIRECTORY_SEPARATOR . 'app' . DIRECTORY_SEPARATOR . 'Data' . DIRECTORY_SEPARATOR . 'demo_tasks.php';
 $tasks = $taskFactory($today);
 

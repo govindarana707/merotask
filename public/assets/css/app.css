@@ -16,6 +16,8 @@
   --color-completed-bg: #eaf4ed;
   --color-danger: #991b1b;
   --color-danger-bg: #fef2f2;
+  --color-points-accent: #a16207;
+
   --font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-size-small: 12px;
   --font-size-meta: 14px;
@@ -199,6 +201,33 @@ a:focus-visible {
 
 .profile-dropdown {
   margin-left: auto;
+}
+
+.loyalty-balance {
+  display: inline-flex;
+  min-height: 36px;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-control);
+  color: var(--color-text);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.loyalty-balance:hover {
+  background: var(--color-bg);
+}
+
+.loyalty-balance__icon {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+  color: var(--color-points-accent);
 }
 
 .profile-trigger {
@@ -1147,6 +1176,219 @@ a:focus-visible {
   font-size: var(--font-size-small);
 }
 
+.add-task-form {
+  gap: var(--space-3);
+}
+
+#add-task-dialog .task-dialog__header,
+#add-task-dialog .task-dialog__body {
+  padding: var(--space-4);
+}
+
+#add-task-dialog .task-dialog__body {
+  gap: var(--space-3);
+}
+
+#add-task-dialog .task-dialog__title {
+  font-size: 16px;
+}
+
+.add-task-form__field {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-1);
+}
+
+.add-task-form__field > label,
+.loyalty-fields legend {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.add-task-form__field > label span,
+.add-task-form__hint,
+.loyalty-fields__note {
+  color: var(--color-muted);
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.add-task-form__control {
+  width: 100%;
+  min-height: 36px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.add-task-form__control:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+textarea.add-task-form__control {
+  min-height: 76px;
+  resize: vertical;
+}
+
+.add-task-form__hint {
+  line-height: 1.4;
+}
+
+.loyalty-fields {
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+}
+
+.loyalty-fields legend {
+  padding: 0 var(--space-1);
+}
+
+.loyalty-fields__note {
+  margin: 0 0 var(--space-3);
+}
+
+.loyalty-fields__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.add-task-form__actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+#add-task-dialog .button {
+  font-size: 12px;
+}
+
+.loyalty-data-note {
+  margin: 0 0 var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border-left: 3px solid var(--color-border);
+  color: var(--color-muted);
+  font-size: 11px;
+}
+
+.loyalty-overview {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-bottom: var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-panel);
+  background: var(--color-surface);
+}
+
+.loyalty-overview__item {
+  min-width: 0;
+  padding: var(--space-4) var(--space-5);
+}
+
+.loyalty-overview__item + .loyalty-overview__item {
+  border-left: 1px solid var(--color-border);
+}
+
+.loyalty-overview__item h2,
+.loyalty-overview__note {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.loyalty-overview__value {
+  margin: var(--space-2) 0;
+  font-size: 28px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.loyalty-page {
+  font-size: 13px;
+}
+
+.loyalty-overview__note {
+  font-weight: 400;
+}
+
+.loyalty-history {
+  padding-bottom: var(--space-2);
+}
+
+.loyalty-table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.loyalty-table {
+  min-width: 720px;
+  font-size: 13px;
+}
+
+.loyalty-history .section-title {
+  font-size: 16px;
+}
+
+.loyalty-table thead th {
+  font-size: 12px;
+}
+
+.loyalty-table__column-date {
+  width: 21%;
+}
+
+.loyalty-table__column-task {
+  width: 25%;
+}
+
+.loyalty-table__column-type {
+  width: 19%;
+}
+
+.loyalty-table__column-points {
+  width: 12%;
+}
+
+.loyalty-table__column-balance {
+  width: 23%;
+}
+
+.loyalty-table tbody td:last-child {
+  overflow-wrap: anywhere;
+}
+
+.loyalty-table__points--earned {
+  color: var(--color-completed);
+  font-weight: 500;
+}
+
+.loyalty-table__points--deducted {
+  color: var(--color-danger);
+  font-weight: 500;
+}
+
+.loyalty-page .page-title {
+  font-size: 22px;
+}
+
+.loyalty-history .empty-state__title {
+  font-size: 13px;
+}
+
+.loyalty-history .empty-state__message {
+  font-size: 11px;
+}
+
 @media (max-width: 1220px) {
   .topbar__inner {
     width: min(calc(100% - 64px), var(--content-max-width));
@@ -1681,6 +1923,70 @@ a:focus-visible {
 
   .task-facts {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 1023px) {
+  .loyalty-balance {
+    order: 2;
+  }
+}
+
+@media (max-width: 767px) {
+  .loyalty-overview {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .loyalty-overview__item + .loyalty-overview__item {
+    border-top: 1px solid var(--color-border);
+    border-left: 0;
+  }
+
+  .loyalty-fields__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .loyalty-balance,
+  .add-task-form__control {
+    min-height: 40px;
+  }
+
+  .loyalty-table {
+    display: table;
+    width: 100%;
+    min-width: 720px;
+  }
+
+  .loyalty-table thead {
+    position: static;
+    display: table-header-group;
+    width: auto;
+    height: auto;
+    padding: 0;
+    overflow: visible;
+    clip: auto;
+    white-space: normal;
+    border: 0;
+  }
+
+  .loyalty-table tbody {
+    display: table-row-group;
+  }
+
+  .loyalty-table tr {
+    display: table-row;
+    grid-template-columns: none;
+    grid-template-areas: none;
+    align-items: normal;
+    gap: 0;
+    padding: 0;
+  }
+
+  .loyalty-table th,
+  .loyalty-table td {
+    display: table-cell;
+    height: auto;
+    padding: var(--space-2);
   }
 }
 

@@ -6,6 +6,7 @@
     const clockElement = document.getElementById('nepal-clock');
     const greetingElement = document.getElementById('greeting-text');
     const noticeElement = document.getElementById('demo-notice');
+    const addTaskForm = document.getElementById('add-task-form');
     const dateFormatter = new Intl.DateTimeFormat('en-US', {
         timeZone,
         weekday: 'long',
@@ -99,10 +100,29 @@
     updateClock();
     window.setInterval(updateClock, 1000);
 
+    addTaskForm?.addEventListener('submit', (event) => {
+        event.preventDefault();
+
+        if (!addTaskForm.reportValidity()) {
+            return;
+        }
+
+        addTaskForm.closest('dialog')?.close();
+        addTaskForm.reset();
+        showDemoNotice('Task and points are demo-only; nothing was saved.');
+    });
+
     document.addEventListener('click', (event) => {
         const target = event.target;
 
         if (!(target instanceof Element)) {
+            return;
+        }
+
+        const dialogClose = target.closest('[data-close-dialog]');
+
+        if (dialogClose) {
+            dialogClose.closest('dialog')?.close();
             return;
         }
 

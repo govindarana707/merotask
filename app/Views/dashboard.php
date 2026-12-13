@@ -59,7 +59,7 @@ include __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'docu
                         <?= svg_icon('calendar') ?>
                         <span>Today's Tasks <span class="section-count">(<?= e($todayTaskCount) ?>)</span></span>
                     </h2>
-                    <button class="button button--primary add-task-button" type="button" data-demo-action="add task">
+                    <button class="button button--primary add-task-button" type="button" data-open-dialog="add-task-dialog">
                         <?= svg_icon('plus') ?><span>Add Task</span>
                     </button>
                 </header>
@@ -156,6 +156,8 @@ include __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'docu
 
         <p class="demo-note">Static demo · Task changes are not saved.</p>
     </main>
+
+    <?php include __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'add-task-dialog.php'; ?>
 
     <div class="live-notice" id="demo-notice" role="status" aria-live="polite" aria-atomic="true"></div>
 </body>

@@ -8,8 +8,9 @@
 
         <nav class="primary-nav" aria-label="Primary navigation">
             <?php
+            $activeNav = $activeNav ?? 'dashboard';
             $navigationItems = [
-                ['label' => 'Dashboard', 'icon' => 'dashboard', 'href' => 'index.php', 'active' => true],
+                ['label' => 'Dashboard', 'icon' => 'dashboard', 'href' => 'index.php', 'active' => $activeNav === 'dashboard'],
                 ['label' => 'Tasks', 'icon' => 'tasks', 'href' => '#today-tasks'],
                 ['label' => 'Recurring Tasks', 'icon' => 'repeat', 'href' => '#task-morning-running'],
                 ['label' => 'Profile', 'icon' => 'profile', 'href' => '#profile', 'demo_action' => 'profile page'],
@@ -28,6 +29,8 @@
                 </a>
             <?php endforeach; ?>
         </nav>
+
+        <?php include __DIR__ . DIRECTORY_SEPARATOR . 'loyalty-points-indicator.php'; ?>
 
         <div class="dropdown profile-dropdown">
             <button

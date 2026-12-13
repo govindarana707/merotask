@@ -17,6 +17,8 @@ php -S 127.0.0.1:8080 -t public
 
 The dashboard uses generated demo tasks and does not connect to MySQL. Its fixture covers current-day tasks, overdue and upcoming items, including a daily recurring task. Task actions, profile actions, and Add Task are demonstrations only; changes are not saved. There is no authentication, full Tasks page, or Recurring Tasks page yet.
 
+The Loyalty Points page and Add Task reward/penalty fields are UI-only. No balances or transactions are stored; pending backend policy decisions are documented in `docs/loyalty-points-backend-decisions.md`.
+
 ## Database foundation
 
 1. Create a MySQL database named `merotask` and a database user with access to it.

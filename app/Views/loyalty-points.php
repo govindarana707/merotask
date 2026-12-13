@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<?php
+$pageTitle = 'Loyalty Points · MeroTask';
+$pageScripts = [];
+$transactions = [];
+include __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'document-head.php';
+?>
+<body>
+    <?php include __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'top-navigation.php'; ?>
+
+    <main class="page-shell loyalty-page" id="main-content">
+        <section class="greeting-row" aria-labelledby="page-title">
+            <h1 class="page-title" id="page-title">Loyalty Points</h1>
+        </section>
+
+        <p class="loyalty-data-note" role="note">
+            Points are not connected to saved tasks yet. The header's 0 LP is a UI placeholder; no real balance or transaction data is available.
+        </p>
+
+        <section class="loyalty-overview" aria-label="Loyalty Points totals">
+            <article class="loyalty-overview__item">
+                <h2>Current balance</h2>
+                <p class="loyalty-overview__value">— LP</p>
+                <p class="loyalty-overview__note">Not connected</p>
+            </article>
+            <article class="loyalty-overview__item">
+                <h2>Total points earned</h2>
+                <p class="loyalty-overview__value">— LP</p>
+                <p class="loyalty-overview__note">No points records</p>
+            </article>
+            <article class="loyalty-overview__item">
+                <h2>Total points deducted</h2>
+                <p class="loyalty-overview__value">— LP</p>
+                <p class="loyalty-overview__note">No points records</p>
+            </article>
+        </section>
+
+        <section class="task-panel loyalty-history" aria-labelledby="loyalty-history-heading">
+            <header class="task-panel__heading">
+                <h2 class="section-title" id="loyalty-history-heading">Transaction history</h2>
+            </header>
+            <div class="loyalty-table-wrap">
+                <table class="task-table loyalty-table" aria-label="Loyalty points transactions">
+                    <colgroup>
+                        <col class="loyalty-table__column-date">
+                        <col class="loyalty-table__column-task">
+                        <col class="loyalty-table__column-type">
+                        <col class="loyalty-table__column-points">
+                        <col class="loyalty-table__column-balance">
+                    </colgroup>
+                    <thead>
+                        <tr>
+                            <th scope="col">Date and time</th>
+                            <th scope="col">Task name</th>
+                            <th scope="col">Transaction type</th>
+                            <th scope="col">Points</th>
+                            <th scope="col">Balance after transaction</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($transactions as $transaction): ?>
+                            <?php
+                            $transactionType = $transaction['type'];
+
+                            if ($transactionType !== 'earned' && $transactionType !== 'deducted') {
+                                throw new UnexpectedValueException('Unknown loyalty transaction type.');
+                            }
+                            ?>
+                            <tr>
+                                <td><?= e(format_kathmandu_timestamp($transaction['created_at'], 'M j, Y · g:i A')) ?></td>
+                                <td><?= e($transaction['task_name']) ?></td>
+                                <td><?= e(ucfirst($transactionType)) ?></td>
+                                <td class="loyalty-table__points--<?= e($transactionType) ?>"><?= e(number_format((int) $transaction['points'])) ?> LP</td>
+                                <td><?= e(number_format((int) $transaction['balance_after'])) ?> LP</td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+            <?php if ($transactions === []): ?>
+                <div class="empty-state">
+                    <p class="empty-state__title">No transaction history</p>
+                    <p class="empty-state__message">Transactions will appear here when points are connected to saved tasks.</p>
+                </div>
+            <?php endif; ?>
+        </section>
+    </main>
+</body>
+</html>
