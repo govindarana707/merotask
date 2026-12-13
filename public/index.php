@@ -9,6 +9,11 @@ $projectRoot = dirname(__DIR__);
 require_once $projectRoot . DIRECTORY_SEPARATOR . 'app' . DIRECTORY_SEPARATOR . 'Support' . DIRECTORY_SEPARATOR . 'Timezone.php';
 require_once $projectRoot . DIRECTORY_SEPARATOR . 'app' . DIRECTORY_SEPARATOR . 'Views' . DIRECTORY_SEPARATOR . 'helpers.php';
 
+if (in_array($_GET['page'] ?? '', ['', 'home'], true)) {
+    require $projectRoot . '/app/Views/landing.php';
+    exit;
+}
+
 $nepalTimezone = new DateTimeZone('Asia/Kathmandu');
 $utcNow = new DateTimeImmutable('now', new DateTimeZone('UTC'));
 $nepalNow = $utcNow->setTimezone($nepalTimezone);
@@ -16,6 +21,12 @@ $today = $nepalNow->setTime(0, 0);
 $demoCategories = require $projectRoot . DIRECTORY_SEPARATOR . 'app' . DIRECTORY_SEPARATOR . 'Data' . DIRECTORY_SEPARATOR . 'demo_categories.php';
 $categoryNames = array_column($demoCategories, 'name');
 $categoryIconsByName = array_column($demoCategories, 'icon', 'name');
+
+if (($_GET['page'] ?? '') === 'settings') {
+    $activeNav = 'settings';
+    require $projectRoot . '/app/Views/settings.php';
+    exit;
+}
 
 if (($_GET['page'] ?? '') === 'tasks') {
     $activeNav = 'tasks';

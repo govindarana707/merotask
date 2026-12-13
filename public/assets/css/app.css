@@ -940,6 +940,15 @@ a:focus-visible {
   min-height: var(--control-height);
 }
 
+.profile-dropdown a.dropdown-item {
+  text-decoration: none;
+}
+
+.profile-dropdown a.dropdown-item[aria-current="page"] {
+  color: var(--color-primary);
+  background: var(--color-primary-soft);
+}
+
 .secondary-sections {
   display: grid;
   align-content: start;

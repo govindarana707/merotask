@@ -9,13 +9,15 @@ A lightweight personal task manager built with Core PHP, MySQL, HTML, CSS, and v
 
 ## Static dashboard preview
 
-Run the dashboard from the `public` document root:
+Run MeroTask from the `public` document root:
 
 ```powershell
 php -S 127.0.0.1:8080 -t public
 ```
 
 Shared asset and dashboard links are derived from the current PHP front-controller path. The public directory can therefore be served as the web root or from a project subdirectory without setting a host-, port-, or directory-specific base URL.
+
+The root URL (or `index.php?page=home`) displays the public landing page. The existing dashboard preview is available at `index.php?page=dashboard`; the other named application routes remain unchanged. Login and registration are not implemented. The landing dashboard illustration contains independent fictional sample data. See `docs/landing-ui.md`.
 
 The dashboard uses generated demo tasks and does not connect to MySQL. Its fixture covers current-day tasks, overdue and upcoming items, including a daily recurring task. Task actions, profile actions, and Add Task are demonstrations only; changes are not saved. The Recurring Tasks page is also a UI-only preview; changes last only for the current page view. There is no authentication yet.
 
@@ -28,6 +30,8 @@ The Reward Shop, reward editor, and image previews are also UI-only. Rewards, im
 Categories and task category selectors use the shared static preview list. Add, edit, and delete actions are temporary, do not persist, and do not propagate between pages; category backend integration remains pending in `docs/category-management-ui.md`.
 
 Reports (`index.php?page=reports`) provides six report types, sample previews, local search/filters and temporary preview generation. PDF generation, report storage, downloads and file sharing are not connected. Sample metrics are illustrative and unrelated to actual activity. See `docs/reports-ui.md` for behavior, verification and future secure PDF/sharing integration.
+
+Settings (`index.php?page=settings`) is available from the profile dropdown. Its preferences and photo preview are temporary, local to the current page, and never applied to other application pages. Password changes, notifications, export, backup and restore are unavailable. See `docs/settings-ui.md`.
 
 ## Database foundation
 
