@@ -20,7 +20,7 @@ Shared asset and dashboard links are derived from the current PHP front-controll
 
 The root URL (or `index.php?page=home`) displays the public landing page. The existing dashboard preview is available at `index.php?page=dashboard`; the other named application routes remain unchanged. Login and registration have UI-only previews at `index.php?page=login` and `index.php?page=register`; authentication is not connected. See `docs/auth-ui.md`. The landing dashboard illustration contains independent fictional sample data. See `docs/landing-ui.md`.
 
-The dashboard uses generated demo tasks and does not connect to MySQL. Its fixture covers current-day tasks, overdue and upcoming items, including a daily recurring task. Task actions, profile actions, and Add Task are demonstrations only; changes are not saved. The Recurring Tasks page is also a UI-only preview; changes last only for the current page view. There is no authentication yet.
+The dashboard uses generated demo tasks and does not connect to MySQL. Its fixture covers current-day tasks, overdue and upcoming items, including a daily recurring task. Task actions, profile actions, and Add Task are demonstrations only; changes are not saved. The Recurring Tasks page is also a UI-only preview; changes last only for the current page view. Login is not connected; previews remain public and fictional.
 
 Tasks (`index.php?page=tasks`) has its own static fixture, combined filters, views, pagination and temporary add/edit/delete/completion controls. Counts are derived from that fixture and changes do not propagate to the Dashboard or Loyalty Points. See `docs/tasks-ui.md`.
 
@@ -62,3 +62,7 @@ Database timestamps remain UTC; use `App\Support\Timezone::toKathmandu()` only f
 The `merotask-local` development stack uses ports 59420–59429, separate from SanIE. See [local Supabase setup](docs/local-supabase.md) for the pinned CLI, startup/shutdown and service URLs. Select `MEROTASK_ENV=local` with `APP_ENV=development` in ignored `.env.local` to allow only MeroTask's loopback HTTP origin; hosted mode remains HTTPS-only and uses the preserved `.env`.
 
 The [migration workflow](docs/supabase-migrations.md) defines exact hosted linking, explicit environment checks, history comparison, schema diffs, advisors, dry-runs and future approved deployment. `supabase/migrations/` is the source of truth for future application schema; no application migration is included yet.
+
+## Security foundation
+
+[Security documentation](docs/security-foundation.md) covers verified UUID contexts, private server-side tokens, hardened sessions, CSRF lifecycle and ownership/RLS requirements. No login/register or business API is enabled. On Windows, provision private session ACLs with `scripts/secure-session-storage.ps1` before Auth use. Hosted API session operations require HTTPS; local HTTP requires explicit development selection. The [advisor investigation](docs/supabase-advisor-review.md) documents the existing helper warnings and approval-dependent remediation; hosted permissions remain unchanged.

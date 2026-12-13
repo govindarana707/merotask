@@ -129,6 +129,8 @@ final class SupabaseHttpClient
 {
     private readonly SupabaseTransport $transport;
 
+    public function origin(): string { return $this->config->origin; }
+
     public function __construct(private readonly SupabaseConfig $config, ?SupabaseTransport $transport = null)
     {
         if (!extension_loaded('curl')) {

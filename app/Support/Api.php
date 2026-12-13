@@ -7,6 +7,8 @@ namespace MeroTask\Support;
 use JsonException;
 use RuntimeException;
 
+require_once __DIR__ . '/Security.php';
+
 final class ApiException extends RuntimeException
 {
     public function __construct(
@@ -47,6 +49,20 @@ final class ApiException extends RuntimeException
 
 final class ApiRequest
 {
+    private ?AuthenticatedUser $authenticatedUser = null;
+
+    public function withAuthenticatedUser(AuthenticatedUser $user): self
+    {
+        $request = clone $this;
+        $request->authenticatedUser = $user;
+        return $request;
+    }
+
+    public function user(): AuthenticatedUser
+    {
+        return $this->authenticatedUser ?? throw ApiSecurity::authenticationRequired();
+    }
+
     public function __construct(
         public readonly string $method,
         public readonly string $route,
@@ -189,6 +205,12 @@ final class ApiResponse
         return $this->headers;
     }
 
+    public static function internalError(): self
+    {
+        error_log('MeroTask API internal error.');
+        return self::error('An unexpected error occurred.', 'INTERNAL_ERROR', [], 500);
+    }
+
     public function send(): void
     {
         http_response_code($this->status);
@@ -210,70 +232,15 @@ final class ApiResponse
     }
 }
 
-final class ApiSecurity
-{
-    public static function csrfToken(): string
-    {
-        self::startSession();
-
-        if (!isset($_SESSION['merotask_csrf_token']) || !is_string($_SESSION['merotask_csrf_token'])) {
-            $_SESSION['merotask_csrf_token'] = bin2hex(random_bytes(32));
-        }
-
-        return $_SESSION['merotask_csrf_token'];
-    }
-
-    public static function verifyCsrfToken(?string $token): void
-    {
-        $expected = self::csrfToken();
-
-        if ($token === null || !hash_equals($expected, $token)) {
-            throw new ApiException('Your session token is invalid or expired. Refresh the page and try again.', 'CSRF_INVALID', 403);
-        }
-    }
-
-    public static function requireAuthenticatedUser(): int
-    {
-        self::startSession();
-        $userId = $_SESSION['user_id'] ?? null;
-
-        if ((!is_int($userId) && !is_string($userId)) || !ctype_digit((string) $userId) || (int) $userId < 1) {
-            throw new ApiException('Authentication is required for this operation.', 'AUTHENTICATION_REQUIRED', 401);
-        }
-
-        return (int) $userId;
-    }
-
-    private static function startSession(): void
-    {
-        if (session_status() === PHP_SESSION_ACTIVE) {
-            return;
-        }
-
-        ini_set('session.use_strict_mode', '1');
-        ini_set('session.use_only_cookies', '1');
-        $https = isset($_SERVER['HTTPS']) && in_array(strtolower((string) $_SERVER['HTTPS']), ['on', '1'], true);
-        $sessionPath = function_exists('app_base_path') ? app_base_path() : '';
-
-        session_set_cookie_params([
-            'lifetime' => 0,
-            'path' => $sessionPath === '' ? '/' : $sessionPath,
-            'secure' => $https,
-            'httponly' => true,
-            'samesite' => 'Lax',
-        ]);
-
-        if (!session_start()) {
-            throw new RuntimeException('Unable to start the API session.');
-        }
-    }
-}
-
 final class ApiRouter
 {
     private const METHODS = ['GET', 'POST', 'PATCH', 'PUT', 'DELETE'];
 
     private array $routes = [];
+
+    public function __construct(private readonly ?SupabaseHttpClient $supabase = null)
+    {
+    }
 
     public function register(string $method, string $route, callable $handler, bool $requiresAuthentication = true): void
     {
@@ -321,11 +288,14 @@ final class ApiRouter
         $definition = $routeMethods[$request->method];
 
         if ($definition['requiresAuthentication']) {
-            ApiSecurity::requireAuthenticatedUser();
+            $request = $request->withAuthenticatedUser(ApiSecurity::requireAuthenticatedUser($this->supabase));
         }
 
         if ($request->method !== 'GET') {
-            $csrfToken = $request->header('X-CSRF-Token') ?? ($request->body['_csrf'] ?? null);
+            if ($request->header('Sec-Fetch-Site') === 'cross-site') {
+                throw new ApiException('Cross-site mutations are not permitted.', 'CSRF_INVALID', 403);
+            }
+            $csrfToken = $request->header('X-CSRF-Token');
             ApiSecurity::verifyCsrfToken(is_string($csrfToken) ? $csrfToken : null);
         }
 

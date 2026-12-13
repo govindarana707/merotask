@@ -9,5 +9,6 @@
 - Read and comply with `UI-UX.md` for every frontend task. Treat it as the visual source of truth and do not modify it without owner approval.
 - Keep pages server-rendered; use the shared `MeroApi` Fetch client only for implemented same-origin handlers.
 - Require authenticated ownership checks for data routes and CSRF verification for every state-changing API request. Never simulate successful persistence or store application data in browser storage.
+- Use the Supabase-verified UUID request context for authorization; never trust bare session/user IDs or editable metadata. Follow `docs/security-foundation.md` for session/token handling and migration security conventions.
 - Return the documented JSON response contract and emit application update events only after a server-confirmed mutation.
 - Follow `docs/ajax-architecture.md` for API integration and idempotency conventions.

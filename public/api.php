@@ -30,7 +30,6 @@ try {
         $exception->status(),
         $exception->headers()
     )->send();
-} catch (Throwable $exception) {
-    error_log(sprintf('MeroTask API internal error (%s).', get_class($exception)));
-    ApiResponse::error('An unexpected error occurred.', 'INTERNAL_ERROR', [], 500)->send();
+} catch (Throwable) {
+    ApiResponse::internalError()->send();
 }

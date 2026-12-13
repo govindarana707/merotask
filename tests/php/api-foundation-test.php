@@ -59,8 +59,12 @@ try {
 }
 
 $_SESSION['user_id'] = 7;
-$privateResponse = $router->dispatch(new ApiRequest('GET', 'private'));
-assert_api($privateResponse->status() === 200, 'A protected route rejected an authenticated session.');
+try {
+    $router->dispatch(new ApiRequest('GET', 'private'));
+    throw new RuntimeException('A legacy integer session identity was accepted.');
+} catch (ApiException $exception) {
+    assert_api($exception->status() === 401, 'Legacy session identity did not fail closed.');
+}
 unset($_SESSION['user_id']);
 
 try {

@@ -46,9 +46,9 @@ Validation errors use HTTP 422 and field-name keys whose values are arrays of me
 
 ## Security and identity
 
-The CSRF endpoint creates a PHP session with strict session-ID handling, an HttpOnly cookie, `SameSite=Lax`, and a cookie path derived from the API script location. The Secure flag is set for HTTPS. CSRF tokens are unpredictable and compared with `hash_equals`. An eventual login/logout flow must regenerate the session ID and rotate the CSRF token.
+The CSRF endpoint uses a dedicated project/environment session with strict cookie-only IDs, HttpOnly, SameSite=Lax and base-path cookie scope. Hosted session operations require HTTPS/Secure cookies; explicit loopback development mode permits HTTP. Private storage, expiry, regeneration and rotation are described in [security foundation](security-foundation.md). Mutations require the header token; body-only tokens and browser cross-site mutations are rejected.
 
-There is no login or user identity implementation in this project yet. Protected routes use the `user_id` session integration point and fail closed until an authentication system populates it. Route handlers that read or mutate user data must still enforce ownership and authorization in their data queries. Do not register public business routes. Do not put credentials, private Supabase keys, or trusted balances in client code.
+No login/register flow is implemented. Protected routes require a server-held token verified through Supabase Auth and expose the validated UUID via `$request->user()->id`. Bare integer/UUID session identities, client owner fields and editable metadata never authenticate a request. Authentication failures return 401; temporary verification failures return generic 503. Future handlers still require ownership checks and RLS. Do not register public business routes or put credentials/tokens/trusted balances in client code. Token objects redact JSON/debug output, and unexpected failures use fixed error output/log messages.
 
 ## Shared UI and events
 

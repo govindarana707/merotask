@@ -32,9 +32,9 @@ Request failures log only the local error code and numeric HTTP status. No URLs,
 
 ## Future authentication and persistence
 
-Keep browser requests on the same origin through `MeroApi` and implemented PHP handlers. Retain mutation CSRF checks and the documented JSON/event contract in [AJAX architecture](ajax-architecture.md). The current positive-integer session identity must be replaced with a verified Supabase UUID identity before adding protected user data.
+Keep browser requests on the same origin through `MeroApi` and implemented PHP handlers. Retain mutation CSRF checks and the documented JSON/event contract in [AJAX architecture](ajax-architecture.md). The [security foundation](security-foundation.md) now supplies verified UUID contexts, a private token/session lifecycle and fail-closed guards; no business data or login flow is connected.
 
-A future Auth service must verify identity with Supabase, keep access/refresh tokens in protected server-side sessions, refresh safely, rotate session IDs and CSRF tokens at login/logout, and implement confirmation/recovery callbacks with allowlisted redirects. No Auth endpoints or session token storage are implemented here. Configure and verify hosted Auth URLs, email/provider settings and rate limits before enabling forms.
+A future Auth service must integrate the verified session-establishment primitive, refresh/revoke safely and implement confirmation/recovery callbacks with allowlisted redirects. Token storage and lifecycle primitives exist, but no Auth endpoints or refresh flow are implemented. Configure and verify hosted Auth URLs, email/provider settings and rate limits before enabling forms.
 
 Ordinary user requests should use the publishable key plus the verified user's access token so PostgreSQL RLS applies. Future migrations must define UUID ownership referencing `auth.users`, explicit grants, indexed owner columns and per-user policies (`USING` and `WITH CHECK`); include parent ownership for child rows and test cross-user denial. Transactions/idempotency for points and redemptions belong in reviewed database operations. Never use user-editable metadata for authorization or privileged keys to bypass ownership.
 
