@@ -1,0 +1,8 @@
+# Project guidance
+
+- Keep this project in Core PHP with MySQL, HTML, CSS, and vanilla JavaScript.
+- Avoid frameworks and dependencies unless a concrete requirement needs them.
+- Read relevant files before changing them and keep changes focused.
+- Keep database timestamps in UTC; convert to `Asia/Kathmandu` only for display.
+- Use PDO prepared statements for database queries and keep credentials out of version control.
+- Run PHP syntax checks and the narrowest relevant verification after PHP changes.
