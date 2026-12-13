@@ -1,0 +1,53 @@
+<?php
+$factory = require dirname(__DIR__) . '/Data/demo_task_management.php';
+$tasks = $factory($today);
+$date = $today->format('Y-m-d');
+$matches = static fn (array $task, string $key): bool => match ($key) {
+    'today' => $task['due_date'] === $date,
+    'upcoming' => $task['status'] !== 'completed' && $task['due_date'] > $date,
+    'overdue' => $task['status'] !== 'completed' && $task['due_date'] < $date,
+    'completed' => $task['status'] === 'completed',
+    'pending' => $task['status'] === 'pending' && $task['due_date'] >= $date,
+    'in_progress' => $task['status'] === 'in_progress',
+    default => true,
+};
+$count = static fn (string $key): int => count(array_filter($tasks, static fn ($task) => $matches($task, $key)));
+$tabs = ['all'=>'All Tasks', 'today'=>'Today', 'upcoming'=>'Upcoming', 'completed'=>'Completed', 'overdue'=>'Overdue'];
+$pageTitle = 'Tasks - MeroTask';
+$pageStyles = ['css/category-select.css', 'css/tasks.css'];
+$pageScripts = ['js/category-select.js', 'js/tasks.js'];
+?>
+<!doctype html>
+<html lang="en">
+<?php include __DIR__ . '/partials/document-head.php'; ?>
+<body>
+<?php include __DIR__ . '/partials/top-navigation.php'; ?>
+<main class="page-shell management-page" id="main-content">
+    <section class="management-heading"><div><h1 class="page-title">Tasks</h1><p>Organize and manage all your tasks.</p></div><button class="button button--primary" type="button" id="management-add"><?= svg_icon('plus') ?>Add Task</button></section>
+    <p class="management-notice"><?= svg_icon('info') ?>Preview data only. Changes are temporary and will reset when you reload or leave this page.</p>
+    <section class="management-summary" aria-label="Task summary">
+        <?php foreach (['all'=>['Total Tasks','tasks'], 'pending'=>['Pending','clock'], 'completed'=>['Completed','check-circle'], 'overdue'=>['Overdue','warning']] as $key => [$label,$icon]): ?>
+            <div data-summary="<?= e($key) ?>"><?php $summaryCard = ['key'=>$key, 'label'=>$label,'icon'=>$icon,'value'=>$count($key)]; include __DIR__ . '/partials/summary-card.php'; ?></div>
+        <?php endforeach; ?>
+    </section>
+    <section class="management-filters" aria-label="Task filters">
+        <input class="add-task-form__control" type="search" id="task-search" aria-label="Search tasks" placeholder="Search tasks...">
+        <select class="add-task-form__control" id="task-category-filter" aria-label="Filter by category"><option value="">All Categories</option><?php foreach ($demoCategories as $category): ?><option><?= e($category['name']) ?></option><?php endforeach; ?></select>
+        <select class="add-task-form__control" id="task-priority-filter" aria-label="Filter by priority"><option value="">All Priorities</option><?php foreach (['high','medium','low'] as $priority): ?><option value="<?= e($priority) ?>"><?= e(ucfirst($priority)) ?></option><?php endforeach; ?></select>
+        <select class="add-task-form__control" id="task-date-filter" aria-label="Filter by date"><option value="">All Dates</option><option value="today">Today</option><option value="past">Past dates</option><option value="future">Future dates</option></select>
+        <button class="button button--neutral" type="button" id="task-clear" hidden>Clear filters</button>
+    </section>
+    <div class="management-tabs" role="group" aria-label="Task views"><?php foreach ($tabs as $key=>$label): ?><button type="button" data-tab="<?= e($key) ?>" aria-pressed="<?= $key === 'all' ? 'true' : 'false' ?>"><?= e($label) ?> (<span><?= e($count($key)) ?></span>)</button><?php endforeach; ?></div>
+    <p class="management-feedback" id="management-feedback" role="status"></p>
+    <section class="management-panel" aria-label="Tasks list">
+        <table class="management-table"><caption class="visually-hidden">Sample task management list</caption><thead><tr><th scope="col">Task</th><th scope="col">Due Date</th><th scope="col">Priority</th><th scope="col">LP (Reward/Penalty)</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead><tbody id="management-list"><?php foreach (array_slice($tasks,0,4) as $task) include __DIR__ . '/partials/management-task-row.php'; ?></tbody></table>
+        <p class="management-empty" id="management-empty" hidden></p>
+        <div class="management-footer"><p id="management-count" role="status">Showing <?= e(min(4,count($tasks))) ?> of <?= e(count($tasks)) ?> tasks</p><nav id="management-pages" aria-label="Task pagination"></nav></div>
+    </section>
+</main>
+<?php include __DIR__ . '/partials/app-footer.php'; include __DIR__ . '/partials/add-task-dialog.php'; ?>
+<dialog class="task-dialog" id="management-delete" aria-labelledby="management-delete-title"><div class="task-dialog__header"><h2 class="task-dialog__title" id="management-delete-title">Delete preview task?</h2></div><div class="task-dialog__body"><p id="management-delete-copy"></p><div class="management-actions"><button class="button button--neutral" type="button" data-cancel-delete autofocus>Cancel</button><button class="button button--neutral management-penalty" type="button" data-confirm-delete>Delete task</button></div></div></dialog>
+<template id="management-row-template"><?php $task = $tasks[0]; include __DIR__ . '/partials/management-task-row.php'; ?></template>
+<script type="application/json" id="management-seed"><?= json_encode(['tasks'=>$tasks,'today'=>$date], JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_THROW_ON_ERROR) ?></script>
+</body>
+</html>

@@ -1,0 +1,53 @@
+.management-page { display:grid; align-content:start; gap:var(--space-5); }
+.management-heading { display:flex; align-items:center; justify-content:space-between; gap:var(--space-4); }
+.management-heading p { margin:var(--space-2) 0 0; color:var(--color-muted); }
+.management-heading .button { flex-shrink:0; }
+.management-notice { display:flex; align-items:center; gap:var(--space-3); margin:0; padding:var(--space-3) var(--space-4); color:var(--color-primary); background:var(--color-primary-soft); border-radius:var(--radius-control); }
+.management-summary { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:var(--space-5); }
+.management-summary .summary-card { min-height:88px; padding:var(--space-4); border:1px solid var(--color-border); background:var(--color-surface); }
+.management-summary .summary-card__icon { background:var(--color-primary-soft); color:var(--color-primary); }
+.management-summary .summary-card--pending .summary-card__icon { background:var(--color-pending-bg); color:var(--color-pending); }
+.management-summary .summary-card--overdue .summary-card__icon { background:var(--color-danger-bg); color:var(--color-danger); }
+.management-filters { display:grid; grid-template-columns:2fr repeat(3,minmax(0,1fr)); gap:var(--space-4); }
+.management-filters .add-task-form__control { min-width:0; }
+.management-filters #task-clear { justify-self:start; }
+.management-tabs { display:flex; flex-wrap:wrap; gap:var(--space-4); border-bottom:1px solid var(--color-border); }
+.management-tabs button { padding:var(--space-3) var(--space-4); border:0; border-bottom:2px solid transparent; background:transparent; cursor:pointer; }
+.management-tabs button[aria-pressed="true"] { color:var(--color-primary); border-bottom-color:var(--color-primary); font-weight:var(--font-weight-semibold); }
+.management-panel { padding:var(--space-3); border:1px solid var(--color-border); border-radius:var(--radius-panel); background:var(--color-surface); min-width:0; }
+.management-table { width:100%; border-collapse:collapse; font-size:var(--font-size-body); }
+.management-table th,.management-table td { text-align:left; padding:var(--space-3); border-bottom:1px solid var(--color-border); }
+.management-table th { background:var(--color-bg); font-weight:var(--font-weight-semibold); }
+.management-table td { height:var(--table-row-height); }
+.management-table th:first-child { width:35%; }
+.management-task-name,.management-due,.management-actions { display:flex; align-items:center; gap:var(--space-3); }
+.management-task-name strong { font-weight:var(--font-weight-semibold); overflow-wrap:anywhere; }
+.management-task-name small { display:block; color:var(--color-muted); font-size:var(--font-size-meta); }
+.management-icon { display:grid; flex:0 0 36px; height:36px; place-items:center; border-radius:var(--radius-control); background:var(--color-primary-soft); color:var(--color-primary); }
+.management-check { width:18px; height:18px; flex-shrink:0; accent-color:var(--color-primary); cursor:pointer; }
+.management-check:focus-visible { outline:var(--focus-ring); outline-offset:2px; }
+.management-due .icon { color:var(--color-muted); }
+.management-reward { color:var(--color-primary); font-weight:var(--font-weight-semibold); white-space:nowrap; }
+.management-penalty { color:var(--color-danger); font-weight:var(--font-weight-semibold); white-space:nowrap; }
+.priority--high,.status-badge--overdue { color:var(--color-danger); background:var(--color-danger-bg); }
+.priority--medium { color:var(--color-pending); background:var(--color-pending-bg); }
+.priority--low { color:var(--color-progress); background:var(--color-progress-bg); }
+.management-footer { display:flex; justify-content:space-between; align-items:center; gap:var(--space-3); padding:var(--space-3); flex-wrap:wrap; }
+.management-footer p,.management-feedback { margin:0; color:var(--color-muted); }
+.management-feedback:empty { display:none; }
+#management-pages { display:flex; gap:var(--space-2); flex-wrap:wrap; }
+#management-pages button { min-width:36px; padding:0 var(--space-3); }
+.management-empty { text-align:center; color:var(--color-muted); padding:var(--space-8); }
+#task-form-error { color:var(--color-danger); margin:0; }
+@media(max-width:900px) {
+  .management-summary { grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--space-3); }
+  .management-filters { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .management-table thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  .management-table,.management-table tbody { display:block; }
+  .management-table tr { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); border-bottom:1px solid var(--color-border); padding:var(--space-2) 0; }
+  .management-table td { display:block; height:auto; border:0; padding:var(--space-2); }
+  .management-table td:first-child,.management-table td:last-child { grid-column:1/-1; }
+  .management-table td[data-label]::before { content:attr(data-label); display:block; color:var(--color-muted); font-size:var(--font-size-meta); margin-bottom:var(--space-1); }
+  .management-actions button { min-height:40px; min-width:40px; }
+}
+@media(max-width:480px) { .management-heading { flex-wrap:wrap; } .management-filters { grid-template-columns:1fr; } .management-tabs { gap:var(--space-1); } .management-tabs button { padding:var(--space-3); } }

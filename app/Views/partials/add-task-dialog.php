@@ -27,6 +27,13 @@
             <input class="add-task-form__control" id="add-task-due-date" name="due_date" type="date" required>
         </div>
 
+        <?php if (($activeNav ?? '') === 'tasks'): ?>
+        <div class="add-task-form__field">
+            <label for="task-priority">Priority</label>
+            <select class="add-task-form__control" id="task-priority" name="priority"><option value="low">Low</option><option value="medium" selected>Medium</option><option value="high">High</option></select>
+        </div>
+        <p id="task-form-error" role="alert" hidden></p>
+        <?php endif; ?>
         <fieldset class="loyalty-fields">
             <legend>Loyalty Points</legend>
             <p class="loyalty-fields__note">These values are a UI preview only; tasks and points are not saved.</p>

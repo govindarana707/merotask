@@ -1,0 +1,80 @@
+(() => {
+    'use strict';
+    const $ = (id) => document.getElementById(id);
+    const { tasks, today } = JSON.parse($('management-seed').textContent);
+    const list = $('management-list'), template = $('management-row-template');
+    const filters = ['task-search','task-category-filter','task-priority-filter','task-date-filter'].map($);
+    const tabs = [...document.querySelectorAll('[data-tab]')];
+    const form = $('add-task-form'), dialog = $('add-task-dialog'), deleteDialog = $('management-delete');
+    const selector = form.querySelector('[data-category-select]'), category = window.MeroTaskCategorySelect;
+    const error = $('task-form-error');
+    let tab = 'all', page = 1, nextId = 1, editing = null, deleting = null;
+    const size = 4;
+    const notice = (text) => { $('management-feedback').textContent = text; };
+    const overdue = (task) => task.status !== 'completed' && task.due_date < today;
+    const matches = (task, key) => ({all:true,today:task.due_date === today,upcoming:task.status !== 'completed' && task.due_date > today,completed:task.status === 'completed',overdue:overdue(task),pending:task.status === 'pending' && !overdue(task)})[key];
+    const dateLabel = (date) => new Intl.DateTimeFormat('en-US',{dateStyle:'medium',timeZone:'UTC'}).format(new Date(`${date}T00:00:00Z`));
+    function rowFor(task) {
+        const row = template.content.firstElementChild.cloneNode(true);
+        row.dataset.id = task.id;
+        const set = (key,value) => { row.querySelector(`[data-${key}]`).textContent = value; };
+        const checkbox = row.querySelector('[data-complete]');
+        checkbox.checked = task.status === 'completed'; checkbox.setAttribute('aria-label',`Toggle completion: ${task.title}`);
+        row.querySelector('[data-icon]').replaceChildren(category.createIcon(task.category));
+        set('title',task.title); set('category',task.category); set('date',dateLabel(task.due_date));
+        row.querySelector('[data-date]').dateTime = task.due_date;
+        set('priority',task.priority[0].toUpperCase()+task.priority.slice(1)); row.querySelector('[data-priority]').className = `status-badge priority--${task.priority}`;
+        set('reward',`+${task.completion_reward} LP`); set('penalty',`−${task.failure_penalty} LP`);
+        const status = overdue(task) ? 'overdue' : task.status;
+        set('status',status[0].toUpperCase()+status.slice(1)); row.querySelector('[data-status]').className = `status-badge status-badge--${status}`;
+        for (const action of ['edit','delete']) row.querySelector(`[data-action="${action}"]`).setAttribute('aria-label',`${action === 'edit' ? 'Edit' : 'Delete'} ${task.title}`);
+        return row;
+    }
+    function render(focusId, focusAction) {
+        const [search,cat,priority,date] = filters.map((input) => input.value);
+        const filtered = tasks.filter((t) => matches(t,tab) && t.title.toLowerCase().includes(search.trim().toLowerCase()) && (!cat || t.category === cat) && (!priority || t.priority === priority) && (!date || (date === 'today' ? t.due_date === today : date === 'past' ? t.due_date < today : t.due_date > today)));
+        const pages = Math.max(1,Math.ceil(filtered.length/size)); page = Math.min(page,pages);
+        const visible = filtered.slice((page-1)*size,page*size);
+        list.replaceChildren(...visible.map(rowFor));
+        document.querySelectorAll('[data-summary]').forEach((card) => { card.querySelector('.summary-card__value').textContent = tasks.filter((t) => matches(t,card.dataset.summary)).length; });
+        tabs.forEach((button) => { button.setAttribute('aria-pressed',String(button.dataset.tab === tab)); button.querySelector('span').textContent = tasks.filter((t) => matches(t,button.dataset.tab)).length; });
+        $('management-count').textContent = `Showing ${visible.length ? (page-1)*size+1 : 0}–${Math.min(page*size,filtered.length)} of ${filtered.length} tasks`;
+        $('management-empty').hidden = filtered.length > 0;
+        $('management-empty').textContent = tasks.length ? 'No tasks match these filters. Choose another view or clear filters.' : 'No preview tasks yet. Add a task to get started.';
+        $('task-clear').hidden = !filters.some((control) => control.value) && tab === 'all';
+        const nav = $('management-pages'); nav.replaceChildren();
+        if (pages > 1) {
+            const add = (label,target,disabled=false,current=false) => { const b=document.createElement('button'); b.type='button'; b.className=`button ${current?'button--primary':'button--neutral'}`; b.textContent=label; b.disabled=disabled; if(current)b.setAttribute('aria-current','page'); b.addEventListener('click',()=>{page=target;render();nav.querySelector('[aria-current]')?.focus();}); nav.append(b); };
+            add('Previous',page-1,page===1); for(let i=1;i<=pages;i++) add(String(i),i,false,i===page); add('Next',page+1,page===pages);
+        }
+        if (focusId) { const row = [...list.children].find((item)=>item.dataset.id===focusId); (row?.querySelector(focusAction || '[data-complete]') || $('management-add')).focus(); }
+    }
+    function openForm(task) {
+        editing = task || null; form.reset(); error.hidden = true;
+        $('add-task-title').textContent = task ? 'Edit Task' : 'Add Task';
+        form.querySelector('[type="submit"]').textContent = task ? 'Save Changes' : 'Save task';
+        for (const [name,value] of Object.entries({title:task?.title||'',description:task?.description||'',due_date:task?.due_date||today,priority:task?.priority||'medium',completion_reward:task?.completion_reward??0,failure_penalty:task?.failure_penalty??0})) form.elements.namedItem(name).value=value;
+        category.setValue(selector,task?.category||''); dialog.showModal(); form.elements.title.focus();
+    }
+    $('management-add').addEventListener('click',()=>openForm());
+    dialog.querySelector('[data-close-dialog]').addEventListener('click',()=>dialog.close());
+    form.addEventListener('submit',(event)=>{
+        event.preventDefault();
+        const fields = Object.fromEntries(new FormData(form)); fields.title=fields.title.trim();
+        error.hidden=true;
+        if (!fields.title) { error.textContent='Enter a task title.'; error.hidden=false; form.elements.title.focus(); return; }
+        if (!category.validate(selector) || !form.reportValidity()) return;
+        for (const key of ['completion_reward','failure_penalty']) { fields[key]=Number(fields[key]); if(!Number.isSafeInteger(fields[key])||fields[key]<0){error.textContent='Enter non-negative whole LP values.';error.hidden=false;return;} }
+        const task = editing ? Object.assign(editing,fields) : {...fields,id:`temporary-${nextId++}`,status:'pending'};
+        if (!editing) { tasks.unshift(task); tab='all'; page=1; filters.forEach((control)=>control.value=''); }
+        dialog.close(); notice(editing?'Preview task updated.':'Temporary preview task added.'); render(task.id,'[data-action="edit"]');
+    });
+    list.addEventListener('change',(event)=>{if(!event.target.matches('[data-complete]'))return;const task=tasks.find(t=>t.id===event.target.closest('tr').dataset.id); task.status=event.target.checked?'completed':'pending'; notice('Preview completion updated; no LP transaction occurred.'); render(task.id); });
+    list.addEventListener('click',(event)=>{ const button=event.target.closest('[data-action]'); if(!button)return; const task=tasks.find(t=>t.id===button.closest('tr').dataset.id); if(button.dataset.action==='edit')openForm(task); else {deleting=task; $('management-delete-copy').textContent=`Remove “${task.title}” from this page preview?`;deleteDialog.showModal();} });
+    deleteDialog.querySelector('[data-cancel-delete]').addEventListener('click',()=>deleteDialog.close());
+    deleteDialog.querySelector('[data-confirm-delete]').addEventListener('click',()=>{tasks.splice(tasks.indexOf(deleting),1); deleteDialog.close(); notice('Preview task removed.'); render(); $('management-add').focus();});
+    filters.forEach((control)=>control.addEventListener(control===filters[0]?'input':'change',()=>{page=1;render();}));
+    tabs.forEach((button)=>button.addEventListener('click',()=>{tab=button.dataset.tab;page=1;render();}));
+    $('task-clear').addEventListener('click',()=>{filters.forEach(control=>control.value='');tab='all';page=1;render();filters[0].focus();});
+    render();
+})();

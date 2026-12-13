@@ -17,6 +17,12 @@ $demoCategories = require $projectRoot . DIRECTORY_SEPARATOR . 'app' . DIRECTORY
 $categoryNames = array_column($demoCategories, 'name');
 $categoryIconsByName = array_column($demoCategories, 'icon', 'name');
 
+if (($_GET['page'] ?? '') === 'tasks') {
+    $activeNav = 'tasks';
+    require $projectRoot . '/app/Views/tasks.php';
+    exit;
+}
+
 if (($_GET['page'] ?? '') === 'reports') {
     $activeNav = 'reports';
     require $projectRoot . '/app/Views/reports.php';
