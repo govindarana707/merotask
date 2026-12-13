@@ -1,7 +1,10 @@
 <a class="skip-link" href="#main-content">Skip to content</a>
 <header class="topbar">
     <div class="topbar__inner">
-        <a class="wordmark" href="index.php" aria-label="MeroTask Dashboard"><span>Mero</span>Task</a>
+        <a class="wordmark" href="/" aria-label="MeroTask Dashboard">
+            <img class="wordmark__icon" src="/assets/images/logo-icon.png" alt="" width="32" height="32">
+            <span class="wordmark__text"><span>Mero</span>Task</span>
+        </a>
 
         <nav class="primary-nav" aria-label="Primary navigation">
             <?php

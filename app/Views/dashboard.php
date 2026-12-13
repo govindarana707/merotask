@@ -1,12 +1,10 @@
 <!doctype html>
 <html lang="en">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Dashboard · MeroTask</title>
-    <link rel="stylesheet" href="assets/css/app.css">
-    <script src="assets/js/dashboard.js" defer></script>
-</head>
+<?php
+$pageTitle = 'Dashboard · MeroTask';
+$pageScripts = ['/assets/js/dashboard.js'];
+include __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'document-head.php';
+?>
 <body>
     <?php
     $activeNav = 'dashboard';

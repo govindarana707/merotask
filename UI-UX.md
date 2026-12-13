@@ -1,6 +1,6 @@
 # MeroTask — UI/UX Design System
 
-Version: 1.1 | Owner-approved dashboard reference
+Version: 1.2 | Owner-approved dashboard reference and branding
 
 ## 1. Purpose
 This document is the single source of truth for MeroTask's visual design. Read it before implementing or modifying any frontend page. Preserve existing functionality. The owner-approved dashboard reference at `docs/design/dashboard-reference.png` defines the dashboard composition and styling; the reference is reconciled here. Preserve the existing palette and component conventions where compatible.
@@ -69,6 +69,9 @@ Use tabular numerals for clocks and statistics. Avoid bolding every label.
 ## 5. Shared application shell
 - Top navigation, never a desktop sidebar.
 - MeroTask wordmark at left with green "Mero" and dark "Task"; Dashboard, Tasks, Recurring Tasks, Profile and Settings links with consistent outline icons.
+- Use `public/assets/images/logo-icon.png` at 32 × 32px beside the wordmark in the shared navigation. Keep the image's aspect ratio and use its transparent background.
+- Use `public/assets/images/logo.png` on the login page when implemented, preserving its aspect ratio and transparent background; do not enlarge it beyond its natural size.
+- The shared document-head partial includes `public/assets/images/favicon.ico` from `/assets/images/favicon.ico`. Reuse that partial on application pages so the favicon and shared stylesheet remain consistent.
 - Profile menu at right with circular initial avatar, username and dropdown indicator. Profile, settings and sign-out actions remain demo-only until implemented.
 - Active navigation uses a subtle green background or underline, consistently across pages.
 - Center the main content with a maximum width of 1440px and 24–32px desktop gutters.
@@ -120,7 +123,8 @@ Login uses the same wordmark, palette, typography, form controls and button styl
 ## 12. Responsive behavior
 | Width | Behavior |
 |---|---|
-| >= 1024px | Two-column dashboard; horizontal five-item navigation and four-column summary |
+| >= 1221px | Two-column dashboard; horizontal five-item navigation and four-column summary |
+| 1024–1220px | Two-column dashboard; navigation may wrap to prevent header overflow |
 | 768–1023px | Stack dashboard columns when needed; summary wraps naturally; navigation may wrap |
 | < 768px | Single-column task sections; compact wrapping header navigation; greeting/date wrap; table rows reflow without horizontal page overflow |
 
