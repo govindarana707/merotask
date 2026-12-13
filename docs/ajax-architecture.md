@@ -1,0 +1,97 @@
+# AJAX architecture
+
+MeroTask remains a server-rendered PHP application. The shared API client uses the native Fetch API for future asynchronous operations; it does not replace page navigation or create persistence for preview-only modules.
+
+## Request lifecycle
+
+1. `document-head.php` provides the API URL through `meta[name="api-base-url"]` using `app_url()`, so the same setup works at the site root and from a project subdirectory.
+2. `api-client.js` builds a same-origin request to `public/api.php?route=<route>`, sends same-origin cookies, and requests JSON.
+3. GET query values are supplied with `MeroApi.get(route, { params })`. Mutations use `MeroApi.post`, `patch`, `put`, or `delete`. Plain object bodies are JSON encoded. `FormData` bodies keep the browser-generated content type and are suitable for future POST uploads.
+4. Mutation requests first obtain a session token from the implemented `GET ?route=csrf` endpoint, then send it in `X-CSRF-Token`. Tokens are held only in JavaScript memory; there is no automatic retry.
+5. PHP parses JSON and URL-encoded bodies. PHP's native multipart parsing is available for POST via `$_POST` and `$_FILES`; multipart PATCH/PUT parsing is not provided.
+6. API handlers return an `ApiResponse`. The client validates the response contract and rejects HTTP, malformed-response, timeout, cancellation, and network failures as `MeroApi.ApiError`.
+
+The client uses a 15-second timeout by default; pass `timeoutMs: 0` to disable it or an `AbortSignal` to cancel. A cancelled request is not retried. `createLatestRequest()` aborts an older read and reports a stale result so it cannot overwrite newer UI state.
+
+## Routes and response contracts
+
+Routes are registered in `app/Api/routes.php` and addressed as `api.php?route=<route>`. Supported methods are GET, POST, PATCH, PUT, and DELETE. Unknown routes return 404; unsupported methods return 405 and an `Allow` header. The router requires authentication for registered routes by default and checks CSRF tokens for every registered non-GET route.
+
+Success response:
+
+```json
+{
+  "success": true,
+  "message": "Operation completed successfully.",
+  "data": {}
+}
+```
+
+Error response:
+
+```json
+{
+  "success": false,
+  "message": "Please correct the highlighted fields.",
+  "code": "VALIDATION_ERROR",
+  "errors": {
+    "name": ["Task name is required."]
+  }
+}
+```
+
+Validation errors use HTTP 422 and field-name keys whose values are arrays of messages. Other common codes are `INVALID_JSON` and `INVALID_JSON_SHAPE` (400), `UNSUPPORTED_MEDIA_TYPE` (415), `AUTHENTICATION_REQUIRED` (401), `CSRF_INVALID` (403), `API_NOT_FOUND` (404), `METHOD_NOT_ALLOWED` (405), and `INTERNAL_ERROR` (500). Internal failures are logged without returning exception details, SQL errors, or stack traces. Responses are `no-store`; no cross-origin access is enabled.
+
+## Security and identity
+
+The CSRF endpoint creates a PHP session with strict session-ID handling, an HttpOnly cookie, `SameSite=Lax`, and a cookie path derived from the API script location. The Secure flag is set for HTTPS. CSRF tokens are unpredictable and compared with `hash_equals`. An eventual login/logout flow must regenerate the session ID and rotate the CSRF token.
+
+There is no login or user identity implementation in this project yet. Protected routes use the `user_id` session integration point and fail closed until an authentication system populates it. Route handlers that read or mutate user data must still enforce ownership and authorization in their data queries. Do not register public business routes. Do not put credentials, private Supabase keys, or trusted balances in client code.
+
+## Shared UI and events
+
+`async-ui.js` is loaded once by the shared document head and exposes:
+
+- `MeroUi.withFormSubmission()` and `withButtonLoading()` for duplicate submission prevention and cleanup in `finally`.
+- `showFieldErrors()` / `clearFieldErrors()` for accessible field-level validation; `showRequestError()` routes validation details to fields and other failures to an announced toast.
+- `showToast()` for text-only, screen-reader-announced notifications.
+- `setComponentLoading()`, `renderEmptyState()`, and `renderLoadError()` for component states. Retry callbacks should only repeat safe reads.
+
+`MeroApi.on(name, listener)` and `MeroApi.emit(name, detail)` provide in-page component events. Emit only after the server confirms a mutation; the client does not emit events automatically. Suggested event names are `task:created`, `task:updated`, `task:completed`, `task:deleted`, `recurring:updated`, `loyalty:updated`, `reward:updated`, and `reward:redeemed`.
+
+Use `textContent` or escaped server-rendered output for user-controlled text. Keep form values intact on request failure and display validation errors without treating a failed request as success.
+
+## Integration status
+
+Implemented API endpoint:
+
+| Method and route | Purpose |
+| --- | --- |
+| `GET api.php?route=csrf` | Create/reuse a session CSRF token for same-origin requests. |
+
+No task, recurring-task, Loyalty Points, Reward Shop, profile, or settings API handlers currently exist. Their interfaces remain previews; the shared client and UI helpers are available, but those modules are not connected to simulated or non-persistent “successful” operations.
+
+Proposed endpoints, not implemented:
+
+- `GET/POST/PATCH/DELETE tasks` for task retrieval, creation, updates, completion, and deletion.
+- `GET recurring-tasks` and `POST/PATCH/DELETE recurring-tasks` for recurring templates and schedule management.
+- `GET loyalty/balance` and `GET loyalty/transactions` for authoritative balances and history.
+- `GET/POST/PATCH/DELETE rewards` and `POST redemptions` for catalog management and redemption requests.
+- `GET/PATCH profile` and `GET/PATCH settings` for authenticated user data and preferences.
+
+Do not wire a UI action until its authoritative handler, validation, authorization, and persistence behavior exist.
+
+## Data integrity and idempotency
+
+The server is authoritative for task status, user ownership, reward prices, balances, and redemption outcomes. Mutations should validate input and commit related changes transactionally. Task completion, Loyalty Points credits/debits, and reward redemptions need server-side idempotency keys or equivalent unique operation records so retries, duplicate clicks, and concurrent requests cannot apply an outcome twice. Never rely on client-provided balances, disable-only duplicate protection, or an emitted browser event for data integrity.
+
+## Verification
+
+Run the focused checks from the repository root:
+
+```powershell
+php tests\php\api-foundation-test.php
+node --test tests\js\api-client.test.js
+```
+
+The API tests cover the router/security primitives and the client tests use controlled Fetch responses. They do not represent business endpoints or persistent module functionality.
