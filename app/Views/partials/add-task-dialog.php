@@ -10,18 +10,16 @@
             <input class="add-task-form__control" id="add-task-name" name="title" type="text" required>
         </div>
 
+        <?php
+        $categorySelectId = 'add-task-category';
+        $categorySelectName = 'category';
+        $categorySelectValue = '';
+        include __DIR__ . DIRECTORY_SEPARATOR . 'category-select.php';
+        ?>
+
         <div class="add-task-form__field">
             <label for="add-task-description">Description <span>(optional)</span></label>
             <textarea class="add-task-form__control" id="add-task-description" name="description" rows="3"></textarea>
-        </div>
-
-        <div class="add-task-form__field">
-            <label for="add-task-category">Category</label>
-            <select class="add-task-form__control" id="add-task-category" name="category" required>
-                <?php foreach ($categoryNames as $categoryName): ?>
-                    <option value="<?= e($categoryName) ?>"><?= e($categoryName) ?></option>
-                <?php endforeach; ?>
-            </select>
         </div>
 
         <div class="add-task-form__field">

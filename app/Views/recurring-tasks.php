@@ -1,8 +1,8 @@
 <?php
 
 $pageTitle = 'Recurring Tasks · MeroTask';
-$pageScripts = ['js/recurring-tasks.js'];
-$pageStyles = ['css/recurring-tasks.css'];
+$pageScripts = ['js/category-select.js', 'js/recurring-tasks.js'];
+$pageStyles = ['css/recurring-tasks.css', 'css/category-select.css'];
 $weekdays = [
     1 => 'Monday',
     2 => 'Tuesday',
@@ -12,6 +12,10 @@ $weekdays = [
     6 => 'Saturday',
     7 => 'Sunday',
 ];
+$recurringIconNames = array_values(array_unique(array_merge(
+    array_column($demoCategories, 'icon'),
+    ['clock', 'calendar', 'more-vertical']
+)));
 $activeRoutineCount = count(array_filter($recurringTasks, static fn (array $routine): bool => $routine['active']));
 $pausedRoutineCount = count($recurringTasks) - $activeRoutineCount;
 
@@ -138,14 +142,12 @@ include __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'docu
                 <label for="routine-description">Description <span>(optional)</span></label>
                 <textarea class="add-task-form__control" id="routine-description" name="description" rows="2" maxlength="500"></textarea>
             </div>
-            <div class="add-task-form__field">
-                <label for="routine-category">Category</label>
-                <select class="add-task-form__control" id="routine-category" name="category" required>
-                    <?php foreach ($categoryNames as $category): ?>
-                        <option value="<?= e($category) ?>"><?= e($category) ?></option>
-                    <?php endforeach; ?>
-                </select>
-            </div>
+            <?php
+            $categorySelectId = 'routine-category';
+            $categorySelectName = 'category';
+            $categorySelectValue = '';
+            include __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'category-select.php';
+            ?>
             <div class="add-task-form__field">
                 <label for="routine-priority">Priority</label>
                 <select class="add-task-form__control" id="routine-priority" name="priority" required>
@@ -262,7 +264,7 @@ include __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'docu
     </dialog>
 
     <p class="recurring-notice" role="status" aria-live="polite" data-routine-notice hidden></p>
-    <?php foreach (['tasks', 'book-open', 'heart', 'home', 'wallet', 'sprout', 'calendar', 'clock', 'more-vertical'] as $iconName): ?>
+    <?php foreach ($recurringIconNames as $iconName): ?>
         <template data-routine-icon="<?= e($iconName) ?>"><?= svg_icon($iconName) ?></template>
     <?php endforeach; ?>
     <script type="application/json" id="routine-preview-data"><?= json_encode($recurringTasks, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR) ?></script>

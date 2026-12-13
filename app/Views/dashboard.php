@@ -2,7 +2,8 @@
 <html lang="en">
 <?php
 $pageTitle = 'Dashboard · MeroTask';
-$pageScripts = ['js/dashboard.js'];
+$pageScripts = ['js/category-select.js', 'js/dashboard.js'];
+$pageStyles = ['css/category-select.css'];
 include __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'document-head.php';
 ?>
 <body>
@@ -159,7 +160,9 @@ include __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'docu
 
     <?php include __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'app-footer.php'; ?>
     <?php include __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'add-task-dialog.php'; ?>
+    <?php include __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'edit-task-dialog.php'; ?>
 
     <div class="live-notice" id="demo-notice" role="status" aria-live="polite" aria-atomic="true"></div>
+    <script type="application/json" id="task-preview-data"><?= json_encode($tasks, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR) ?></script>
 </body>
 </html>

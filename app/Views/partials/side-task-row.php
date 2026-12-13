@@ -6,6 +6,10 @@ $dialogId = 'task-details-' . $task['id'];
         <button class="side-task-row__title" type="button" data-open-dialog="<?= e($dialogId) ?>">
             <?= e($task['title']) ?>
         </button>
+        <p class="task-category-preview task-category-preview--side" data-task-category-id="<?= e($task['id']) ?>">
+            <span class="task-category-preview__icon" data-task-category-icon><?= svg_icon($categoryIconsByName[$task['category']]) ?></span>
+            <span data-task-category-name><?= e($task['category']) ?></span>
+        </p>
         <p class="side-task-row__date">
             <?= svg_icon('calendar') ?>
             <span><?= e(format_task_due_date($task['due_date'])) ?></span>
@@ -32,7 +36,7 @@ $dialogId = 'task-details-' . $task['id'];
             </button>
             <div class="dropdown-panel dropdown-panel--right" id="side-menu-<?= e($task['id']) ?>" hidden>
                 <button class="dropdown-item" type="button" data-open-dialog="<?= e($dialogId) ?>">View details</button>
-                <button class="dropdown-item" type="button" data-demo-action="edit" data-task-title="<?= e($task['title']) ?>">Edit</button>
+                <button class="dropdown-item" type="button" data-open-task-edit="<?= e($task['id']) ?>">Edit</button>
                 <button class="dropdown-item dropdown-item--danger" type="button" data-demo-action="delete" data-task-title="<?= e($task['title']) ?>">Delete</button>
             </div>
         </div>

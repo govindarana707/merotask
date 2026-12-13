@@ -11,6 +11,10 @@ $dialogId = 'task-details-' . $task['id'];
             <?php if ($task['recurrence'] !== null): ?>
                 <span class="task-recurring"><?= svg_icon('repeat') ?><span><?= e($task['recurrence']) ?></span></span>
             <?php endif; ?>
+            <span class="task-category-preview" data-task-category-id="<?= e($task['id']) ?>">
+                <span class="task-category-preview__icon" data-task-category-icon><?= svg_icon($categoryIconsByName[$task['category']]) ?></span>
+                <span data-task-category-name><?= e($task['category']) ?></span>
+            </span>
         </div>
         <?php $taskContext = task_time_context($task); ?>
         <?php if ($taskContext !== null): ?>
@@ -48,10 +52,10 @@ $dialogId = 'task-details-' . $task['id'];
             <div class="dropdown-panel dropdown-panel--right" id="menu-<?= e($task['id']) ?>" hidden>
                 <button class="dropdown-item" type="button" data-open-dialog="<?= e($dialogId) ?>">View details</button>
                 <?php if ($task['status'] === 'pending'): ?>
-                    <button class="dropdown-item" type="button" data-demo-action="edit" data-task-title="<?= e($task['title']) ?>">Edit</button>
+                    <button class="dropdown-item" type="button" data-open-task-edit="<?= e($task['id']) ?>">Edit</button>
                     <button class="dropdown-item" type="button" data-demo-action="start" data-task-title="<?= e($task['title']) ?>">Start task</button>
                 <?php elseif ($task['status'] === 'in_progress'): ?>
-                    <button class="dropdown-item" type="button" data-demo-action="edit" data-task-title="<?= e($task['title']) ?>">Edit</button>
+                    <button class="dropdown-item" type="button" data-open-task-edit="<?= e($task['id']) ?>">Edit</button>
                     <button class="dropdown-item" type="button" data-demo-action="complete" data-task-title="<?= e($task['title']) ?>">Mark completed</button>
                 <?php else: ?>
                     <button class="dropdown-item" type="button" data-demo-action="reopen" data-task-title="<?= e($task['title']) ?>">Reopen task</button>

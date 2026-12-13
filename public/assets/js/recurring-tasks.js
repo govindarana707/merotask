@@ -11,6 +11,7 @@
     const routines = JSON.parse(dataElement.textContent);
     const form = document.getElementById('routine-form');
     const dialog = document.getElementById('routine-dialog');
+    const categorySelector = document.getElementById('routine-category-selector');
     const title = document.getElementById('routine-dialog-title');
     const submitButton = document.querySelector('[data-save-routine]');
     const searchInput = document.querySelector('[data-routine-search]');
@@ -113,27 +114,7 @@
     }
 
     function categoryIconName(routine) {
-        const normalized = routine.category.toLocaleLowerCase();
-        const taskName = routine.name.toLocaleLowerCase();
-        if (taskName.includes('plant')) {
-            return 'sprout';
-        }
-        if (taskName.includes('budget') || taskName.includes('finance') || taskName.includes('money')) {
-            return 'wallet';
-        }
-        if (normalized.includes('health') || normalized.includes('fitness')) {
-            return 'heart';
-        }
-        if (normalized.includes('growth') || normalized.includes('education') || normalized.includes('study')) {
-            return 'book-open';
-        }
-        if (normalized.includes('household') || normalized.includes('home')) {
-            return 'home';
-        }
-        if (normalized.includes('work')) {
-            return 'tasks';
-        }
-        return 'calendar';
+        return window.MeroTaskCategorySelect.getIconName(routine.category);
     }
 
     function appendIcon(container, name, className = '') {
@@ -367,6 +348,7 @@
     function resetForm() {
         form.reset();
         form.elements.routine_id.value = '';
+        window.MeroTaskCategorySelect.setValue(categorySelector, '');
         form.elements.frequency.value = 'daily';
         form.elements.startDate.value = new Intl.DateTimeFormat('en-CA', {
             timeZone: 'Asia/Kathmandu',
@@ -389,7 +371,7 @@
             form.elements.routine_id.value = routine.id;
             form.elements.name.value = routine.name;
             form.elements.description.value = routine.description;
-            form.elements.category.value = routine.category;
+            window.MeroTaskCategorySelect.setValue(categorySelector, routine.category);
             form.elements.priority.value = routine.priority.toLocaleLowerCase();
             form.elements.frequency.value = routine.frequency;
             form.elements.monthDay.value = String(routine.monthDay);
@@ -460,7 +442,7 @@
                 ? 'End date must be on or after the start date.'
                 : ''
         );
-        return form.reportValidity();
+        return form.reportValidity() && window.MeroTaskCategorySelect.validate(categorySelector);
     }
 
     document.querySelector('[data-open-routine-dialog]').addEventListener('click', () => openEditor());

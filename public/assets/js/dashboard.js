@@ -7,6 +7,15 @@
     const greetingElement = document.getElementById('greeting-text');
     const noticeElement = document.getElementById('demo-notice');
     const addTaskForm = document.getElementById('add-task-form');
+    const addTaskCategory = document.getElementById('add-task-category-selector');
+    const editTaskDialog = document.getElementById('edit-task-dialog');
+    const editTaskForm = document.getElementById('edit-task-form');
+    const editTaskCategory = document.getElementById('edit-task-category-selector');
+    const editTaskTitle = document.querySelector('[data-edit-task-title]');
+    const taskPreviewData = document.getElementById('task-preview-data');
+    const tasks = new Map(
+        JSON.parse(taskPreviewData.textContent).map((task) => [task.id, task]),
+    );
     const dateFormatter = new Intl.DateTimeFormat('en-US', {
         timeZone,
         weekday: 'long',
@@ -87,25 +96,79 @@
         }, 5000);
     }
 
+    function updateTaskCategory(task) {
+        document.querySelectorAll('[data-task-category-id]').forEach((categoryDisplay) => {
+            if (categoryDisplay.getAttribute('data-task-category-id') !== task.id) {
+                return;
+            }
+
+            const icon = categoryDisplay.querySelector('[data-task-category-icon]');
+            const name = categoryDisplay.querySelector('[data-task-category-name]');
+
+            if (!icon || !name) {
+                throw new Error('Task category preview is missing its icon or name.');
+            }
+
+            icon.replaceChildren(window.MeroTaskCategorySelect.createIcon(task.category));
+            name.textContent = task.category;
+        });
+    }
+
+    function openTaskEditor(taskId, opener) {
+        const task = tasks.get(taskId);
+
+        if (!task) {
+            throw new Error(`Task "${taskId}" is not available in this preview.`);
+        }
+
+        const dropdown = opener.closest('.dropdown');
+
+        if (dropdown) {
+            closeDropdown(dropdown, true);
+        }
+
+        editTaskForm.elements.task_id.value = task.id;
+        editTaskTitle.textContent = task.title;
+        window.MeroTaskCategorySelect.setValue(editTaskCategory, task.category);
+        editTaskDialog.showModal();
+        editTaskCategory.querySelector('[data-category-trigger]').focus();
+    }
+
     updateClock();
     window.setInterval(updateClock, 1000);
 
     addTaskForm?.addEventListener('submit', (event) => {
         event.preventDefault();
 
-        if (!addTaskForm.reportValidity()) {
+        if (!addTaskForm.reportValidity() || !window.MeroTaskCategorySelect.validate(addTaskCategory)) {
             return;
         }
 
+        const selectedCategory = window.MeroTaskCategorySelect.getValue(addTaskCategory);
         addTaskForm.closest('dialog')?.close();
         addTaskForm.reset();
-        showDemoNotice('Task and points are demo-only; nothing was saved.');
+        window.MeroTaskCategorySelect.setValue(addTaskCategory, '');
+        showDemoNotice(`Task in ${selectedCategory} is demo-only; nothing was saved.`);
     });
 
     document.addEventListener('click', (event) => {
         const target = event.target;
 
         if (!(target instanceof Element)) {
+            return;
+        }
+
+        const editDialogClose = target.closest('[data-close-task-edit]');
+
+        if (editDialogClose) {
+            editTaskDialog.close();
+            return;
+        }
+
+        const editTaskOpener = target.closest('[data-open-task-edit]');
+
+        if (editTaskOpener) {
+            openTaskEditor(editTaskOpener.getAttribute('data-open-task-edit'), editTaskOpener);
             return;
         }
 
@@ -159,6 +222,25 @@
 
             return;
         }
+    });
+
+    editTaskForm.addEventListener('submit', (event) => {
+        event.preventDefault();
+
+        if (!window.MeroTaskCategorySelect.validate(editTaskCategory)) {
+            return;
+        }
+
+        const task = tasks.get(editTaskForm.elements.task_id.value);
+
+        if (!task) {
+            throw new Error('The task being edited is no longer available.');
+        }
+
+        task.category = window.MeroTaskCategorySelect.getValue(editTaskCategory);
+        updateTaskCategory(task);
+        editTaskDialog.close();
+        showDemoNotice(`“${task.title}” category updated for this preview only; no data was saved.`);
     });
 
     document.addEventListener('keydown', (event) => {

@@ -13,6 +13,10 @@
         <div class="task-dialog__status">
             <?php include __DIR__ . DIRECTORY_SEPARATOR . 'status-badge.php'; ?>
             <span class="task-dialog__due"><?= e(task_due_context($task['due_date'], $today)) ?></span>
+            <span class="task-category-preview" data-task-category-id="<?= e($task['id']) ?>">
+                <span class="task-category-preview__icon" data-task-category-icon><?= svg_icon($categoryIconsByName[$task['category']]) ?></span>
+                <span data-task-category-name><?= e($task['category']) ?></span>
+            </span>
         </div>
 
         <section class="task-dialog__section" aria-labelledby="task-description-heading-<?= e($task['id']) ?>">

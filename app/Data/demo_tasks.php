@@ -16,6 +16,7 @@ return static function (DateTimeImmutable $today): array {
         string $dueDate,
         string $status,
         int $createdMinutesAgo,
+        string $category,
         ?int $startedMinutesAgo = null,
         ?int $completedMinutesAgo = null,
         ?string $recurrence = null
@@ -52,6 +53,7 @@ return static function (DateTimeImmutable $today): array {
             'title' => $title,
             'description' => $description,
             'due_date' => $dueDate,
+            'category' => $category,
             'status' => $status,
             'created_at' => $createdAt,
             'first_started_at' => $startedAt,
@@ -69,6 +71,7 @@ return static function (DateTimeImmutable $today): array {
             $day(0),
             'in_progress',
             380,
+            'Work & Projects',
             138
         ),
         $createTask(
@@ -77,7 +80,8 @@ return static function (DateTimeImmutable $today): array {
             'Review one topic and solve a few practice problems.',
             $day(0),
             'pending',
-            300
+            300,
+            'Personal Growth'
         ),
         $createTask(
             'sanie-sync-issue',
@@ -85,7 +89,8 @@ return static function (DateTimeImmutable $today): array {
             'Reproduce the sync issue and verify the fix with a clean test run.',
             $day(0),
             'pending',
-            245
+            245,
+            'Work & Projects'
         ),
         $createTask(
             'prepare-documentation',
@@ -94,6 +99,7 @@ return static function (DateTimeImmutable $today): array {
             $day(0),
             'completed',
             360,
+            'Work & Projects',
             210,
             88
         ),
@@ -104,6 +110,7 @@ return static function (DateTimeImmutable $today): array {
             $day(0),
             'completed',
             420,
+            'Finance',
             320,
             248
         ),
@@ -114,6 +121,7 @@ return static function (DateTimeImmutable $today): array {
             $day(0),
             'pending',
             45,
+            'Health & Fitness',
             null,
             null,
             'Daily'
@@ -124,7 +132,8 @@ return static function (DateTimeImmutable $today): array {
             'Review the open report comments and resolve the remaining items.',
             $day(-1),
             'pending',
-            1440
+            1440,
+            'Work & Projects'
         ),
         $createTask(
             'php-practice',
@@ -132,7 +141,8 @@ return static function (DateTimeImmutable $today): array {
             'Work through a focused PHP exercise.',
             $day(1),
             'pending',
-            55
+            55,
+            'Study'
         ),
         $createTask(
             'project-report',
@@ -140,7 +150,8 @@ return static function (DateTimeImmutable $today): array {
             'Gather notes for the next project update.',
             $day(2),
             'pending',
-            40
+            40,
+            'Work & Projects'
         ),
         $createTask(
             'database-optimization',
@@ -148,7 +159,8 @@ return static function (DateTimeImmutable $today): array {
             'Review slow queries and document possible improvements.',
             $day(3),
             'pending',
-            30
+            30,
+            'Work & Projects'
         ),
     ];
 };
