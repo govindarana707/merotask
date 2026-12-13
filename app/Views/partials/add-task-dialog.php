@@ -16,6 +16,15 @@
         </div>
 
         <div class="add-task-form__field">
+            <label for="add-task-category">Category</label>
+            <select class="add-task-form__control" id="add-task-category" name="category" required>
+                <?php foreach ($categoryNames as $categoryName): ?>
+                    <option value="<?= e($categoryName) ?>"><?= e($categoryName) ?></option>
+                <?php endforeach; ?>
+            </select>
+        </div>
+
+        <div class="add-task-form__field">
             <label for="add-task-due-date">Due date</label>
             <input class="add-task-form__control" id="add-task-due-date" name="due_date" type="date" required>
         </div>

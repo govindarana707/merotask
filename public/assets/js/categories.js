@@ -1,0 +1,378 @@
+(() => {
+    'use strict';
+
+    const seedElement = document.querySelector('[data-category-seed]');
+    const categoryList = document.querySelector('[data-category-list]');
+    const categoryCount = document.querySelector('[data-category-count]');
+    const emptyState = document.querySelector('[data-category-empty]');
+    const feedback = document.querySelector('[data-category-feedback]');
+    const addButton = document.querySelector('[data-open-category-dialog]');
+    const categoryDialog = document.getElementById('category-dialog');
+    const categoryForm = document.getElementById('category-form');
+    const categoryNameInput = document.getElementById('category-name');
+    const nameError = document.getElementById('category-name-error');
+    const dialogTitle = document.getElementById('category-dialog-title');
+    const submitButton = document.querySelector('[data-category-submit]');
+    const iconPicker = document.querySelector('[data-icon-picker]');
+    const iconChoices = [...document.querySelectorAll('[data-icon-choice]')];
+    const previewIcon = document.querySelector('[data-category-preview-icon]');
+    const previewName = document.querySelector('[data-category-preview-name]');
+    const deleteDialog = document.getElementById('category-delete-dialog');
+    const deleteCopy = document.querySelector('[data-delete-category-copy]');
+    const confirmDeleteButton = document.querySelector('[data-confirm-delete-category]');
+    const iconTemplates = new Map(
+        [...document.querySelectorAll('[data-category-icon-template]')].map((template) => [
+            template.getAttribute('data-category-icon-template'),
+            template,
+        ]),
+    );
+
+    if (
+        !(seedElement instanceof HTMLScriptElement) ||
+        !(categoryList instanceof HTMLTableSectionElement) ||
+        !(categoryCount instanceof HTMLElement) ||
+        !(emptyState instanceof HTMLElement) ||
+        !(feedback instanceof HTMLElement) ||
+        !(addButton instanceof HTMLButtonElement) ||
+        !(categoryDialog instanceof HTMLDialogElement) ||
+        !(deleteDialog instanceof HTMLDialogElement) ||
+        !(categoryForm instanceof HTMLFormElement) ||
+        !(categoryNameInput instanceof HTMLInputElement) ||
+        !(nameError instanceof HTMLElement) ||
+        !(dialogTitle instanceof HTMLElement) ||
+        !(submitButton instanceof HTMLButtonElement) ||
+        !(iconPicker instanceof HTMLElement) ||
+        !(previewIcon instanceof HTMLElement) ||
+        !(previewName instanceof HTMLElement) ||
+        !(deleteCopy instanceof HTMLElement) ||
+        !(confirmDeleteButton instanceof HTMLButtonElement)
+    ) {
+        throw new Error('Category Management page is missing required markup.');
+    }
+
+    let categories = JSON.parse(seedElement.textContent);
+
+    if (
+        !Array.isArray(categories) ||
+        categories.some((category) => typeof category.name !== 'string' || typeof category.icon !== 'string') ||
+        iconChoices.length === 0
+    ) {
+        throw new Error('Category Management page has invalid preview data.');
+    }
+
+    let editingIndex = null;
+    let pendingDeleteIndex = null;
+    let selectedIcon = iconChoices[0]?.getAttribute('data-icon-choice') ?? '';
+
+    function normalizeName(value) {
+        return value.trim().replace(/\s+/g, ' ');
+    }
+
+    function iconTemplate(iconName) {
+        const template = iconTemplates.get(iconName);
+
+        if (!(template instanceof HTMLTemplateElement)) {
+            throw new Error(`Missing category icon template: ${iconName}`);
+        }
+
+        return template.content.cloneNode(true);
+    }
+
+    function setNameError(message) {
+        nameError.textContent = message;
+        nameError.hidden = message === '';
+
+        if (message) {
+            categoryNameInput.setAttribute('aria-invalid', 'true');
+        } else {
+            categoryNameInput.removeAttribute('aria-invalid');
+        }
+    }
+
+    function updatePreview() {
+        const name = normalizeName(categoryNameInput.value);
+        previewName.textContent = name || 'Category name';
+        previewIcon.replaceChildren(iconTemplate(selectedIcon));
+    }
+
+    function setSelectedIcon(iconName, moveFocus = false) {
+        selectedIcon = iconName;
+
+        iconChoices.forEach((choice) => {
+            const isSelected = choice.getAttribute('data-icon-choice') === selectedIcon;
+            choice.setAttribute('aria-checked', String(isSelected));
+            choice.tabIndex = isSelected ? 0 : -1;
+            choice.classList.toggle('is-selected', isSelected);
+        });
+
+        if (moveFocus) {
+            iconChoices.find((choice) => choice.getAttribute('data-icon-choice') === selectedIcon)?.focus();
+        }
+
+        updatePreview();
+    }
+
+    function createActionButton(action, categoryName, iconName, label) {
+        const button = document.createElement('button');
+        button.className = `category-icon-button${action === 'delete' ? ' category-icon-button--danger' : ''}`;
+        button.type = 'button';
+        button.setAttribute('data-category-action', action);
+        button.setAttribute('aria-label', `${label} ${categoryName}`);
+        button.append(iconTemplate(iconName));
+
+        return button;
+    }
+
+    function createCategoryRow(category, index) {
+        const row = document.createElement('tr');
+        row.setAttribute('data-category-row', '');
+        row.setAttribute('data-category-index', String(index));
+
+        const categoryCell = document.createElement('td');
+        const nameCell = document.createElement('div');
+        nameCell.className = 'category-name-cell';
+
+        const iconTile = document.createElement('span');
+        iconTile.className = 'category-icon-tile';
+        iconTile.append(iconTemplate(category.icon));
+
+        const name = document.createElement('span');
+        name.className = 'category-name';
+        name.textContent = category.name;
+        nameCell.append(iconTile, name);
+        categoryCell.append(nameCell);
+
+        const actionsCell = document.createElement('td');
+        const actions = document.createElement('div');
+        actions.className = 'category-row-actions';
+        actions.append(
+            createActionButton('edit', category.name, 'edit', 'Edit'),
+            createActionButton('delete', category.name, 'trash', 'Delete'),
+        );
+        actionsCell.append(actions);
+        row.append(categoryCell, actionsCell);
+
+        return row;
+    }
+
+    function renderCategories() {
+        categoryList.replaceChildren(...categories.map(createCategoryRow));
+        categoryCount.textContent = String(categories.length);
+        emptyState.hidden = categories.length > 0;
+    }
+
+    function focusCategoryAction(index) {
+        const action = categoryList.querySelector(
+            `[data-category-index="${index}"] [data-category-action="edit"]`,
+        );
+
+        if (action instanceof HTMLButtonElement) {
+            action.focus();
+        } else {
+            addButton?.focus();
+        }
+    }
+
+    function openEditor(index = null) {
+        editingIndex = index;
+        categoryForm.reset();
+        setNameError('');
+
+        if (editingIndex === null) {
+            dialogTitle.textContent = 'Add Category';
+            submitButton.textContent = 'Add Category';
+            categoryNameInput.value = '';
+            setSelectedIcon(iconChoices[0]?.getAttribute('data-icon-choice') ?? '');
+        } else {
+            const category = categories[editingIndex];
+
+            if (!category) {
+                throw new Error('The selected category is no longer available.');
+            }
+
+            dialogTitle.textContent = 'Edit Category';
+            submitButton.textContent = 'Save Changes';
+            categoryNameInput.value = category.name;
+            setSelectedIcon(category.icon);
+        }
+
+        updatePreview();
+        categoryDialog.showModal();
+        categoryNameInput.focus();
+    }
+
+    function validateCategoryName() {
+        const name = normalizeName(categoryNameInput.value);
+
+        if (!name) {
+            setNameError('Category name is required.');
+            return null;
+        }
+
+        const normalizedName = name.toLowerCase();
+        const duplicate = categories.some(
+            (category, index) => index !== editingIndex && category.name.toLowerCase() === normalizedName,
+        );
+
+        if (duplicate) {
+            setNameError('A category with this name already exists.');
+            return null;
+        }
+
+        setNameError('');
+        categoryNameInput.value = name;
+
+        return name;
+    }
+
+    addButton?.addEventListener('click', () => openEditor());
+
+    document.addEventListener('click', (event) => {
+        if (!(event.target instanceof Element)) {
+            return;
+        }
+
+        const cancelButton = event.target.closest('[data-cancel-category-dialog]');
+
+        if (cancelButton) {
+            categoryDialog.close();
+            return;
+        }
+
+        const cancelDeleteButton = event.target.closest('[data-cancel-delete-category]');
+
+        if (cancelDeleteButton) {
+            deleteDialog.close();
+            return;
+        }
+
+        const iconChoice = event.target.closest('[data-icon-choice]');
+
+        if (iconChoice instanceof HTMLButtonElement && iconPicker.contains(iconChoice)) {
+            setSelectedIcon(iconChoice.getAttribute('data-icon-choice') ?? '', true);
+            return;
+        }
+
+        const actionButton = event.target.closest('[data-category-action]');
+
+        if (!(actionButton instanceof HTMLButtonElement) || !categoryList.contains(actionButton)) {
+            return;
+        }
+
+        const row = actionButton.closest('[data-category-row]');
+        const index = Number(row?.getAttribute('data-category-index'));
+
+        if (!Number.isInteger(index) || index < 0 || index >= categories.length) {
+            return;
+        }
+
+        if (actionButton.getAttribute('data-category-action') === 'edit') {
+            openEditor(index);
+            return;
+        }
+
+        pendingDeleteIndex = index;
+        deleteCopy.textContent = `Delete “${categories[index].name}” from this preview list? No task or saved data will be changed.`;
+        deleteDialog.showModal();
+    });
+
+    categoryNameInput.addEventListener('input', () => {
+        setNameError('');
+        updatePreview();
+    });
+
+    iconPicker.addEventListener('keydown', (event) => {
+        const currentIndex = iconChoices.findIndex((choice) => choice.getAttribute('data-icon-choice') === selectedIcon);
+        let nextIndex = currentIndex;
+
+        if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+            nextIndex = (currentIndex + 1) % iconChoices.length;
+        } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+            nextIndex = (currentIndex - 1 + iconChoices.length) % iconChoices.length;
+        } else if (event.key === 'Home') {
+            nextIndex = 0;
+        } else if (event.key === 'End') {
+            nextIndex = iconChoices.length - 1;
+        } else {
+            return;
+        }
+
+        event.preventDefault();
+        setSelectedIcon(iconChoices[nextIndex].getAttribute('data-icon-choice'), true);
+    });
+
+    categoryForm.addEventListener('submit', (event) => {
+        event.preventDefault();
+        const name = validateCategoryName();
+
+        if (name === null) {
+            categoryNameInput.focus();
+            return;
+        }
+
+        const category = { name, icon: selectedIcon };
+        let feedbackMessage;
+        let focusIndex;
+
+        if (editingIndex === null) {
+            categories.push(category);
+            focusIndex = categories.length - 1;
+            feedbackMessage = `${name} was added to this preview only; nothing was saved.`;
+        } else {
+            categories[editingIndex] = category;
+            focusIndex = editingIndex;
+            feedbackMessage = `${name} was updated in this preview only; nothing was saved.`;
+        }
+
+        categoryDialog.close();
+        renderCategories();
+        feedback.textContent = feedbackMessage;
+        editingIndex = null;
+        focusCategoryAction(focusIndex);
+    });
+
+    confirmDeleteButton.addEventListener('click', () => {
+        if (pendingDeleteIndex === null) {
+            return;
+        }
+
+        const removedCategory = categories[pendingDeleteIndex];
+
+        if (!removedCategory) {
+            throw new Error('The selected category is no longer available.');
+        }
+
+        const focusIndex = Math.min(pendingDeleteIndex, categories.length - 2);
+        categories.splice(pendingDeleteIndex, 1);
+        pendingDeleteIndex = null;
+        deleteDialog.close();
+        renderCategories();
+        feedback.textContent = `${removedCategory.name} was removed from this preview only; no task or saved data changed.`;
+
+        if (categories.length === 0) {
+            addButton?.focus();
+        } else {
+            focusCategoryAction(Math.max(0, focusIndex));
+        }
+    });
+
+    categoryDialog.addEventListener('close', () => {
+        editingIndex = null;
+        setNameError('');
+    });
+
+    deleteDialog.addEventListener('close', () => {
+        pendingDeleteIndex = null;
+    });
+
+    [categoryDialog, deleteDialog].forEach((dialog) => {
+        dialog.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                dialog.close();
+            }
+        });
+    });
+
+    renderCategories();
+})();

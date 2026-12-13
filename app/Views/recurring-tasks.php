@@ -3,7 +3,6 @@
 $pageTitle = 'Recurring Tasks · MeroTask';
 $pageScripts = ['js/recurring-tasks.js'];
 $pageStyles = ['css/recurring-tasks.css'];
-$categories = ['Work', 'Personal Growth', 'Health & Fitness', 'Household', 'Other'];
 $weekdays = [
     1 => 'Monday',
     2 => 'Tuesday',
@@ -142,7 +141,7 @@ include __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'docu
             <div class="add-task-form__field">
                 <label for="routine-category">Category</label>
                 <select class="add-task-form__control" id="routine-category" name="category" required>
-                    <?php foreach ($categories as $category): ?>
+                    <?php foreach ($categoryNames as $category): ?>
                         <option value="<?= e($category) ?>"><?= e($category) ?></option>
                     <?php endforeach; ?>
                 </select>

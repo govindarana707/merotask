@@ -13,6 +13,8 @@ $nepalTimezone = new DateTimeZone('Asia/Kathmandu');
 $utcNow = new DateTimeImmutable('now', new DateTimeZone('UTC'));
 $nepalNow = $utcNow->setTimezone($nepalTimezone);
 $today = $nepalNow->setTime(0, 0);
+$demoCategories = require $projectRoot . DIRECTORY_SEPARATOR . 'app' . DIRECTORY_SEPARATOR . 'Data' . DIRECTORY_SEPARATOR . 'demo_categories.php';
+$categoryNames = array_column($demoCategories, 'name');
 
 if (($_GET['page'] ?? '') === 'loyalty-points') {
     $activeNav = 'loyalty-points';
@@ -23,6 +25,12 @@ if (($_GET['page'] ?? '') === 'loyalty-points') {
 if (($_GET['page'] ?? '') === 'shop') {
     $activeNav = 'shop';
     require $projectRoot . DIRECTORY_SEPARATOR . 'app' . DIRECTORY_SEPARATOR . 'Views' . DIRECTORY_SEPARATOR . 'shop.php';
+    exit;
+}
+
+if (($_GET['page'] ?? '') === 'categories') {
+    $activeNav = 'categories';
+    require $projectRoot . DIRECTORY_SEPARATOR . 'app' . DIRECTORY_SEPARATOR . 'Views' . DIRECTORY_SEPARATOR . 'categories.php';
     exit;
 }
 

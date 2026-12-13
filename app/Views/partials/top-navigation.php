@@ -13,6 +13,7 @@
                 ['label' => 'Dashboard', 'icon' => 'dashboard', 'href' => app_url('index.php'), 'active' => $activeNav === 'dashboard'],
                 ['label' => 'Tasks', 'icon' => 'tasks', 'href' => '#today-tasks'],
                 ['label' => 'Recurring Tasks', 'icon' => 'repeat', 'href' => app_url('index.php?page=recurring-tasks'), 'active' => $activeNav === 'recurring-tasks'],
+                ['label' => 'Categories', 'icon' => 'tag', 'href' => app_url('index.php?page=categories'), 'active' => $activeNav === 'categories'],
                 ['label' => 'Shop', 'icon' => 'shopping-bag', 'href' => app_url('index.php?page=shop'), 'active' => $activeNav === 'shop'],
             ];
             ?>
