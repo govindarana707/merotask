@@ -15,11 +15,15 @@ Run the dashboard from the `public` document root:
 php -S 127.0.0.1:8080 -t public
 ```
 
+Shared asset and dashboard links are derived from the current PHP front-controller path. The public directory can therefore be served as the web root or from a project subdirectory without setting a host-, port-, or directory-specific base URL.
+
 The dashboard uses generated demo tasks and does not connect to MySQL. Its fixture covers current-day tasks, overdue and upcoming items, including a daily recurring task. Task actions, profile actions, and Add Task are demonstrations only; changes are not saved. The Recurring Tasks page is also a UI-only preview; changes last only for the current page view. There is no authentication or full Tasks page yet.
 
 The Loyalty Points page and Add Task reward/penalty fields are UI-only. No balances or transactions are stored; pending backend policy decisions are documented in `docs/loyalty-points-backend-decisions.md`.
 
 The Reward Shop, reward editor, and image previews are also UI-only. Rewards, images, balances, redemptions, and usage updates are not saved; backend requirements are documented in `docs/reward-shop-backend-requirements.md`.
+
+Categories and task category selectors use the shared static preview list. Add, edit, and delete actions are temporary, do not persist, and do not propagate between pages; category backend integration remains pending in `docs/category-management-ui.md`.
 
 ## Database foundation
 
