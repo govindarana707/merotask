@@ -20,6 +20,12 @@ if (($_GET['page'] ?? '') === 'loyalty-points') {
     exit;
 }
 
+if (($_GET['page'] ?? '') === 'shop') {
+    $activeNav = 'shop';
+    require $projectRoot . DIRECTORY_SEPARATOR . 'app' . DIRECTORY_SEPARATOR . 'Views' . DIRECTORY_SEPARATOR . 'shop.php';
+    exit;
+}
+
 $taskFactory = require $projectRoot . DIRECTORY_SEPARATOR . 'app' . DIRECTORY_SEPARATOR . 'Data' . DIRECTORY_SEPARATOR . 'demo_tasks.php';
 $tasks = $taskFactory($today);
 

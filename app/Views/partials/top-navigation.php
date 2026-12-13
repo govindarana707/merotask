@@ -12,6 +12,7 @@
             $navigationItems = [
                 ['label' => 'Dashboard', 'icon' => 'dashboard', 'href' => app_url('index.php'), 'active' => $activeNav === 'dashboard'],
                 ['label' => 'Tasks', 'icon' => 'tasks', 'href' => '#today-tasks'],
+                ['label' => 'Shop', 'icon' => 'shopping-bag', 'href' => 'index.php?page=shop', 'active' => $activeNav === 'shop'],
                 ['label' => 'Recurring Tasks', 'icon' => 'repeat', 'href' => '#task-morning-running'],
                 ['label' => 'Profile', 'icon' => 'profile', 'href' => '#profile', 'demo_action' => 'profile page'],
                 ['label' => 'Settings', 'icon' => 'settings', 'href' => '#settings', 'demo_action' => 'settings page'],

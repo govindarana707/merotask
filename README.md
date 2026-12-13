@@ -19,6 +19,8 @@ The dashboard uses generated demo tasks and does not connect to MySQL. Its fixtu
 
 The Loyalty Points page and Add Task reward/penalty fields are UI-only. No balances or transactions are stored; pending backend policy decisions are documented in `docs/loyalty-points-backend-decisions.md`.
 
+The Reward Shop, reward editor, and image previews are also UI-only. Rewards, images, balances, redemptions, and usage updates are not saved; backend requirements are documented in `docs/reward-shop-backend-requirements.md`.
+
 ## Database foundation
 
 1. Create a MySQL database named `merotask` and a database user with access to it.
