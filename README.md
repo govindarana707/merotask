@@ -25,6 +25,8 @@ The Reward Shop, reward editor, and image previews are also UI-only. Rewards, im
 
 Categories and task category selectors use the shared static preview list. Add, edit, and delete actions are temporary, do not persist, and do not propagate between pages; category backend integration remains pending in `docs/category-management-ui.md`.
 
+Reports (`index.php?page=reports`) provides six report types, sample previews, local search/filters and temporary preview generation. PDF generation, report storage, downloads and file sharing are not connected. Sample metrics are illustrative and unrelated to actual activity. See `docs/reports-ui.md` for behavior, verification and future secure PDF/sharing integration.
+
 ## Database foundation
 
 1. Create a MySQL database named `merotask` and a database user with access to it.

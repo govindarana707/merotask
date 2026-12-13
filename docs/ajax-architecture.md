@@ -71,6 +71,8 @@ Implemented API endpoint:
 
 No task, recurring-task, Loyalty Points, Reward Shop, profile, or settings API handlers currently exist. Their interfaces remain previews; the shared client and UI helpers are available, but those modules are not connected to simulated or non-persistent “successful” operations.
 
+Reports also remains a UI-only preview. Its server-rendered fixtures, local filters and temporary sample records use no report API, persistence or mutation events. PDF generation, protected storage/downloads and user-confirmed native file sharing remain future work; see `reports-ui.md`.
+
 Proposed endpoints, not implemented:
 
 - `GET/POST/PATCH/DELETE tasks` for task retrieval, creation, updates, completion, and deletion.
