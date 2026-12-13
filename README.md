@@ -55,4 +55,8 @@ The hosted check makes one `GET /auth/v1/settings` request and prints only the o
 
 `config/database.php`, `database/schema.sql` and the `DB_*` example settings remain for later reconciliation; they are not used by the Supabase client. The SQL contains MySQL-specific tables and triggers and must not be imported into PostgreSQL. No data migration or schema conversion has been implemented.
 
-Database timestamps remain UTC; use `App\Support\Timezone::toKathmandu()` only for display. Supabase CLI/local runtime setup and versioned PostgreSQL migrations are future work, not prerequisites for this hosted HTTP connection check.
+Database timestamps remain UTC; use `App\Support\Timezone::toKathmandu()` only for display. Versioned PostgreSQL application migrations remain future work. The hosted HTTP connection check does not require the local stack described below.
+
+## Isolated local Supabase
+
+The `merotask-local` development stack uses ports 59420–59429, separate from SanIE. See [local Supabase setup](docs/local-supabase.md) for the pinned CLI, startup/shutdown, service URLs and future local migration commands. This does not switch the hosted `.env` or PHP connection to local HTTP, and includes no application schema.
