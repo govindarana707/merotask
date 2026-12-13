@@ -1,11 +1,12 @@
 # MeroTask
 
-A lightweight personal task manager built with Core PHP, MySQL, HTML, CSS, and vanilla JavaScript.
+A lightweight personal task manager built with Core PHP, Supabase/PostgreSQL, HTML, CSS, and vanilla JavaScript. Existing application pages remain static previews.
 
 ## Requirements
 
-- PHP 8.1+ with PDO MySQL enabled
-- MySQL 8.0+ (or a compatible MariaDB release)
+- PHP 8.1+ with cURL, OpenSSL, JSON and sessions enabled
+- A Supabase project and its publishable API key for the HTTP connection foundation
+- PDO PostgreSQL is not required for HTTP integration. PDO MySQL is needed only for the preserved legacy connector.
 
 ## Static dashboard preview
 
@@ -35,11 +36,23 @@ Reports (`index.php?page=reports`) provides six report types, sample previews, l
 
 Settings (`index.php?page=settings`) is available from the profile dropdown. Its preferences and photo preview are temporary, local to the current page, and never applied to other application pages. Password changes, notifications, export, backup and restore are unavailable. See `docs/settings-ui.md`.
 
-## Database foundation
+## Supabase connection foundation
 
-1. Create a MySQL database named `merotask` and a database user with access to it.
-2. Copy `.env.example` to `.env` and set the database connection values. The application reads these values from `.env` or the process environment; `.env` is ignored by Git.
-3. Import `database/schema.sql` into the `merotask` database.
-4. Include `config/database.php` from PHP code to obtain a configured PDO connection.
+Copy `.env.example` to the Git-ignored `.env`, then replace `SUPABASE_URL` with the HTTPS origin for the intended project and `SUPABASE_PUBLISHABLE_KEY` with its active `sb_publishable_...` key. The intended hosted project is `merotask` (`esjbiigkmoumlgyuylcs`). Process environment variables override `.env` values. Example placeholders intentionally fail validation until replaced. Never put credentials in tracked files or serve the repository root; use `public/` as the document root.
 
-The connection uses `utf8mb4`, exception-based errors, native prepared statements, and a UTC MySQL session. Database timestamps are stored as UTC. Use `App\Support\Timezone::toKathmandu()` when converting a stored UTC timestamp for display.
+Requiring `config/supabase.php` returns a reusable `MeroTask\Support\SupabaseHttpClient`. It uses PHP cURL with TLS verification and no dependencies. It does not contact Supabase until `request()` is called. See [connection architecture](docs/supabase-connection.md) for requests, errors, security constraints and future authentication work.
+
+Run the deterministic transport tests and, separately, the opt-in read-only hosted check:
+
+```powershell
+php tests/php/supabase-transport-test.php
+php tests/php/supabase-connection-check.php
+```
+
+The hosted check makes one `GET /auth/v1/settings` request and prints only the outcome and HTTP status. It does not authenticate, create users or access application records. No UI has been connected to persistence.
+
+## Preserved legacy MySQL foundation
+
+`config/database.php`, `database/schema.sql` and the `DB_*` example settings remain for later reconciliation; they are not used by the Supabase client. The SQL contains MySQL-specific tables and triggers and must not be imported into PostgreSQL. No data migration or schema conversion has been implemented.
+
+Database timestamps remain UTC; use `App\Support\Timezone::toKathmandu()` only for display. Supabase CLI/local runtime setup and versioned PostgreSQL migrations are future work, not prerequisites for this hosted HTTP connection check.

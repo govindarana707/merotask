@@ -2,6 +2,8 @@
 
 MeroTask remains a server-rendered PHP application. The shared API client uses the native Fetch API for future asynchronous operations; it does not replace page navigation or create persistence for preview-only modules.
 
+PHP now has an independent server-side [Supabase connection foundation](supabase-connection.md). No business route or authentication flow uses it yet. Future handlers must retain this document's response, CSRF, ownership and idempotency requirements.
+
 ## Request lifecycle
 
 1. `document-head.php` provides the API URL through `meta[name="api-base-url"]` using `app_url()`, so the same setup works at the site root and from a project subdirectory.
