@@ -164,3 +164,24 @@ function task_is_overdue(array $task,DateTimeImmutable $today):bool
     $localToday=isset($task['due_timezone'])?(new DateTimeImmutable('now',new DateTimeZone($task['due_timezone'])))->format('Y-m-d'):$today->format('Y-m-d');
     return $task['due_date']<$localToday;
 }
+
+/** @return array{tasks: list<array>, count: int} */
+function dashboard_upcoming_tasks(array $tasks, DateTimeImmutable $today): array
+{
+    $upcoming = array_values(array_filter(
+        $tasks,
+        static fn (array $task): bool => $task['status'] !== 'completed' && $task['due_date'] > $today->format('Y-m-d')
+    ));
+    usort($upcoming, static function (array $first, array $second): int {
+        $dateOrder = strcmp($first['due_date'], $second['due_date']);
+        if ($dateOrder !== 0) return $dateOrder;
+        $firstDueAt = isset($first['due_at']) ? strtotime($first['due_at']) : null;
+        $secondDueAt = isset($second['due_at']) ? strtotime($second['due_at']) : null;
+        if ($firstDueAt === false) $firstDueAt = null;
+        if ($secondDueAt === false) $secondDueAt = null;
+        return ($firstDueAt ?? PHP_INT_MIN) <=> ($secondDueAt ?? PHP_INT_MIN);
+    });
+
+    $count = count($upcoming);
+    return ['tasks' => array_slice($upcoming, 0, 4), 'count' => $count];
+}

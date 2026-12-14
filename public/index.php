@@ -222,11 +222,9 @@ $overdueTasks = array_values(array_filter(
 ));
 usort($overdueTasks, static fn (array $first, array $second): int => strcmp($first['due_date'], $second['due_date']));
 
-$upcomingTasks = array_values(array_filter(
-    $tasks,
-    static fn (array $task): bool => $task['status'] !== 'completed' && $task['due_date'] > $today->format('Y-m-d')
-));
-usort($upcomingTasks, static fn (array $first, array $second): int => strcmp($first['due_date'], $second['due_date']));
+$upcomingResult = dashboard_upcoming_tasks($tasks, $today);
+$upcomingTasks = $upcomingResult['tasks'];
+$upcomingTaskCount = $upcomingResult['count'];
 
 $todayTaskCount = count($todayTasks);
 $completedTodayCount = count(array_filter(

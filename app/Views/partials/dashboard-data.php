@@ -104,7 +104,7 @@
                     <header class="section-panel__header section-panel__header--upcoming">
                         <h2 class="section-title" id="upcoming-heading">
                             <?= svg_icon('calendar') ?>
-                            <span>Upcoming Tasks <span class="section-count">(<?= e(count($upcomingTasks)) ?>)</span></span>
+                            <span>Upcoming Tasks <span class="section-count">(<?= e($upcomingTaskCount) ?>)</span></span>
                         </h2>
                         <a class="view-all" href="#upcoming-task-list">View All <?= svg_icon('arrow-right') ?></a>
                     </header>
@@ -115,9 +115,12 @@
                                 <?php include __DIR__ . DIRECTORY_SEPARATOR . 'side-task-row.php'; ?>
                             <?php endforeach; ?>
                         </div>
+                        <?php if ($upcomingTaskCount > 4): ?>
+                            <p class="upcoming-task-footer">Showing <?= e(count($upcomingTasks)) ?> of <?= e($upcomingTaskCount) ?> upcoming tasks</p>
+                        <?php endif; ?>
                     <?php else: ?>
                         <?php
-                        $emptyTitle = 'Nothing scheduled yet';
+                        $emptyTitle = 'No upcoming tasks.';
                         $emptyMessage = 'Future-due tasks will appear here.';
                         include __DIR__ . DIRECTORY_SEPARATOR . 'empty-state.php';
                         ?>
