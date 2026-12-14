@@ -89,6 +89,25 @@
         }
     }
 
+    function showCategoryFailure(failure, operation) {
+        const status = Number(failure?.status || 0);
+        const networkOrServerError = status === 0 || status >= 500
+            || ['NETWORK_ERROR', 'REQUEST_TIMEOUT', 'INVALID_RESPONSE', 'UNEXPECTED_RESPONSE'].includes(failure?.code);
+        if (operation === 'delete' && (failure?.code === 'CATEGORY_IN_USE' || /in use/i.test(failure?.message || ''))) {
+            window.MeroToast.show(failure.message || 'Category deletion is blocked because it is in use.', 'error');
+            return;
+        }
+        if (operation === 'save' && (failure?.code === 'CATEGORY_CONFLICT' || /category.*already exists/i.test(failure?.message || ''))) {
+            window.MeroToast.show('A category with this name already exists.', 'error');
+            return;
+        }
+        window.MeroToast.show(
+            networkOrServerError ? 'Network or server error.'
+                : (failure?.message ? `Category operation failed: ${failure.message}` : 'Category operation failed.'),
+            'error'
+        );
+    }
+
     function updatePreview() {
         const name = normalizeName(categoryNameInput.value);
         previewName.textContent = name || 'Category name';
@@ -216,6 +235,7 @@
 
         if (duplicate) {
             setNameError('A category with this name already exists.');
+            window.MeroToast.show('A category with this name already exists.', 'error');
             return null;
         }
 
@@ -311,6 +331,7 @@
         }
 
         if (submitButton.disabled) return;
+        const creating = editingIndex === null;
         submitButton.disabled = true;
         try {
             const result = await MeroApi.post('categories/save', {name, icon:selectedIcon,
@@ -319,10 +340,12 @@
             categoryDialog.close();
             renderCategories();
             feedback.textContent = `${name} saved.`;
+            window.MeroToast.show(creating ? 'Category added successfully.' : 'Category updated successfully.', 'success');
             MeroApi.emit('category:updated');
             focusCategoryAction(Math.max(0, categories.findIndex(item => item.name === name)));
         } catch (error) {
             setNameError(error.message);
+            showCategoryFailure(error, 'save');
         } finally { submitButton.disabled = false; }
     });
 
@@ -347,6 +370,7 @@
         deleteDialog.close();
         renderCategories();
         feedback.textContent = `${removedCategory.name} deleted. Its tasks are now uncategorized.`;
+        window.MeroToast.show('Category deleted successfully.', 'success');
         MeroApi.emit('category:updated');
 
         if (categories.length === 0) {
@@ -354,7 +378,10 @@
         } else {
             focusCategoryAction(Math.max(0, focusIndex));
         }
-        } catch (error) { feedback.textContent = error.message; }
+        } catch (error) {
+            feedback.textContent = error.message;
+            showCategoryFailure(error, 'delete');
+        }
         finally { confirmDeleteButton.disabled = false; }
     });
 
