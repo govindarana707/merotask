@@ -53,6 +53,7 @@ $today = $nepalNow->setTime(0, 0);
 $demoCategories = require $projectRoot . DIRECTORY_SEPARATOR . 'app' . DIRECTORY_SEPARATOR . 'Data' . DIRECTORY_SEPARATOR . 'demo_categories.php';
 $categoryNames = array_column($demoCategories, 'name');
 $categoryIconsByName = array_column($demoCategories, 'icon', 'name');
+$categoryIconsByName['Uncategorized'] = 'layers';
 require_once $projectRoot . '/app/Support/Categories.php';
 try {
     $demoCategories = (new \MeroTask\Support\Categories(require $projectRoot . '/config/supabase.php', $currentUser))->all();
@@ -71,6 +72,14 @@ if (($_GET['page'] ?? '') === 'settings') {
 }
 
 if (($_GET['page'] ?? '') === 'tasks') {
+    require_once $projectRoot . '/app/Support/Tasks.php';
+    try {
+        $tasks = (new \MeroTask\Support\Tasks(require $projectRoot . '/config/supabase.php',$currentUser))->all();
+    } catch (Throwable) {
+        http_response_code(503);
+        echo 'Unable to load your tasks. Please try again.';
+        exit;
+    }
     $activeNav = 'tasks';
     require $projectRoot . '/app/Views/tasks.php';
     exit;
@@ -116,7 +125,7 @@ try {
     echo 'Unable to load your tasks. Please try again.';
     exit;
 }
-$categoryIconsByName['Uncategorized'] = 'tag';
+$categoryIconsByName['Uncategorized'] = 'layers';
 
 $todayTasks = array_values(array_filter(
     $tasks,

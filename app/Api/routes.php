@@ -8,6 +8,13 @@ use MeroTask\Support\ApiRouter;
 use MeroTask\Support\ApiSecurity;
 
 return static function (ApiRouter $router): void {
+    require_once dirname(__DIR__) . '/Support/Tasks.php';
+    foreach (['list','save','status','delete'] as $operation) {
+        $router->register($operation === 'list' ? 'GET' : 'POST','tasks/'.$operation,static function (ApiRequest $request) use ($operation): ApiResponse {
+            $tasks = new \MeroTask\Support\Tasks(require dirname(__DIR__,2).'/config/supabase.php',$request->user());
+            return ApiResponse::success(['tasks'=>$operation === 'list' ? $tasks->all() : $tasks->$operation($request->body)]);
+        });
+    }
     require_once dirname(__DIR__) . '/Support/Categories.php';
     foreach (['list', 'save', 'delete'] as $operation) {
         $router->register($operation === 'list' ? 'GET' : 'POST', 'categories/' . $operation,

@@ -155,7 +155,7 @@ include __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'docu
             </div>
         </div>
 
-        <p class="demo-note">Live task data · Task editing will be connected in the task-management feature.</p>
+        <p class="demo-note">Live task data · Changes are saved to your account.</p>
     </main>
 
     <?php include __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'app-footer.php'; ?>

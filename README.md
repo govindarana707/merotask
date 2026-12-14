@@ -1,6 +1,6 @@
 # MeroTask
 
-A lightweight personal task manager built with Core PHP, Supabase/PostgreSQL, HTML, CSS, and vanilla JavaScript. Authentication and the dashboard are connected; other application pages remain previews pending feature integration.
+A lightweight personal task manager built with Core PHP, Supabase/PostgreSQL, HTML, CSS, and vanilla JavaScript. Authentication, the dashboard, categories and task management are connected; later features remain previews.
 
 Development now follows the owner's [functionality-first strategy](docs/development-strategy.md): connect and verify one real feature at a time, beginning with login/registration/logout. Non-blocking foundation cleanup is deferred. The earlier verification report remains a historical record.
 
@@ -67,4 +67,4 @@ The [migration workflow](docs/supabase-migrations.md) defines exact hosted linki
 
 ## Security foundation
 
-[Security documentation](docs/security-foundation.md) covers verified UUID contexts, private server-side tokens, hardened sessions, CSRF lifecycle and ownership/RLS requirements. Login/register/logout APIs are enabled; business APIs remain pending. On Windows, provision private session ACLs with `scripts/secure-session-storage.ps1` before Auth use. Production sessions require HTTPS; loopback HTTP requires explicit APP_ENV=development, independently of the Supabase backend. The [advisor investigation](docs/supabase-advisor-review.md) documents the existing helper warnings and approval-dependent remediation; hosted permissions remain unchanged.
+[Security documentation](docs/security-foundation.md) covers verified UUID contexts, private server-side tokens, hardened sessions, CSRF lifecycle and ownership/RLS requirements. Login/register/logout APIs are enabled; category and task APIs are also enabled. On Windows, provision private session ACLs with `scripts/secure-session-storage.ps1` before Auth use. Production sessions require HTTPS; loopback HTTP requires explicit APP_ENV=development, independently of the Supabase backend. The [advisor investigation](docs/supabase-advisor-review.md) documents the existing helper warnings and approval-dependent remediation; hosted permissions remain unchanged.

@@ -1,7 +1,7 @@
 <?php
 $dialogId = 'task-details-' . $task['id'];
 ?>
-<tr id="task-<?= e($task['id']) ?>" class="task-table__row">
+<tr id="task-<?= e($task['id']) ?>" class="task-table__row" data-task-id="<?= e($task['id']) ?>">
     <td class="task-table__number" data-column="number"><?= e($rowNumber) ?></td>
     <td class="task-table__task" data-column="task">
         <div class="task-table__title-line">

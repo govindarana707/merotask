@@ -1,7 +1,7 @@
 <?php
 $dialogId = 'task-details-' . $task['id'];
 ?>
-<article class="side-task-row" id="task-<?= e($task['id']) ?>">
+<article class="side-task-row" id="task-<?= e($task['id']) ?>" data-task-id="<?= e($task['id']) ?>">
     <div class="side-task-row__content">
         <button class="side-task-row__title" type="button" data-open-dialog="<?= e($dialogId) ?>">
             <?= e($task['title']) ?>

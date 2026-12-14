@@ -28,6 +28,24 @@ try {
     $categoryBody = @{id=$categoryId;name='Workflow Renamed';icon='sprout'} | ConvertTo-Json
     $updated = Invoke-RestMethod "$base/api.php?route=categories/save" -Method Post -ContentType application/json -Body $categoryBody -Headers $headers -WebSession $browser
     Assert-Auth ($updated.data.categories[0].name -eq 'Workflow Renamed') 'Category update failed.'
+    $taskBody = @{title='CRUD Workflow';description='Saved description';due_date='2026-12-14';priority='high';completion_reward=10;failure_penalty=3;category='Workflow Renamed';user_id='00000000-0000-4000-8000-000000000001'}
+    $saved = Invoke-RestMethod "$base/api.php?route=tasks/save" -Method Post -ContentType application/json -Body ($taskBody|ConvertTo-Json) -Headers $headers -WebSession $browser
+    $savedTask = $saved.data.tasks | Where-Object title -eq 'CRUD Workflow'
+    Assert-Auth ($savedTask.id -match '^[a-f0-9-]{36}$' -and $savedTask.priority -eq 'high') 'Task create failed.'
+    $taskBody.id=$savedTask.id; $taskBody.revision=$savedTask.revision; $taskBody.title='CRUD Edited'
+    $saved = Invoke-RestMethod "$base/api.php?route=tasks/save" -Method Post -ContentType application/json -Body ($taskBody|ConvertTo-Json) -Headers $headers -WebSession $browser
+    $savedTask = $saved.data.tasks | Where-Object id -eq $taskBody.id
+    Assert-Auth ($savedTask.title -eq 'CRUD Edited') 'Task edit failed.'
+    $stale = Invoke-WebRequest "$base/api.php?route=tasks/save" -Method Post -ContentType application/json -Body ($taskBody|ConvertTo-Json) -Headers $headers -WebSession $browser -SkipHttpErrorCheck
+    Assert-Auth ($stale.StatusCode -eq 409) 'Stale task update accepted.'
+    foreach ($status in @('in_progress','completed','pending')) {
+        $statusBody=@{id=$savedTask.id;revision=$savedTask.revision;status=$status}|ConvertTo-Json
+        $changed=Invoke-RestMethod "$base/api.php?route=tasks/status" -Method Post -ContentType application/json -Body $statusBody -Headers $headers -WebSession $browser
+        $savedTask=$changed.data.tasks | Where-Object id -eq $savedTask.id
+        Assert-Auth ($savedTask.status -eq $status) 'Task status transition failed.'
+    }
+    $tasksPage=Invoke-WebRequest "$base/index.php?page=tasks" -WebSession $browser
+    Assert-Auth ($tasksPage.Content -match 'CRUD Edited' -and $tasksPage.Content -notmatch 'Fatal error') 'Saved Tasks page failed.'
     $otherCsrf = Invoke-RestMethod "$base/api.php?route=csrf" -SessionVariable otherBrowser
     $otherHeaders = @{'X-CSRF-Token'=$otherCsrf.data.token}
     $otherBody = @{email=('workflow-'+[guid]::NewGuid().ToString('N')+'@example.com'); password=$password;password_confirmation=$password;full_name='Isolation Test'} | ConvertTo-Json
@@ -38,6 +56,12 @@ try {
     Assert-Auth ($isolated.data.categories.Count -eq 0) 'Cross-user categories exposed.'
     $crossDelete = Invoke-WebRequest "$base/api.php?route=categories/delete" -Method Post -ContentType application/json -Body (@{id=$categoryId}|ConvertTo-Json) -Headers $otherHeaders -WebSession $otherBrowser -SkipHttpErrorCheck
     Assert-Auth ($crossDelete.StatusCode -eq 404) 'Cross-user category delete accepted.'
+    $otherTasks=Invoke-RestMethod "$base/api.php?route=tasks/list" -WebSession $otherBrowser
+    Assert-Auth ($otherTasks.data.tasks.Count -eq 0) 'Cross-user task read exposed data.'
+    $crossTask=Invoke-WebRequest "$base/api.php?route=tasks/delete" -Method Post -ContentType application/json -Body (@{id=$savedTask.id;revision=$savedTask.revision}|ConvertTo-Json) -Headers $otherHeaders -WebSession $otherBrowser -SkipHttpErrorCheck
+    Assert-Auth ($crossTask.StatusCode -eq 404) 'Cross-user task deletion accepted.'
+    $removed=Invoke-RestMethod "$base/api.php?route=tasks/delete" -Method Post -ContentType application/json -Body (@{id=$savedTask.id;revision=$savedTask.revision}|ConvertTo-Json) -Headers $headers -WebSession $browser
+    Assert-Auth ($removed.data.tasks.Count -eq 0) 'Task deletion failed.'
     $null = Invoke-RestMethod "$base/api.php?route=auth/logout" -Method Post -ContentType application/json -Body '{}' -Headers $otherHeaders -WebSession $otherBrowser
     $today = [TimeZoneInfo]::ConvertTimeBySystemTimeZoneId([DateTimeOffset]::UtcNow,'Asia/Kathmandu').ToString('yyyy-MM-dd')
     $fixtureSql = "insert into public.tasks(user_id,title,due_date,status,category_id) select id,'Workflow Today','$today','pending','$categoryId' from auth.users where email='$email'; insert into public.tasks(user_id,title,due_date,status) select id,'Workflow Overdue',date '$today' - 1,'pending' from auth.users where email='$email';"
@@ -72,7 +96,7 @@ try {
     $csrf = Invoke-RestMethod "$base/api.php?route=csrf" -WebSession $browser
     $headers['X-CSRF-Token'] = $csrf.data.token
     $null = Invoke-RestMethod "$base/api.php?route=auth/logout" -Method Post -ContentType application/json -Body '{}' -Headers $headers -WebSession $browser
-    'Auth workflow passed: registration, verified page, logout, signed-out denial, invalid password, login, CSRF rejection and response privacy. Local disposable Auth account retained; no application data created.'
+    'Workflow passed: Auth, category CRUD/isolation, task CRUD/status/stale-write protection/isolation, dashboard joins, CSRF and response privacy. Disposable Auth accounts retained; task/category fixtures removed.'
 } finally {
     if ($server -and !$server.HasExited) { Stop-Process -Id $server.Id; $server.WaitForExit() }
     $env:MEROTASK_ENV=$oldMode; $env:APP_ENV=$oldApp

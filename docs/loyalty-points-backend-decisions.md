@@ -7,4 +7,4 @@ The current Loyalty Points page and Add Task fields are UI-only. They do not sto
 - What happens to configured rewards and penalties when a task is cancelled?
 - Can a task's reward or penalty be edited after creation, and how should edits affect already-earned or already-deducted points?
 
-No behavior is assumed for these cases in the current UI foundation.
+Owner-approved rules, 2026-12-14: balances may go negative; rewards apply only to completion by the due date; one overdue penalty per task; deletion does not reverse past points; reward/penalty edits affect future events only. These supersede the questions above. Task settings are now saved; transaction implementation is next.

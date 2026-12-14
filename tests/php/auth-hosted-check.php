@@ -28,9 +28,20 @@ try {
     if (!$out['remote_revoked']) throw new RuntimeException();
     $login = $auth->submit($input, false);
     if (!$login['authenticated'] || \MeroTask\Support\ApiSecurity::requireAuthenticatedUser($client)->id !== $id) throw new RuntimeException();
+    $pair=$_SESSION['_merotask_tokens'];
+    $_SESSION['_merotask_tokens']=new \MeroTask\Support\SessionTokens($pair->accessToken(),$pair->refreshToken(),time()-1);
+    $user=\MeroTask\Support\ApiSecurity::requireAuthenticatedUser($client);
+    if ($user->id !== $id) throw new RuntimeException();
+    $tasks=new \MeroTask\Support\Tasks($client,$user);
+    $rows=$tasks->save(['title'=>'Disposable Hosted Workflow','due_date'=>gmdate('Y-m-d'),'category'=>'Uncategorized']);
+    if (count($rows)!==1) throw new RuntimeException();
+    $rows=$tasks->status(['id'=>$rows[0]['id'],'revision'=>$rows[0]['revision'],'status'=>'completed']);
+    if ($rows[0]['status']!=='completed') throw new RuntimeException();
+    $rows=$tasks->delete(['id'=>$rows[0]['id'],'revision'=>$rows[0]['revision']]);
+    if ($rows!==[]) throw new RuntimeException();
     $out = $auth->logout();
     if (!$out['remote_revoked']) throw new RuntimeException();
-    echo "Hosted registration, verified identity, password login and remote logout passed. Disposable Auth account retained; no application data created.\n";
+    echo "Hosted registration, identity, login, refresh, task create/complete/delete and logout passed. Disposable Auth account retained; task fixture removed.\n";
 } catch (Throwable) {
     fwrite(STDERR, "Hosted Auth workflow failed; no credentials or provider details displayed.\n");
     exit(1);

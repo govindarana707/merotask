@@ -33,6 +33,7 @@ final class Categories
     {
         $name = is_string($input['name'] ?? null) ? preg_replace('/\s+/u',' ',trim($input['name'])) : '';
         $icon = $input['icon'] ?? null;
+        if (is_string($name) && strcasecmp($name,'Uncategorized') === 0) throw ApiException::validation(['name'=>'Uncategorized is reserved for tasks without a category.']);
         if (!is_string($name) || preg_match('/\A.{1,60}\z/usD', $name) !== 1 || !in_array($icon,self::ICONS,true)) {
             throw ApiException::validation(['name' => 'Enter a name up to 60 characters and choose an icon.']);
         }

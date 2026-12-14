@@ -1,6 +1,4 @@
 <?php
-$factory = require dirname(__DIR__) . '/Data/demo_task_management.php';
-$tasks = $factory($today);
 $date = $today->format('Y-m-d');
 $matches = static fn (array $task, string $key): bool => match ($key) {
     'today' => $task['due_date'] === $date,
@@ -24,7 +22,7 @@ $pageScripts = ['js/category-select.js', 'js/tasks.js', 'js/task-import.js'];
 <?php include __DIR__ . '/partials/top-navigation.php'; ?>
 <main class="page-shell management-page" id="main-content">
     <section class="management-heading"><div><h1 class="page-title">Tasks</h1><p>Organize and manage all your tasks.</p></div><div class="management-heading-actions"><button class="button button--outline" type="button" id="task-import-open"><?= svg_icon('file') ?>Import Tasks</button><button class="button button--primary" type="button" id="management-add"><?= svg_icon('plus') ?>Add Task</button></div></section>
-    <p class="management-notice"><?= svg_icon('info') ?>Preview data only. Changes are temporary and will reset when you reload or leave this page.</p>
+    <p class="management-notice"><?= svg_icon('info') ?>Your tasks are saved to your account.</p>
     <section class="management-summary" aria-label="Task summary">
         <?php foreach (['all'=>['Total Tasks','tasks'], 'pending'=>['Pending','clock'], 'completed'=>['Completed','check-circle'], 'overdue'=>['Overdue','warning']] as $key => [$label,$icon]): ?>
             <div data-summary="<?= e($key) ?>"><?php $summaryCard = ['key'=>$key, 'label'=>$label,'icon'=>$icon,'value'=>$count($key)]; include __DIR__ . '/partials/summary-card.php'; ?></div>
@@ -46,8 +44,8 @@ $pageScripts = ['js/category-select.js', 'js/tasks.js', 'js/task-import.js'];
     </section>
 </main>
 <?php include __DIR__ . '/partials/app-footer.php'; include __DIR__ . '/partials/add-task-dialog.php'; include __DIR__ . '/partials/task-import-dialog.php'; ?>
-<dialog class="task-dialog" id="management-delete" aria-labelledby="management-delete-title"><div class="task-dialog__header"><h2 class="task-dialog__title" id="management-delete-title">Delete preview task?</h2></div><div class="task-dialog__body"><p id="management-delete-copy"></p><div class="management-actions"><button class="button button--neutral" type="button" data-cancel-delete autofocus>Cancel</button><button class="button button--neutral management-penalty" type="button" data-confirm-delete>Delete task</button></div></div></dialog>
-<template id="management-row-template"><?php $task = $tasks[0]; include __DIR__ . '/partials/management-task-row.php'; ?></template>
+<dialog class="task-dialog" id="management-delete" aria-labelledby="management-delete-title"><div class="task-dialog__header"><h2 class="task-dialog__title" id="management-delete-title">Delete task?</h2></div><div class="task-dialog__body"><p id="management-delete-copy"></p><div class="management-actions"><button class="button button--neutral" type="button" data-cancel-delete autofocus>Cancel</button><button class="button button--neutral management-penalty" type="button" data-confirm-delete>Delete task</button></div></div></dialog>
+<template id="management-row-template"><?php $task = $tasks[0] ?? ['id'=>'','title'=>'','category'=>'Uncategorized','due_date'=>$date,'status'=>'pending','priority'=>'medium','completion_reward'=>0,'failure_penalty'=>0]; include __DIR__ . '/partials/management-task-row.php'; ?></template>
 <script type="application/json" id="management-seed"><?= json_encode(['tasks'=>$tasks,'today'=>$date], JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_THROW_ON_ERROR) ?></script>
 </body>
 </html>

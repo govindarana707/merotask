@@ -9,6 +9,87 @@ final class Tasks
 {
     public function __construct(private readonly SupabaseHttpClient $client, private readonly AuthenticatedUser $user) {}
 
+    private function mutate(string $method, ?array $body, array $query = []): void
+    {
+        $tokens = $_SESSION['_merotask_tokens'] ?? null;
+        if (!$tokens instanceof SessionTokens) throw ApiSecurity::authenticationRequired();
+        try {
+            $result = $this->client->request($method,'/rest/v1/tasks',$body,$tokens->accessToken(),['user_id'=>'eq.'.$this->user->id]+$query)->data;
+            if (!is_array($result) || count($result) !== 1) throw new ApiException('Task changed or is unavailable. Reload and try again.','TASK_CONFLICT',409);
+        } catch (SupabaseException) {
+            throw new ApiException('Unable to save the task. Please try again.','TASK_UNAVAILABLE',503);
+        }
+    }
+
+    private function existing(array $input): array
+    {
+        if (!Uuid::isValid($input['id'] ?? null)) throw ApiException::validation(['id'=>'Invalid task.']);
+        foreach ($this->all() as $task) {
+            if ($task['id'] === $input['id']) {
+                if (($input['revision'] ?? null) !== $task['revision']) throw new ApiException('Task changed. Reload and try again.','TASK_CONFLICT',409);
+                return $task;
+            }
+        }
+        throw new ApiException('Task not found.','TASK_NOT_FOUND',404);
+    }
+
+    public function save(array $input): array
+    {
+        require_once __DIR__.'/Categories.php';
+        $title = is_string($input['title'] ?? null) ? trim($input['title']) : '';
+        $description = $input['description'] ?? '';
+        $date = is_string($input['due_date'] ?? null) ? $input['due_date'] : '';
+        $parsed = preg_match('/\A\d{4}-\d{2}-\d{2}\z/D',$date) === 1 ? \DateTimeImmutable::createFromFormat('!Y-m-d',$date) : false;
+        $priority = $input['priority'] ?? 'medium';
+        if (preg_match('/\A.{1,200}\z/usD',$title)!==1 || !is_string($description) || preg_match('/\A.{0,10000}\z/usD',$description)!==1
+            || !$parsed || $parsed->format('Y-m-d') !== $date || !in_array($priority,['low','medium','high'],true)) {
+            throw ApiException::validation(['task'=>'Enter a title, valid due date, priority and description up to 10,000 characters.']);
+        }
+        $body = ['title'=>$title,'description'=>$description === '' ? null : $description,'due_date'=>$date,'priority'=>$priority,'category_id'=>null];
+        foreach (['completion_reward','failure_penalty'] as $field) {
+            $value = filter_var($input[$field] ?? 0,FILTER_VALIDATE_INT);
+            if ($value === false || $value < 0 || $value > 10000000) throw ApiException::validation([$field=>'Enter whole LP from 0 to 10,000,000.']);
+            $body[$field]=$value;
+        }
+        $category = $input['category'] ?? 'Uncategorized';
+        if ($category !== '' && $category !== 'Uncategorized') {
+            foreach ((new Categories($this->client,$this->user))->all() as $row) {
+                if ($row['name'] === $category) $body['category_id']=$row['id'];
+            }
+            if ($body['category_id'] === null) throw ApiException::validation(['category'=>'Choose one of your saved categories.']);
+        }
+        if (($input['id'] ?? null) !== null) {
+            $task=$this->existing($input);
+            $body['revision']=$task['revision']+1;
+            $this->mutate('PATCH',$body,['id'=>'eq.'.$task['id'],'revision'=>'eq.'.$task['revision']]);
+        } else {
+            $body['user_id']=$this->user->id;
+            $this->mutate('POST',$body);
+        }
+        return $this->all();
+    }
+
+    public function status(array $input): array
+    {
+        $task=$this->existing($input);
+        $status=$input['status'] ?? null;
+        if (!in_array($status,['pending','in_progress','completed'],true)) throw ApiException::validation(['status'=>'Invalid task status.']);
+        if ($task['status'] !== $status) {
+            $now=gmdate('Y-m-d\TH:i:s\Z');
+            $this->mutate('PATCH',['status'=>$status,'revision'=>$task['revision']+1,
+                'first_started_at'=>$task['first_started_at'] ?? ($status === 'in_progress' ? $now : null),
+                'completed_at'=>$status === 'completed' ? $now : null],['id'=>'eq.'.$task['id'],'revision'=>'eq.'.$task['revision']]);
+        }
+        return $this->all();
+    }
+
+    public function delete(array $input): array
+    {
+        $task=$this->existing($input);
+        $this->mutate('DELETE',null,['id'=>'eq.'.$task['id'],'revision'=>'eq.'.$task['revision']]);
+        return $this->all();
+    }
+
     public function all(): array
     {
         $tokens = $_SESSION['_merotask_tokens'] ?? null;
@@ -17,7 +98,7 @@ final class Tasks
         $offset = 0;
         do {
             $batch = $this->client->request('GET', '/rest/v1/tasks', accessToken: $tokens->accessToken(), query: [
-                'select' => 'id,title,description,due_date,status,created_at,first_started_at,completed_at,category_id,categories(name,icon)',
+                'select' => 'id,title,description,due_date,status,created_at,first_started_at,completed_at,category_id,priority,completion_reward,failure_penalty,revision,categories(name,icon)',
                 'user_id' => 'eq.' . $this->user->id, 'order' => 'created_at.asc,id.asc', 'limit' => 1000, 'offset' => $offset,
             ])->data;
             if (!is_array($batch) || !array_is_list($batch)) throw new SupabaseException('INVALID_RESPONSE');

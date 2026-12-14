@@ -40,7 +40,7 @@
         tabs.forEach((button) => { button.setAttribute('aria-pressed',String(button.dataset.tab === tab)); button.querySelector('span').textContent = tasks.filter((t) => matches(t,button.dataset.tab)).length; });
         $('management-count').textContent = `Showing ${visible.length ? (page-1)*size+1 : 0}–${Math.min(page*size,filtered.length)} of ${filtered.length} tasks`;
         $('management-empty').hidden = filtered.length > 0;
-        $('management-empty').textContent = tasks.length ? 'No tasks match these filters. Choose another view or clear filters.' : 'No preview tasks yet. Add a task to get started.';
+        $('management-empty').textContent = tasks.length ? 'No tasks match these filters. Choose another view or clear filters.' : 'No tasks yet. Add a task to get started.';
         $('task-clear').hidden = !filters.some((control) => control.value) && tab === 'all';
         const nav = $('management-pages'); nav.replaceChildren();
         if (pages > 1) {
@@ -54,25 +54,45 @@
         $('add-task-title').textContent = task ? 'Edit Task' : 'Add Task';
         form.querySelector('[type="submit"]').textContent = task ? 'Save Changes' : 'Save task';
         for (const [name,value] of Object.entries({title:task?.title||'',description:task?.description||'',due_date:task?.due_date||today,priority:task?.priority||'medium',completion_reward:task?.completion_reward??0,failure_penalty:task?.failure_penalty??0})) form.elements.namedItem(name).value=value;
-        category.setValue(selector,task?.category||''); dialog.showModal(); form.elements.title.focus();
+        category.setValue(selector,task?.category||'Uncategorized'); dialog.showModal(); form.elements.title.focus();
     }
     $('management-add').addEventListener('click',()=>openForm());
     dialog.querySelector('[data-close-dialog]').addEventListener('click',()=>dialog.close());
-    form.addEventListener('submit',(event)=>{
+    form.addEventListener('submit',async (event)=>{
         event.preventDefault();
         const fields = Object.fromEntries(new FormData(form)); fields.title=fields.title.trim();
         error.hidden=true;
         if (!fields.title) { error.textContent='Enter a task title.'; error.hidden=false; form.elements.title.focus(); return; }
         if (!category.validate(selector) || !form.reportValidity()) return;
         for (const key of ['completion_reward','failure_penalty']) { fields[key]=Number(fields[key]); if(!Number.isSafeInteger(fields[key])||fields[key]<0){error.textContent='Enter non-negative whole LP values.';error.hidden=false;return;} }
-        const task = editing ? Object.assign(editing,fields) : {...fields,id:`temporary-${nextId++}`,status:'pending'};
-        if (!editing) { tasks.unshift(task); tab='all'; page=1; filters.forEach((control)=>control.value=''); }
-        dialog.close(); notice(editing?'Preview task updated.':'Temporary preview task added.'); render(task.id,'[data-action="edit"]');
+        const button = form.querySelector('[type="submit"]');
+        if (button.disabled) return;
+        button.disabled = true;
+        try {
+            const result = await MeroApi.post('tasks/save', {...fields,id:editing?.id??null,revision:editing?.revision});
+            tasks.splice(0,tasks.length,...result.data.tasks);
+            if (!editing) {tab='all';page=1;filters.forEach(control=>control.value='');}
+            dialog.close(); notice('Task saved.'); render(); MeroApi.emit('task:updated');
+        } catch (failure) {error.textContent=failure.message;error.hidden=false;}
+        finally {button.disabled=false;}
     });
-    list.addEventListener('change',(event)=>{if(!event.target.matches('[data-complete]'))return;const task=tasks.find(t=>t.id===event.target.closest('tr').dataset.id); task.status=event.target.checked?'completed':'pending'; notice('Preview completion updated; no LP transaction occurred.'); render(task.id); });
-    list.addEventListener('click',(event)=>{ const button=event.target.closest('[data-action]'); if(!button)return; const task=tasks.find(t=>t.id===button.closest('tr').dataset.id); if(button.dataset.action==='edit')openForm(task); else {deleting=task; $('management-delete-copy').textContent=`Remove “${task.title}” from this page preview?`;deleteDialog.showModal();} });
+    list.addEventListener('change',async (event)=>{
+        if(!event.target.matches('[data-complete]'))return;
+        const task=tasks.find(t=>t.id===event.target.closest('tr').dataset.id);
+        event.target.disabled=true;
+        try {
+            const result=await MeroApi.post('tasks/status',{id:task.id,revision:task.revision,status:event.target.checked?'completed':'pending'});
+            tasks.splice(0,tasks.length,...result.data.tasks); notice('Task status saved.'); MeroApi.emit('task:updated');
+        } catch(failure) {notice(failure.message);}
+        render(task.id);
+    });
+    list.addEventListener('click',(event)=>{ const button=event.target.closest('[data-action]'); if(!button)return; const task=tasks.find(t=>t.id===button.closest('tr').dataset.id); if(button.dataset.action==='edit')openForm(task); else {deleting=task; $('management-delete-copy').textContent=`Remove “${task.title}” permanently?`;deleteDialog.showModal();} });
     deleteDialog.querySelector('[data-cancel-delete]').addEventListener('click',()=>deleteDialog.close());
-    deleteDialog.querySelector('[data-confirm-delete]').addEventListener('click',()=>{tasks.splice(tasks.indexOf(deleting),1); deleteDialog.close(); notice('Preview task removed.'); render(); $('management-add').focus();});
+    deleteDialog.querySelector('[data-confirm-delete]').addEventListener('click',async (event)=>{
+        if(event.target.disabled)return;event.target.disabled=true;
+        try {const result=await MeroApi.post('tasks/delete',{id:deleting.id,revision:deleting.revision});tasks.splice(0,tasks.length,...result.data.tasks);deleteDialog.close();notice('Task deleted.');render();MeroApi.emit('task:deleted');$('management-add').focus();}
+        catch(failure){notice(failure.message);}finally{event.target.disabled=false;}
+    });
     filters.forEach((control)=>control.addEventListener(control===filters[0]?'input':'change',()=>{page=1;render();}));
     tabs.forEach((button)=>button.addEventListener('click',()=>{tab=button.dataset.tab;page=1;render();}));
     $('task-clear').addEventListener('click',()=>{filters.forEach(control=>control.value='');tab='all';page=1;render();filters[0].focus();});

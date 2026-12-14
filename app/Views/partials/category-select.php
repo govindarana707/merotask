@@ -4,8 +4,9 @@ $categorySelectId = $categorySelectId ?? 'task-category';
 $categorySelectName = $categorySelectName ?? 'category';
 $categorySelectValue = $categorySelectValue ?? '';
 $selectedCategoryIcon = '';
+$selectCategories = array_merge([['name'=>'Uncategorized','icon'=>'layers']],$demoCategories);
 
-foreach ($demoCategories as $demoCategory) {
+foreach ($selectCategories as $demoCategory) {
     if ($demoCategory['name'] === $categorySelectValue) {
         $selectedCategoryIcon = $demoCategory['icon'];
         break;
@@ -53,7 +54,7 @@ foreach ($demoCategories as $demoCategory) {
         data-category-listbox
         hidden
     >
-        <?php foreach ($demoCategories as $optionIndex => $demoCategory): ?>
+        <?php foreach ($selectCategories as $optionIndex => $demoCategory): ?>
             <?php $isSelected = $demoCategory['name'] === $categorySelectValue; ?>
             <div
                 class="category-select__option<?= $isSelected ? ' is-selected' : '' ?>"

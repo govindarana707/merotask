@@ -137,21 +137,21 @@
     updateClock();
     window.setInterval(updateClock, 1000);
 
-    addTaskForm?.addEventListener('submit', (event) => {
+    addTaskForm?.addEventListener('submit', async (event) => {
         event.preventDefault();
 
         if (!addTaskForm.reportValidity() || !window.MeroTaskCategorySelect.validate(addTaskCategory)) {
             return;
         }
 
-        const selectedCategory = window.MeroTaskCategorySelect.getValue(addTaskCategory);
-        addTaskForm.closest('dialog')?.close();
-        addTaskForm.reset();
-        window.MeroTaskCategorySelect.setValue(addTaskCategory, '');
-        showDemoNotice(`Task in ${selectedCategory} is demo-only; nothing was saved.`);
+        const button = addTaskForm.querySelector('[type="submit"]');
+        if (button.disabled) return;
+        button.disabled = true;
+        try {await MeroApi.post('tasks/save',Object.fromEntries(new FormData(addTaskForm)));MeroApi.emit('task:created');window.location.reload();}
+        catch(error){showDemoNotice(error.message);button.disabled=false;}
     });
 
-    document.addEventListener('click', (event) => {
+    document.addEventListener('click', async (event) => {
         const target = event.target;
 
         if (!(target instanceof Element)) {
@@ -207,12 +207,20 @@
             const action = demoAction.getAttribute('data-demo-action');
             const taskTitle = demoAction.getAttribute('data-task-title');
 
-            if (action === 'delete' && !window.confirm('This is a demo. No task will be deleted. Continue?')) {
+            if (action === 'delete' && !window.confirm('Delete this task?')) {
                 return;
             }
-
-            const label = taskTitle ? `“${taskTitle}”` : 'This action';
-            showDemoNotice(`${label}: ${action} is demo-only; nothing was saved.`);
+            const task = tasks.get(demoAction.closest('[data-task-id]')?.dataset.taskId);
+            if (task && ['start','complete','reopen','delete'].includes(action)) {
+                if (demoAction.disabled) return;
+                demoAction.disabled=true;
+                try {
+                    await MeroApi.post(action === 'delete' ? 'tasks/delete' : 'tasks/status', {
+                        id:task.id,revision:task.revision,status:{start:'in_progress',complete:'completed',reopen:'pending'}[action]
+                    });
+                    MeroApi.emit('task:updated');window.location.reload();
+                } catch(error){showDemoNotice(error.message);demoAction.disabled=false;}
+            }
 
             const dropdown = demoAction.closest('.dropdown');
 
@@ -224,7 +232,7 @@
         }
     });
 
-    editTaskForm.addEventListener('submit', (event) => {
+    editTaskForm.addEventListener('submit', async (event) => {
         event.preventDefault();
 
         if (!window.MeroTaskCategorySelect.validate(editTaskCategory)) {
@@ -237,7 +245,10 @@
             throw new Error('The task being edited is no longer available.');
         }
 
-        showDemoNotice('Task editing is not connected yet; nothing was saved.');
+        const button=editTaskForm.querySelector('[type="submit"]');
+        if(button.disabled)return;button.disabled=true;
+        try {await MeroApi.post('tasks/save',{...task,category:window.MeroTaskCategorySelect.getValue(editTaskCategory)});MeroApi.emit('task:updated');window.location.reload();}
+        catch(error){showDemoNotice(error.message);button.disabled=false;}
     });
 
     document.addEventListener('keydown', (event) => {

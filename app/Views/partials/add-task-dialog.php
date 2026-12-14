@@ -36,7 +36,7 @@
         <?php endif; ?>
         <fieldset class="loyalty-fields">
             <legend>Loyalty Points</legend>
-            <p class="loyalty-fields__note">These values are a UI preview only; tasks and points are not saved.</p>
+            <p class="loyalty-fields__note">Task values are saved. Points transactions will be connected in the loyalty feature.</p>
             <div class="loyalty-fields__grid">
                 <div class="add-task-form__field">
                     <label for="completion-reward">Completion reward (LP)</label>
