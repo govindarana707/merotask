@@ -1,6 +1,21 @@
 (() => {
     'use strict';
-
+    document.addEventListener('DOMContentLoaded', () => {
+        if (!document.querySelector('[data-loyalty-balance]')) return;
+        let syncing=false;
+        const sync=async()=>{
+            if(syncing)return;syncing=true;
+            try {
+                const result=await MeroApi.post('loyalty/sync',{});
+                document.querySelectorAll('[data-loyalty-balance]').forEach(node=>node.textContent=new Intl.NumberFormat().format(result.data.balance)+' LP');
+                const history=document.querySelector('[data-loyalty-history-count]');
+                if(history && Number(history.dataset.loyaltyHistoryCount)!==result.data.count) window.location.reload();
+            } catch(error){MeroUi.showToast(error.message);}
+            finally{syncing=false;}
+        };
+        MeroApi.on('task:updated',sync);MeroApi.on('task:deleted',sync);MeroApi.on('task:created',sync);
+        sync();
+    });
     const header = document.querySelector('.topbar');
 
     function updateHeaderShadow() {

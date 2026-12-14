@@ -10,6 +10,7 @@ begin
     perform set_config('merotask.test.owner_a', owners[1]::text, true);
     perform set_config('merotask.test.owner_b', owners[2]::text, true);
     perform set_config('merotask.test.task', gen_random_uuid()::text, true);
+    perform set_config('request.jwt.claim.sub',owners[1]::text,true);
     insert into public.tasks(id,user_id,title,due_date) values
         (current_setting('merotask.test.task')::uuid, owners[1], 'Rollback isolation fixture', current_date);
     if has_table_privilege('anon','public.tasks','SELECT') then raise exception 'Anonymous read grant'; end if;

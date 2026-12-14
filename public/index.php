@@ -65,6 +65,15 @@ try {
     exit;
 }
 
+require_once $projectRoot.'/app/Support/Loyalty.php';
+try {
+    $loyaltyData=(new \MeroTask\Support\Loyalty(require $projectRoot.'/config/supabase.php',$currentUser))->snapshot();
+} catch (Throwable) {
+    http_response_code(503);
+    echo 'Unable to load your points. Please try again.';
+    exit;
+}
+
 if (($_GET['page'] ?? '') === 'settings') {
     $activeNav = 'settings';
     require $projectRoot . '/app/Views/settings.php';

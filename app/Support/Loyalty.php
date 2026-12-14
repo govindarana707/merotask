@@ -1,0 +1,32 @@
+<?php
+declare(strict_types=1);
+namespace MeroTask\Support;
+require_once __DIR__.'/Api.php';
+
+final class Loyalty
+{
+    public function __construct(private readonly SupabaseHttpClient $client,private readonly AuthenticatedUser $user) {}
+    public function snapshot(bool $sync = false): array
+    {
+        $tokens=$_SESSION['_merotask_tokens']??null;
+        if (!$tokens instanceof SessionTokens) throw ApiSecurity::authenticationRequired();
+        try {
+            if ($sync) $this->client->request('POST','/rest/v1/rpc/sync_loyalty',new \stdClass(),$tokens->accessToken());
+            $all=[];$offset=0;
+            do {
+                $rows=$this->client->request('GET','/rest/v1/loyalty_transactions',accessToken:$tokens->accessToken(),query:[
+                    'select'=>'id,task_name,kind,points,created_at','user_id'=>'eq.'.$this->user->id,'order'=>'id.asc','offset'=>$offset,'limit'=>1000
+                ])->data;
+                if (!is_array($rows)||!array_is_list($rows)) throw new SupabaseException('INVALID_RESPONSE');
+                array_push($all,...$rows);$offset+=count($rows);
+            } while(count($rows)===1000);
+        } catch (SupabaseException) {throw new ApiException('Unable to load loyalty points. Please try again.','LOYALTY_UNAVAILABLE',503);}
+        $balance=0;$earned=0;$deducted=0;$transactions=[];
+        foreach($all as $row) {
+            $points=(int)$row['points'];$balance+=$points;
+            $earned+=max(0,$points);$deducted+=max(0,-$points);
+            $transactions[]=$row+['type'=>$row['kind']==='reward'?'earned':'deducted','balance_after'=>$balance];
+        }
+        return ['balance'=>$balance,'earned'=>$earned,'deducted'=>$deducted,'count'=>count($transactions),'transactions'=>array_reverse($transactions)];
+    }
+}

@@ -3,7 +3,7 @@
 <?php
 $pageTitle = 'Loyalty Points · MeroTask';
 $pageScripts = [];
-$transactions = [];
+$transactions = $loyaltyData['transactions'];
 include __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'document-head.php';
 ?>
 <body>
@@ -15,28 +15,28 @@ include __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'docu
         </section>
 
         <p class="loyalty-data-note" role="note">
-            Points are not connected to saved tasks yet. The header's 0 LP is a UI placeholder; no real balance or transaction data is available.
+            Earn points by completing tasks on time. Missed deadlines incur one penalty per task. Balances may be negative.
         </p>
 
         <section class="loyalty-overview" aria-label="Loyalty Points totals">
             <article class="loyalty-overview__item">
                 <h2>Current balance</h2>
-                <p class="loyalty-overview__value">— LP</p>
-                <p class="loyalty-overview__note">Not connected</p>
+                <p class="loyalty-overview__value"><?= e(number_format($loyaltyData['balance'])) ?> LP</p>
+                <p class="loyalty-overview__note">Your saved balance</p>
             </article>
             <article class="loyalty-overview__item">
                 <h2>Total points earned</h2>
-                <p class="loyalty-overview__value">— LP</p>
-                <p class="loyalty-overview__note">No points records</p>
+                <p class="loyalty-overview__value"><?= e(number_format($loyaltyData['earned'])) ?> LP</p>
+                <p class="loyalty-overview__note">Completion rewards</p>
             </article>
             <article class="loyalty-overview__item">
                 <h2>Total points deducted</h2>
-                <p class="loyalty-overview__value">— LP</p>
-                <p class="loyalty-overview__note">No points records</p>
+                <p class="loyalty-overview__value"><?= e(number_format($loyaltyData['deducted'])) ?> LP</p>
+                <p class="loyalty-overview__note">Penalties and spending</p>
             </article>
         </section>
 
-        <section class="task-panel loyalty-history" aria-labelledby="loyalty-history-heading">
+        <section class="task-panel loyalty-history" aria-labelledby="loyalty-history-heading" data-loyalty-history-count="<?= e($loyaltyData['count']) ?>">
             <header class="task-panel__heading">
                 <h2 class="section-title" id="loyalty-history-heading">Transaction history</h2>
             </header>
@@ -81,7 +81,7 @@ include __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'docu
             <?php if ($transactions === []): ?>
                 <div class="empty-state">
                     <p class="empty-state__title">No transaction history</p>
-                    <p class="empty-state__message">Transactions will appear here when points are connected to saved tasks.</p>
+                    <p class="empty-state__message">Complete a task to record its reward. Overdue penalties appear when you use the app.</p>
                 </div>
             <?php endif; ?>
         </section>

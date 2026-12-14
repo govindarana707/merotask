@@ -1,6 +1,6 @@
 # MeroTask
 
-A lightweight personal task manager built with Core PHP, Supabase/PostgreSQL, HTML, CSS, and vanilla JavaScript. Authentication, the dashboard, categories and task management are connected; later features remain previews.
+A lightweight personal task manager built with Core PHP, Supabase/PostgreSQL, HTML, CSS, and vanilla JavaScript. Authentication, the dashboard, categories, task management and loyalty points are connected; later features remain previews.
 
 Development now follows the owner's [functionality-first strategy](docs/development-strategy.md): connect and verify one real feature at a time, beginning with login/registration/logout. Non-blocking foundation cleanup is deferred. The earlier verification report remains a historical record.
 
@@ -28,7 +28,7 @@ Tasks (`index.php?page=tasks`) has its own static fixture, combined filters, vie
 
 Tasks also includes a bulk import dialog with a downloadable Excel template, local file selection and an explicitly fictional validation preview. No spreadsheet is parsed, uploaded or imported. See `docs/task-import-ui.md`.
 
-The Loyalty Points page and Add Task reward/penalty fields are UI-only. No balances or transactions are stored; pending backend policy decisions are documented in `docs/loyalty-points-backend-decisions.md`.
+The Loyalty Points page and task reward/penalty settings are connected. See [loyalty backend](docs/loyalty-backend.md) for owner-approved rules, transaction guarantees and on-use overdue settlement.
 
 The Reward Shop, reward editor, and image previews are also UI-only. Rewards, images, balances, redemptions, and usage updates are not saved; backend requirements are documented in `docs/reward-shop-backend-requirements.md`.
 
