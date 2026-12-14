@@ -15,7 +15,7 @@ $categoryIconLabels = [
     'user' => 'User',
     'layers' => 'Layers',
 ];
-$categoryIcons = array_values(array_unique(array_column($demoCategories, 'icon')));
+$categoryIcons = array_keys($categoryIconLabels);
 
 include __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'document-head.php';
 ?>
@@ -35,7 +35,7 @@ include __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'docu
 
         <p class="categories-preview-note" role="note">
             <?= svg_icon('info') ?>
-            <span>Preview data only. Changes are temporary and will reset when you reload or leave this page.</span>
+            <span>Your categories are saved to your account.</span>
         </p>
         <p class="categories-feedback" role="status" aria-live="polite" data-category-feedback></p>
 
@@ -134,7 +134,7 @@ include __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'docu
             <h2 class="task-dialog__title" id="category-delete-title">Delete category?</h2>
         </div>
         <div class="task-dialog__body category-delete-body">
-            <p data-delete-category-copy>Delete this category from the preview list? No task or saved data will be changed.</p>
+            <p data-delete-category-copy>Delete this category? Its tasks will become uncategorized.</p>
             <div class="category-form-actions">
                 <button class="button button--neutral" type="button" data-cancel-delete-category>Cancel</button>
                 <button class="button button--danger" type="button" data-confirm-delete-category>Delete Category</button>

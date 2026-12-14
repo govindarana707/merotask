@@ -53,6 +53,16 @@ $today = $nepalNow->setTime(0, 0);
 $demoCategories = require $projectRoot . DIRECTORY_SEPARATOR . 'app' . DIRECTORY_SEPARATOR . 'Data' . DIRECTORY_SEPARATOR . 'demo_categories.php';
 $categoryNames = array_column($demoCategories, 'name');
 $categoryIconsByName = array_column($demoCategories, 'icon', 'name');
+require_once $projectRoot . '/app/Support/Categories.php';
+try {
+    $demoCategories = (new \MeroTask\Support\Categories(require $projectRoot . '/config/supabase.php', $currentUser))->all();
+    $categoryNames = array_column($demoCategories, 'name');
+    $categoryIconsByName = array_column($demoCategories, 'icon', 'name') + $categoryIconsByName;
+} catch (Throwable) {
+    http_response_code(503);
+    echo 'Unable to load your categories. Please try again.';
+    exit;
+}
 
 if (($_GET['page'] ?? '') === 'settings') {
     $activeNav = 'settings';

@@ -170,6 +170,9 @@ final class SupabaseHttpClient
             throw new SupabaseException('REQUEST_INVALID');
         }
         $headers = $this->config->headers($accessToken);
+        if (str_starts_with($path, '/rest/v1/') && !in_array($method, ['GET', 'HEAD'], true)) {
+            $headers[] = 'Prefer: return=representation';
+        }
         $options = [
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_CUSTOMREQUEST => $method,

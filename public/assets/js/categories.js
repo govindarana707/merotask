@@ -272,7 +272,7 @@
         }
 
         pendingDeleteIndex = index;
-        deleteCopy.textContent = `Delete “${categories[index].name}” from this preview list? No task or saved data will be changed.`;
+        deleteCopy.textContent = `Delete “${categories[index].name}”? Its tasks will become uncategorized.`;
         deleteDialog.showModal();
     });
 
@@ -301,7 +301,7 @@
         setSelectedIcon(iconChoices[nextIndex].getAttribute('data-icon-choice'), true);
     });
 
-    categoryForm.addEventListener('submit', (event) => {
+    categoryForm.addEventListener('submit', async (event) => {
         event.preventDefault();
         const name = validateCategoryName();
 
@@ -310,28 +310,23 @@
             return;
         }
 
-        const category = { name, icon: selectedIcon };
-        let feedbackMessage;
-        let focusIndex;
-
-        if (editingIndex === null) {
-            categories.push(category);
-            focusIndex = categories.length - 1;
-            feedbackMessage = `${name} was added to this preview only; nothing was saved.`;
-        } else {
-            categories[editingIndex] = category;
-            focusIndex = editingIndex;
-            feedbackMessage = `${name} was updated in this preview only; nothing was saved.`;
-        }
-
-        categoryDialog.close();
-        renderCategories();
-        feedback.textContent = feedbackMessage;
-        editingIndex = null;
-        focusCategoryAction(focusIndex);
+        if (submitButton.disabled) return;
+        submitButton.disabled = true;
+        try {
+            const result = await MeroApi.post('categories/save', {name, icon:selectedIcon,
+                id: editingIndex === null ? null : categories[editingIndex].id});
+            categories = result.data.categories;
+            categoryDialog.close();
+            renderCategories();
+            feedback.textContent = `${name} saved.`;
+            MeroApi.emit('category:updated');
+            focusCategoryAction(Math.max(0, categories.findIndex(item => item.name === name)));
+        } catch (error) {
+            setNameError(error.message);
+        } finally { submitButton.disabled = false; }
     });
 
-    confirmDeleteButton.addEventListener('click', () => {
+    confirmDeleteButton.addEventListener('click', async () => {
         if (pendingDeleteIndex === null) {
             return;
         }
@@ -343,17 +338,24 @@
         }
 
         const focusIndex = Math.min(pendingDeleteIndex, categories.length - 2);
-        categories.splice(pendingDeleteIndex, 1);
+        if (confirmDeleteButton.disabled) return;
+        confirmDeleteButton.disabled = true;
+        try {
+        const result = await MeroApi.post('categories/delete', {id:removedCategory.id});
+        categories = result.data.categories;
         pendingDeleteIndex = null;
         deleteDialog.close();
         renderCategories();
-        feedback.textContent = `${removedCategory.name} was removed from this preview only; no task or saved data changed.`;
+        feedback.textContent = `${removedCategory.name} deleted. Its tasks are now uncategorized.`;
+        MeroApi.emit('category:updated');
 
         if (categories.length === 0) {
             addButton?.focus();
         } else {
             focusCategoryAction(Math.max(0, focusIndex));
         }
+        } catch (error) { feedback.textContent = error.message; }
+        finally { confirmDeleteButton.disabled = false; }
     });
 
     categoryDialog.addEventListener('close', () => {

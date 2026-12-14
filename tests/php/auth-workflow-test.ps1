@@ -20,8 +20,27 @@ try {
     Assert-Auth ($reject.StatusCode -eq 403) 'Registration accepted without CSRF.'
     $created = Invoke-RestMethod "$base/api.php?route=auth/register" -Method Post -ContentType application/json -Body $body -Headers $headers -WebSession $browser
     Assert-Auth ($created.data.authenticated -eq $true) 'Local registration failed.'
+    $csrf = Invoke-RestMethod "$base/api.php?route=csrf" -WebSession $browser
+    $headers['X-CSRF-Token'] = $csrf.data.token
+    $category = Invoke-RestMethod "$base/api.php?route=categories/save" -Method Post -ContentType application/json -Body '{"name":"Workflow Category","icon":"book-open"}' -Headers $headers -WebSession $browser
+    $categoryId = $category.data.categories[0].id
+    Assert-Auth ($categoryId -match '^[a-f0-9-]{36}$') 'Category create failed.'
+    $categoryBody = @{id=$categoryId;name='Workflow Renamed';icon='sprout'} | ConvertTo-Json
+    $updated = Invoke-RestMethod "$base/api.php?route=categories/save" -Method Post -ContentType application/json -Body $categoryBody -Headers $headers -WebSession $browser
+    Assert-Auth ($updated.data.categories[0].name -eq 'Workflow Renamed') 'Category update failed.'
+    $otherCsrf = Invoke-RestMethod "$base/api.php?route=csrf" -SessionVariable otherBrowser
+    $otherHeaders = @{'X-CSRF-Token'=$otherCsrf.data.token}
+    $otherBody = @{email=('workflow-'+[guid]::NewGuid().ToString('N')+'@example.com'); password=$password;password_confirmation=$password;full_name='Isolation Test'} | ConvertTo-Json
+    $null = Invoke-RestMethod "$base/api.php?route=auth/register" -Method Post -ContentType application/json -Body $otherBody -Headers $otherHeaders -WebSession $otherBrowser
+    $otherCsrf = Invoke-RestMethod "$base/api.php?route=csrf" -WebSession $otherBrowser
+    $otherHeaders['X-CSRF-Token']=$otherCsrf.data.token
+    $isolated = Invoke-RestMethod "$base/api.php?route=categories/list" -WebSession $otherBrowser
+    Assert-Auth ($isolated.data.categories.Count -eq 0) 'Cross-user categories exposed.'
+    $crossDelete = Invoke-WebRequest "$base/api.php?route=categories/delete" -Method Post -ContentType application/json -Body (@{id=$categoryId}|ConvertTo-Json) -Headers $otherHeaders -WebSession $otherBrowser -SkipHttpErrorCheck
+    Assert-Auth ($crossDelete.StatusCode -eq 404) 'Cross-user category delete accepted.'
+    $null = Invoke-RestMethod "$base/api.php?route=auth/logout" -Method Post -ContentType application/json -Body '{}' -Headers $otherHeaders -WebSession $otherBrowser
     $today = [TimeZoneInfo]::ConvertTimeBySystemTimeZoneId([DateTimeOffset]::UtcNow,'Asia/Kathmandu').ToString('yyyy-MM-dd')
-    $fixtureSql = "insert into public.tasks(user_id,title,due_date,status) select id,'Workflow Today','$today','pending' from auth.users where email='$email'; insert into public.tasks(user_id,title,due_date,status) select id,'Workflow Overdue',date '$today' - 1,'pending' from auth.users where email='$email';"
+    $fixtureSql = "insert into public.tasks(user_id,title,due_date,status,category_id) select id,'Workflow Today','$today','pending','$categoryId' from auth.users where email='$email'; insert into public.tasks(user_id,title,due_date,status) select id,'Workflow Overdue',date '$today' - 1,'pending' from auth.users where email='$email';"
     $seedOutput = $fixtureSql | docker exec -i supabase_db_merotask-local psql -U postgres -d postgres -v ON_ERROR_STOP=1 -q 2>&1
     Assert-Auth ($LASTEXITCODE -eq 0) 'Local dashboard fixture failed.'
     Assert-Auth ($created | ConvertTo-Json -Depth 8) 'Missing response.'
@@ -29,6 +48,11 @@ try {
     $page = Invoke-WebRequest "$base/index.php?page=dashboard" -WebSession $browser
     Assert-Auth ($page.Content -match 'Workflow Test') 'Verified account page failed.'
     Assert-Auth ($page.Content -match 'Workflow Today' -and $page.Content -match 'Workflow Overdue' -and $page.Content -notmatch 'NATIJA development') 'Dashboard did not use owned database records.'
+    Assert-Auth ($page.Content -match 'Workflow Renamed') 'Dashboard category join failed.'
+    $deleted = Invoke-RestMethod "$base/api.php?route=categories/delete" -Method Post -ContentType application/json -Body (@{id=$categoryId}|ConvertTo-Json) -Headers $headers -WebSession $browser
+    Assert-Auth ($deleted.data.categories.Count -eq 0) 'Category delete failed.'
+    $page = Invoke-WebRequest "$base/index.php?page=dashboard" -WebSession $browser
+    Assert-Auth ($page.Content -match 'Workflow Today' -and $page.Content -match 'Uncategorized') 'Category deletion lost tasks.'
     $cleanupSql = "delete from public.tasks where user_id in (select id from auth.users where email='$email');"
     $cleanupOutput = $cleanupSql | docker exec -i supabase_db_merotask-local psql -U postgres -d postgres -v ON_ERROR_STOP=1 -q 2>&1
     Assert-Auth ($LASTEXITCODE -eq 0) 'Local dashboard fixture cleanup failed.'
