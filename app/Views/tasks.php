@@ -12,8 +12,9 @@ $matches = static fn (array $task, string $key): bool => match ($key) {
 $count = static fn (string $key): int => count(array_filter($tasks, static fn ($task) => $matches($task, $key)));
 $tabs = ['all'=>'All Tasks', 'today'=>'Today', 'upcoming'=>'Upcoming', 'completed'=>'Completed', 'overdue'=>'Overdue'];
 $pageTitle = 'Tasks - MeroTask';
+$tasksScriptVersion = filemtime(dirname(__DIR__, 2) . '/public/assets/js/tasks.js');
 $pageStyles = ['css/category-select.css', 'css/tasks.css', 'css/task-import.css', 'css/toast-notifications.css'];
-$pageScripts = ['js/category-select.js', 'js/toast-notifications.js', 'js/tasks.js', 'js/task-import.js'];
+$pageScripts = ['js/category-select.js', 'js/toast-notifications.js', 'js/tasks.js?v=' . $tasksScriptVersion, 'js/task-import.js'];
 ?>
 <!doctype html>
 <html lang="en">

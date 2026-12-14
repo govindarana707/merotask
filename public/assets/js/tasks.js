@@ -84,7 +84,7 @@
             tasks.splice(0,tasks.length,...result.data.tasks);
             if (!editing) {tab='all';page=1;filters.forEach(control=>control.value='');}
             dialog.close(); render();
-            window.MeroToast.show(creating ? 'Task created successfully.' : 'Task updated successfully.', 'success');
+            window.MeroToast.show(creating ? 'Task added successfully.' : 'Task updated successfully.', 'success');
             MeroApi.emit('task:updated');
         } catch (failure) {
             error.textContent=failure.message;
