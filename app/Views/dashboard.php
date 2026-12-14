@@ -15,7 +15,7 @@ include __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'docu
     <main class="page-shell" id="main-content">
         <section class="greeting-row" aria-labelledby="page-title">
             <h1 class="page-title" id="page-title"><span id="greeting-text"><?= e($greeting) ?></span>, <?= e($currentUser->displayName ?? 'Member') ?>.</h1>
-            <div class="clock-block" aria-label="Current date and time in Kathmandu">
+            <div class="clock-block" aria-label="Current date and time in <?= e($userTimezone ?? 'Asia/Kathmandu') ?>">
                 <span class="clock-block__item">
                     <?= svg_icon('calendar') ?>
                     <time class="clock-block__date" id="nepal-date"><?= e($nepalNow->format('l, j F Y')) ?></time>

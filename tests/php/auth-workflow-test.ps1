@@ -77,6 +77,41 @@ try {
     Assert-Auth ($crossTask.StatusCode -eq 404) 'Cross-user task deletion accepted.'
     $removed=Invoke-RestMethod "$base/api.php?route=tasks/delete" -Method Post -ContentType application/json -Body (@{id=$savedTask.id;revision=$savedTask.revision}|ConvertTo-Json) -Headers $headers -WebSession $browser
     Assert-Auth ($removed.data.tasks.Count -eq 0) 'Task deletion failed.'
+    $settingsSql="insert into public.user_settings(user_id,timezone) select id,'UTC' from auth.users where email='$email';"
+    $settingsOutput=$settingsSql|docker exec -i supabase_db_merotask-local psql -U postgres -d postgres -v ON_ERROR_STOP=1 -q 2>&1
+    Assert-Auth ($LASTEXITCODE -eq 0) 'Test timezone configuration failed.'
+    $utcToday=[DateTime]::UtcNow.ToString('yyyy-MM-dd')
+    $routineBody=@{name='Catch-up Routine';frequency='daily';startDate=([datetime]$utcToday).AddDays(-2).ToString('yyyy-MM-dd');active=$true;category='Workflow Renamed';completionReward=2;failurePenalty=1;dueTime='09:00'}
+    $routineResult=Invoke-RestMethod "$base/api.php?route=recurring/save" -Method Post -ContentType application/json -Body ($routineBody|ConvertTo-Json) -Headers $headers -WebSession $browser
+    $routine=$routineResult.data.routines[0]
+    Assert-Auth ($routine.generated_count -eq 3) 'Missed routine occurrences not generated.'
+    foreach($attempt in 1..2){$sync=Invoke-RestMethod "$base/api.php?route=recurring/sync" -Method Post -ContentType application/json -Body '{}' -Headers $headers -WebSession $browser;Assert-Auth ($sync.data.generated -eq 0) 'Repeated routine generation duplicated tasks.'}
+    $occurrences=Invoke-RestMethod "$base/api.php?route=tasks/list" -WebSession $browser
+    Assert-Auth ($occurrences.data.tasks.Count -eq 3 -and @($occurrences.data.tasks|Where-Object due_timezone -ne 'UTC').Count -eq 0) 'Routine timezone or task count failed.'
+    $first=$occurrences.data.tasks|Sort-Object due_date|Select-Object -First 1
+    Assert-Auth ($first.scheduled_date -eq $routineBody.startDate -and $first.due_date -eq $routineBody.startDate -and ([datetimeoffset]$first.due_at).UtcDateTime.Hour -eq 9) 'Original scheduled date/time was lost.'
+    $otherRoutines=Invoke-RestMethod "$base/api.php?route=recurring/list" -WebSession $otherBrowser
+    Assert-Auth ($otherRoutines.data.routines.Count -eq 0) 'Cross-user routine read exposed data.'
+    $crossRoutine=Invoke-WebRequest "$base/api.php?route=recurring/delete" -Method Post -ContentType application/json -Body (@{id=$routine.id;revision=$routine.revision}|ConvertTo-Json) -Headers $otherHeaders -WebSession $otherBrowser -SkipHttpErrorCheck
+    Assert-Auth ($crossRoutine.StatusCode -eq 404) 'Cross-user routine mutation accepted.'
+    $paused=Invoke-RestMethod "$base/api.php?route=recurring/toggle" -Method Post -ContentType application/json -Body (@{id=$routine.id;revision=$routine.revision}|ConvertTo-Json) -Headers $headers -WebSession $browser
+    $routine=$paused.data.routines[0]
+    $pauseSql="update public.routines set cursor_date=date '$utcToday'-10 where id='$($routine.id)';"
+    $pauseOutput=$pauseSql|docker exec -i supabase_db_merotask-local psql -U postgres -d postgres -v ON_ERROR_STOP=1 -q 2>&1
+    Assert-Auth ($LASTEXITCODE -eq 0) 'Paused cursor fixture failed.'
+    $resumed=Invoke-RestMethod "$base/api.php?route=recurring/toggle" -Method Post -ContentType application/json -Body (@{id=$routine.id;revision=$routine.revision}|ConvertTo-Json) -Headers $headers -WebSession $browser
+    $routine=$resumed.data.routines[0]
+    Assert-Auth ($routine.active -and $routine.generated_count -eq 3) 'Resume generated paused occurrences.'
+    $routineBody.id=$routine.id;$routineBody.revision=$routine.revision;$routineBody.name='Future Routine Name'
+    $editedRoutine=Invoke-RestMethod "$base/api.php?route=recurring/save" -Method Post -ContentType application/json -Body ($routineBody|ConvertTo-Json) -Headers $headers -WebSession $browser
+    $routine=$editedRoutine.data.routines[0]
+    $null=Invoke-RestMethod "$base/api.php?route=recurring/delete" -Method Post -ContentType application/json -Body (@{id=$routine.id;revision=$routine.revision}|ConvertTo-Json) -Headers $headers -WebSession $browser
+    $occurrences=Invoke-RestMethod "$base/api.php?route=tasks/list" -WebSession $browser
+    Assert-Auth ($occurrences.data.tasks.Count -eq 3 -and @($occurrences.data.tasks|Where-Object title -ne 'Catch-up Routine').Count -eq 0) 'Routine edit/delete changed historical tasks.'
+    $routinePoints=Invoke-RestMethod "$base/api.php?route=loyalty/sync" -Method Post -ContentType application/json -Body '{}' -Headers $headers -WebSession $browser
+    $expectedPenalty=if([DateTime]::UtcNow.Hour -ge 9){3}else{2}
+    Assert-Auth ($routinePoints.data.balance -eq (-3-$expectedPenalty)) 'Generated occurrence loyalty penalties failed.'
+    foreach($occurrence in $occurrences.data.tasks){$null=Invoke-RestMethod "$base/api.php?route=tasks/delete" -Method Post -ContentType application/json -Body (@{id=$occurrence.id;revision=$occurrence.revision}|ConvertTo-Json) -Headers $headers -WebSession $browser}
     $null = Invoke-RestMethod "$base/api.php?route=auth/logout" -Method Post -ContentType application/json -Body '{}' -Headers $otherHeaders -WebSession $otherBrowser
     $today = [TimeZoneInfo]::ConvertTimeBySystemTimeZoneId([DateTimeOffset]::UtcNow,'Asia/Kathmandu').ToString('yyyy-MM-dd')
     $fixtureSql = "select set_config('request.jwt.claim.sub',(select id::text from auth.users where email='$email'),false); insert into public.tasks(user_id,title,due_date,status,category_id) select id,'Workflow Today','$today','pending','$categoryId' from auth.users where email='$email'; insert into public.tasks(user_id,title,due_date,status) select id,'Workflow Overdue',date '$today' - 1,'pending' from auth.users where email='$email';"

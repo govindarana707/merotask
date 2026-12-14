@@ -6,15 +6,18 @@
         const sync=async()=>{
             if(syncing)return;syncing=true;
             try {
+                const recurring=await MeroApi.post('recurring/sync',{});
                 const result=await MeroApi.post('loyalty/sync',{});
                 document.querySelectorAll('[data-loyalty-balance]').forEach(node=>node.textContent=new Intl.NumberFormat().format(result.data.balance)+' LP');
                 const history=document.querySelector('[data-loyalty-history-count]');
-                if(history && Number(history.dataset.loyaltyHistoryCount)!==result.data.count) window.location.reload();
+                if((history && Number(history.dataset.loyaltyHistoryCount)!==result.data.count) || recurring.data.generated>0) window.location.reload();
             } catch(error){MeroUi.showToast(error.message);}
             finally{syncing=false;}
         };
         MeroApi.on('task:updated',sync);MeroApi.on('task:deleted',sync);MeroApi.on('task:created',sync);
+        MeroApi.on('recurring:updated',sync);
         sync();
+        window.setInterval(()=>{if(document.visibilityState==='visible')sync();},60000);
     });
     const header = document.querySelector('.topbar');
 

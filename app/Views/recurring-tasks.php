@@ -14,7 +14,7 @@ $weekdays = [
 ];
 $recurringIconNames = array_values(array_unique(array_merge(
     array_column($demoCategories, 'icon'),
-    ['clock', 'calendar', 'more-vertical']
+    ['layers','clock', 'calendar', 'more-vertical']
 )));
 $activeRoutineCount = count(array_filter($recurringTasks, static fn (array $routine): bool => $routine['active']));
 $pausedRoutineCount = count($recurringTasks) - $activeRoutineCount;
@@ -37,7 +37,7 @@ include __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'docu
 
         <p class="recurring-preview-note" role="note">
             <?= svg_icon('info') ?>
-            <span>Preview data only. Changes are temporary and will reset when you leave or reload this page. No tasks or Loyalty Points are saved.</span>
+            <span>Routines and generated tasks are saved. Missed occurrences catch up when you use the app.</span>
         </p>
 
         <section class="recurring-summary-cards" aria-label="Routine totals">
@@ -114,13 +114,13 @@ include __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'docu
                     </thead>
                     <tbody data-routine-list aria-live="polite" aria-relevant="additions removals text"></tbody>
                 </table>
-                <p class="recurring-empty" data-routine-empty hidden>No recurring tasks yet. Add a routine to preview it here.</p>
+                <p class="recurring-empty" data-routine-empty hidden>No recurring tasks yet. Add a routine to get started.</p>
                 <p class="recurring-empty" data-filter-empty hidden>No routines match the selected search and filters.</p>
                 <p class="recurring-table-footer" aria-live="polite">
                     Showing <span data-visible-routines><?= e(count($recurringTasks)) ?></span> of <span data-counted-routines><?= e(count($recurringTasks)) ?></span> routines
                 </p>
             </div>
-            <noscript><p class="recurring-empty">Enable JavaScript to interact with this preview-only page.</p></noscript>
+            <noscript><p class="recurring-empty">Enable JavaScript to interact with this page.</p></noscript>
         </section>
     </main>
 
@@ -133,6 +133,7 @@ include __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'docu
         </div>
         <form class="task-dialog__body routine-form" id="routine-form" novalidate>
             <input type="hidden" name="routine_id">
+            <p data-routine-error role="alert" hidden></p>
 
             <div class="add-task-form__field routine-form__wide">
                 <label for="routine-name">Task name</label>
@@ -234,7 +235,7 @@ include __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'docu
             </div>
 
             <fieldset class="loyalty-fields routine-loyalty routine-form__wide">
-                <legend>Loyalty Points preview</legend>
+                <legend>Loyalty Points</legend>
                 <p class="loyalty-fields__note">Values describe each generated occurrence only; no points are awarded or deducted here.</p>
                 <div class="loyalty-fields__grid">
                     <div class="add-task-form__field">
@@ -258,7 +259,7 @@ include __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'docu
                 <p data-recurrence-summary></p>
             </div>
             <div class="add-task-form__actions routine-form__wide">
-                <button class="button button--primary" type="submit" data-save-routine>Add preview routine</button>
+                <button class="button button--primary" type="submit" data-save-routine>Add routine</button>
             </div>
         </form>
     </dialog>

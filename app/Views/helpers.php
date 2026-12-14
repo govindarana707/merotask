@@ -102,12 +102,13 @@ function format_kathmandu_timestamp(?string $utcTimestamp, string $format = 'M j
         return 'Not recorded';
     }
 
-    return App\Support\Timezone::toKathmandu($utcTimestamp)->format($format);
+    return (new DateTimeImmutable($utcTimestamp,new DateTimeZone('UTC')))
+        ->setTimezone(new DateTimeZone($GLOBALS['userTimezone'] ?? 'Asia/Kathmandu'))->format($format);
 }
 
 function task_due_context(string $dueDate, DateTimeImmutable $today): string
 {
-    $nepalTimezone = new DateTimeZone('Asia/Kathmandu');
+    $nepalTimezone = new DateTimeZone($GLOBALS['userTimezone'] ?? 'Asia/Kathmandu');
     $due = new DateTimeImmutable($dueDate . ' 00:00:00', $nepalTimezone);
     $today = $today->setTimezone($nepalTimezone)->setTime(0, 0);
 
@@ -140,7 +141,7 @@ function task_time_context(array $task): ?string
 
 function task_overdue_duration(string $dueDate, DateTimeImmutable $today): string
 {
-    $nepalTimezone = new DateTimeZone('Asia/Kathmandu');
+    $nepalTimezone = new DateTimeZone($GLOBALS['userTimezone'] ?? 'Asia/Kathmandu');
     $due = new DateTimeImmutable($dueDate . ' 00:00:00', $nepalTimezone);
     $today = $today->setTimezone($nepalTimezone)->setTime(0, 0);
     $daysOverdue = $due->diff($today)->days;
@@ -154,4 +155,12 @@ function format_task_due_date(string $dueDate): string
     $date = new DateTimeImmutable($dueDate . ' 00:00:00', new DateTimeZone('Asia/Kathmandu'));
 
     return 'Due: ' . $date->format('j M Y');
+}
+
+function task_is_overdue(array $task,DateTimeImmutable $today):bool
+{
+    if($task['status']==='completed')return false;
+    if(($task['due_at']??null)!==null)return new DateTimeImmutable($task['due_at'])<new DateTimeImmutable('now',new DateTimeZone('UTC'));
+    $localToday=isset($task['due_timezone'])?(new DateTimeImmutable('now',new DateTimeZone($task['due_timezone'])))->format('Y-m-d'):$today->format('Y-m-d');
+    return $task['due_date']<$localToday;
 }

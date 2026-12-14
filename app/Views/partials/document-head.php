@@ -2,6 +2,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="api-base-url" content="<?= e(app_url('api.php')) ?>">
+    <meta name="user-timezone" content="<?= e($userTimezone ?? 'Asia/Kathmandu') ?>">
     <title><?= e($pageTitle ?? 'MeroTask') ?></title>
     <link rel="icon" href="<?= e(asset_url('images/favicon.ico')) ?>" type="image/x-icon">
     <link rel="stylesheet" href="<?= e(asset_url('css/app.css')) ?>">

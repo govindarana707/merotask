@@ -6,6 +6,7 @@ if (PHP_SAPI !== 'cli' || ($argv[1] ?? '') !== '--create-test-account') exit(1);
 require_once dirname(__DIR__, 2) . '/app/Views/helpers.php';
 require_once dirname(__DIR__, 2) . '/app/Support/Auth.php';
 require_once dirname(__DIR__, 2) . '/app/Support/Tasks.php';
+require_once dirname(__DIR__, 2) . '/app/Support/Recurring.php';
 
 putenv('MEROTASK_ENV=hosted');
 $client = require dirname(__DIR__, 2) . '/config/supabase.php';
@@ -39,6 +40,14 @@ try {
     if ($rows[0]['status']!=='completed') throw new RuntimeException();
     $rows=$tasks->delete(['id'=>$rows[0]['id'],'revision'=>$rows[0]['revision']]);
     if ($rows!==[]) throw new RuntimeException();
+    $recurring=new \MeroTask\Support\Recurring($client,$user);
+    $today=(new DateTimeImmutable('now',new DateTimeZone('Asia/Kathmandu')))->format('Y-m-d');
+    $routines=$recurring->save(['name'=>'Disposable Hosted Routine','frequency'=>'daily',
+        'startDate'=>(new DateTimeImmutable($today))->modify('-1 day')->format('Y-m-d'),'active'=>true]);
+    if(count($tasks->all())!==2||$recurring->sync()!==0)throw new RuntimeException();
+    $recurring->delete(['id'=>$routines[0]['id'],'revision'=>$routines[0]['revision']]);
+    if(count($tasks->all())!==2)throw new RuntimeException();
+    foreach($tasks->all() as $task)$tasks->delete(['id'=>$task['id'],'revision'=>$task['revision']]);
     $out = $auth->logout();
     if (!$out['remote_revoked']) throw new RuntimeException();
     echo "Hosted registration, identity, login, refresh, task create/complete/delete and logout passed. Disposable Auth account retained; task fixture removed.\n";

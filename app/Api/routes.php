@@ -8,6 +8,14 @@ use MeroTask\Support\ApiRouter;
 use MeroTask\Support\ApiSecurity;
 
 return static function (ApiRouter $router): void {
+    require_once dirname(__DIR__).'/Support/Recurring.php';
+    foreach(['list','save','toggle','delete','sync'] as $operation) {
+        $router->register($operation==='list'?'GET':'POST','recurring/'.$operation,static function(ApiRequest $request)use($operation):ApiResponse {
+            $recurring=new \MeroTask\Support\Recurring(require dirname(__DIR__,2).'/config/supabase.php',$request->user());
+            if($operation==='sync')return ApiResponse::success(['generated'=>$recurring->sync()]);
+            return ApiResponse::success(['routines'=>$operation==='list'?$recurring->all():$recurring->$operation($request->body)]);
+        });
+    }
     require_once dirname(__DIR__).'/Support/Loyalty.php';
     $router->register('POST','loyalty/sync',static function(ApiRequest $request):ApiResponse {
         return ApiResponse::success((new \MeroTask\Support\Loyalty(require dirname(__DIR__,2).'/config/supabase.php',$request->user()))->snapshot(true));

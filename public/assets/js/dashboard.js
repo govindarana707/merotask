@@ -1,7 +1,7 @@
 (() => {
     'use strict';
 
-    const timeZone = 'Asia/Kathmandu';
+    const timeZone = document.querySelector('meta[name="user-timezone"]').content;
     const dateElement = document.getElementById('nepal-date');
     const clockElement = document.getElementById('nepal-clock');
     const greetingElement = document.getElementById('greeting-text');

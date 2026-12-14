@@ -1,4 +1,4 @@
-<?php $isOverdue = $task['status'] !== 'completed' && $task['due_date'] < $today->format('Y-m-d'); ?>
+<?php $isOverdue = task_is_overdue($task,$today); ?>
 <tr data-task-row data-id="<?= e($task['id']) ?>">
     <td><div class="management-task-name"><input class="management-check" type="checkbox" data-complete aria-label="Toggle completion: <?= e($task['title']) ?>" <?= $task['status'] === 'completed' ? 'checked' : '' ?>><span class="management-icon" data-icon><?= svg_icon($categoryIconsByName[$task['category']]) ?></span><div><strong data-title><?= e($task['title']) ?></strong><small data-category><?= e($task['category']) ?></small></div></div></td>
     <td data-label="Due date"><span class="management-due"><?= svg_icon('calendar') ?><time data-date datetime="<?= e($task['due_date']) ?>"><?= e((new DateTimeImmutable($task['due_date']))->format('M j, Y')) ?></time></span></td>

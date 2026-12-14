@@ -1,5 +1,7 @@
 # Recurring Tasks: Backend Requirements
 
+Implemented: [recurring backend](recurring-backend.md) records the owner-approved rules and verification. The remaining text is historical design context, superseded where it says behavior is unresolved or preview-only.
+
 The Recurring Tasks page is a UI-only preview. A recurring routine is a template for future task occurrences; each generated occurrence must be its own task record with an independent status, deadline, history, completion reward, and failure-penalty outcome. The preview does not create occurrences, persist routines, or change Loyalty Points.
 
 Resolve and document the following rules before implementing persistence or a scheduler:

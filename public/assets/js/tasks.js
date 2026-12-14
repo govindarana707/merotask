@@ -11,7 +11,7 @@
     let tab = 'all', page = 1, nextId = 1, editing = null, deleting = null;
     const size = 4;
     const notice = (text) => { $('management-feedback').textContent = text; };
-    const overdue = (task) => task.status !== 'completed' && task.due_date < today;
+    const overdue = (task) => task.status !== 'completed' && (task.due_at ? Date.parse(task.due_at)<Date.now() : task.due_date < today);
     const matches = (task, key) => ({all:true,today:task.due_date === today,upcoming:task.status !== 'completed' && task.due_date > today,completed:task.status === 'completed',overdue:overdue(task),pending:task.status === 'pending' && !overdue(task)})[key];
     const dateLabel = (date) => new Intl.DateTimeFormat('en-US',{dateStyle:'medium',timeZone:'UTC'}).format(new Date(`${date}T00:00:00Z`));
     function rowFor(task) {

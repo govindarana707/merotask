@@ -23,7 +23,7 @@
     const iconTemplates = new Map([...document.querySelectorAll('[data-routine-icon]')]
         .map((template) => [template.dataset.routineIcon, template.content.firstElementChild]));
     const dateFormatter = new Intl.DateTimeFormat('en-US', {
-        timeZone: 'Asia/Kathmandu',
+        timeZone: document.querySelector('meta[name="user-timezone"]').content,
         month: 'short',
         day: 'numeric',
         year: 'numeric',
@@ -348,10 +348,10 @@
     function resetForm() {
         form.reset();
         form.elements.routine_id.value = '';
-        window.MeroTaskCategorySelect.setValue(categorySelector, '');
+        window.MeroTaskCategorySelect.setValue(categorySelector, 'Uncategorized');
         form.elements.frequency.value = 'daily';
         form.elements.startDate.value = new Intl.DateTimeFormat('en-CA', {
-            timeZone: 'Asia/Kathmandu',
+            timeZone: document.querySelector('meta[name="user-timezone"]').content,
             year: 'numeric',
             month: '2-digit',
             day: '2-digit',
@@ -367,7 +367,7 @@
         resetForm();
         if (routine) {
             title.textContent = 'Edit Recurring Task';
-            submitButton.textContent = 'Update preview';
+            submitButton.textContent = 'Save changes';
             form.elements.routine_id.value = routine.id;
             form.elements.name.value = routine.name;
             form.elements.description.value = routine.description;
@@ -390,7 +390,7 @@
             });
         } else {
             title.textContent = 'Add Recurring Task';
-            submitButton.textContent = 'Add preview routine';
+            submitButton.textContent = 'Add routine';
         }
         updateConditionalFields();
         dialog.showModal();
@@ -472,7 +472,7 @@
         });
     });
 
-    list.addEventListener('click', (event) => {
+    list.addEventListener('click', async (event) => {
         const target = event.target instanceof Element ? event.target : null;
         const menuTrigger = target?.closest('[data-action-menu-trigger]');
         if (menuTrigger) {
@@ -495,17 +495,22 @@
             openEditor(routine);
         } else if (button.dataset.routineAction === 'toggle') {
             closeActionMenu();
-            routine.active = !routine.active;
-            renderRoutines();
-            focusRoutineAction(routine.id);
-            showNotice(`Preview routine ${routine.active ? 'resumed' : 'paused'}; no data was saved.`);
+            if(button.disabled)return;button.disabled=true;
+            try {
+                const result=await MeroApi.post('recurring/toggle',{id:routine.id,revision:routine.revision});
+                routines.splice(0,routines.length,...result.data.routines);renderRoutines();focusRoutineAction(routine.id);
+                showNotice('Routine status saved.');MeroApi.emit('recurring:updated');
+            } catch(error){showNotice(error.message);button.disabled=false;}
         } else if (button.dataset.routineAction === 'archive') {
-            if (!window.confirm(`Archive “${routine.name}” from this preview? No saved data will be changed.`)) {
+            if (!window.confirm(`Delete “${routine.name}”? Generated tasks will be kept.`)) {
                 closeActionMenu(true);
                 return;
             }
             closeActionMenu();
-            routines.splice(routineIndex, 1);
+            if(button.disabled)return;button.disabled=true;
+            try {
+            const result=await MeroApi.post('recurring/delete',{id:routine.id,revision:routine.revision});
+            routines.splice(0,routines.length,...result.data.routines);
             renderRoutines();
             const nextRoutine = routines[Math.min(routineIndex, routines.length - 1)];
             if (nextRoutine) {
@@ -513,7 +518,8 @@
             } else {
                 document.querySelector('[data-open-routine-dialog]').focus();
             }
-            showNotice('Preview routine removed from this page only; no data was saved.');
+            showNotice('Routine deleted. Generated tasks were kept.');MeroApi.emit('recurring:updated');
+            } catch(error){showNotice(error.message);button.disabled=false;}
         }
     });
 
@@ -584,23 +590,25 @@
     window.addEventListener('resize', repositionOpenMenu);
     window.addEventListener('scroll', repositionOpenMenu, true);
 
-    form.addEventListener('submit', (event) => {
+    form.addEventListener('submit', async (event) => {
         event.preventDefault();
         if (!validateForm()) {
             return;
         }
         const routineId = form.elements.routine_id.value;
-        const routine = readFormRoutine(routineId || `preview-${Date.now()}`);
+        const routine = readFormRoutine(routineId || null);
         const existingIndex = routines.findIndex((item) => item.id === routineId);
-        if (existingIndex < 0) {
-            routines.unshift(routine);
-        } else {
-            routines[existingIndex] = routine;
-        }
+        if(submitButton.disabled)return;submitButton.disabled=true;
+        form.querySelector('[data-routine-error]').hidden=true;
+        try {
+        const result=await MeroApi.post('recurring/save',{...routine,revision:existingIndex<0?undefined:routines[existingIndex].revision});
+        routines.splice(0,routines.length,...result.data.routines);
         renderRoutines();
         dialog.close();
-        focusRoutineAction(routine.id);
-        showNotice('Preview updated for this page only; no task or points data was saved.');
+        if(routine.id)focusRoutineAction(routine.id);
+        showNotice('Routine saved.');MeroApi.emit('recurring:updated');
+        } catch(error){const node=form.querySelector('[data-routine-error]');node.textContent=error.message;node.hidden=false;}
+        finally{submitButton.disabled=false;}
     });
 
     renderRoutines();

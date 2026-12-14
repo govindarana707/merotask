@@ -3,7 +3,7 @@ $date = $today->format('Y-m-d');
 $matches = static fn (array $task, string $key): bool => match ($key) {
     'today' => $task['due_date'] === $date,
     'upcoming' => $task['status'] !== 'completed' && $task['due_date'] > $date,
-    'overdue' => $task['status'] !== 'completed' && $task['due_date'] < $date,
+    'overdue' => task_is_overdue($task,$today),
     'completed' => $task['status'] === 'completed',
     'pending' => $task['status'] === 'pending' && $task['due_date'] >= $date,
     'in_progress' => $task['status'] === 'in_progress',

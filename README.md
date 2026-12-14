@@ -1,6 +1,6 @@
 # MeroTask
 
-A lightweight personal task manager built with Core PHP, Supabase/PostgreSQL, HTML, CSS, and vanilla JavaScript. Authentication, the dashboard, categories, task management and loyalty points are connected; later features remain previews.
+A lightweight personal task manager built with Core PHP, Supabase/PostgreSQL, HTML, CSS, and vanilla JavaScript. Authentication, the dashboard, categories, task management, loyalty points and recurring tasks are connected; later features remain previews.
 
 Development now follows the owner's [functionality-first strategy](docs/development-strategy.md): connect and verify one real feature at a time, beginning with login/registration/logout. Non-blocking foundation cleanup is deferred. The earlier verification report remains a historical record.
 
@@ -22,7 +22,7 @@ Shared asset and dashboard links are derived from the current PHP front-controll
 
 The root URL (or `index.php?page=home`) displays the public landing page. The authenticated live dashboard is available at `index.php?page=dashboard`; the other named application routes remain unchanged. Login and registration are connected at `index.php?page=login` and `index.php?page=register`; see [authentication](docs/authentication.md) for server sessions and verification. The landing dashboard illustration contains independent fictional sample data. See `docs/landing-ui.md`.
 
-The dashboard reads user-owned Supabase tasks; see [live dashboard](docs/dashboard-backend.md). The preserved demo fixture is no longer used by the dashboard. Its fixture covers current-day tasks, overdue and upcoming items, including a daily recurring task. Task actions, profile actions, and Add Task are demonstrations only; changes are not saved. The Recurring Tasks page is also a UI-only preview; changes last only for the current page view. Application pages now require login; their business data remains fictional pending feature integration.
+The dashboard reads user-owned Supabase tasks; see [live dashboard](docs/dashboard-backend.md). The preserved demo fixture is no longer used by the dashboard. Its fixture covers current-day tasks, overdue and upcoming items, including a daily recurring task. Task actions, profile actions, and Add Task are demonstrations only; changes are not saved. Recurring tasks are persisted and catch up missed occurrences on app use; see [recurring backend](docs/recurring-backend.md). Application pages now require login; their business data remains fictional pending feature integration.
 
 Tasks (`index.php?page=tasks`) has its own static fixture, combined filters, views, pagination and temporary add/edit/delete/completion controls. Counts are derived from that fixture and changes do not propagate to the Dashboard or Loyalty Points. See `docs/tasks-ui.md`.
 

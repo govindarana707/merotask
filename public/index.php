@@ -46,7 +46,13 @@ try {
     exit;
 }
 
-$nepalTimezone = new DateTimeZone('Asia/Kathmandu');
+require_once $projectRoot.'/app/Support/UserSettings.php';
+try {
+    $userTimezone=(new \MeroTask\Support\UserSettings(require $projectRoot.'/config/supabase.php',$currentUser))->get()['timezone'];
+} catch(Throwable) {
+    http_response_code(503);echo 'Unable to load account preferences. Please try again.';exit;
+}
+$nepalTimezone = new DateTimeZone($userTimezone);
 $utcNow = new DateTimeImmutable('now', new DateTimeZone('UTC'));
 $nepalNow = $utcNow->setTimezone($nepalTimezone);
 $today = $nepalNow->setTime(0, 0);
@@ -120,8 +126,9 @@ if (($_GET['page'] ?? '') === 'categories') {
 
 if (($_GET['page'] ?? '') === 'recurring-tasks') {
     $activeNav = 'recurring-tasks';
-    $recurringTaskFactory = require $projectRoot . DIRECTORY_SEPARATOR . 'app' . DIRECTORY_SEPARATOR . 'Data' . DIRECTORY_SEPARATOR . 'demo_recurring_tasks.php';
-    $recurringTasks = $recurringTaskFactory($today);
+    require_once $projectRoot.'/app/Support/Recurring.php';
+    try {$recurringTasks=(new \MeroTask\Support\Recurring(require $projectRoot.'/config/supabase.php',$currentUser))->all();}
+    catch(Throwable){http_response_code(503);echo 'Unable to load routines. Please try again.';exit;}
     require $projectRoot . DIRECTORY_SEPARATOR . 'app' . DIRECTORY_SEPARATOR . 'Views' . DIRECTORY_SEPARATOR . 'recurring-tasks.php';
     exit;
 }
@@ -145,7 +152,7 @@ usort($todayTasks, static fn (array $first, array $second): int => $statusOrder[
 
 $overdueTasks = array_values(array_filter(
     $tasks,
-    static fn (array $task): bool => $task['status'] !== 'completed' && $task['due_date'] < $today->format('Y-m-d')
+    static fn (array $task): bool => task_is_overdue($task,$today)
 ));
 usort($overdueTasks, static fn (array $first, array $second): int => strcmp($first['due_date'], $second['due_date']));
 
