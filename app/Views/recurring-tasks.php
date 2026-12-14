@@ -1,8 +1,8 @@
 <?php
 
 $pageTitle = 'Recurring Tasks · MeroTask';
-$pageScripts = ['js/category-select.js', 'js/recurring-tasks.js'];
-$pageStyles = ['css/recurring-tasks.css', 'css/category-select.css'];
+$pageScripts = ['js/category-select.js', 'js/toast-notifications.js', 'js/recurring-tasks.js'];
+$pageStyles = ['css/recurring-tasks.css', 'css/category-select.css', 'css/toast-notifications.css'];
 $weekdays = [
     1 => 'Monday',
     2 => 'Tuesday',
@@ -264,7 +264,6 @@ include __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'docu
         </form>
     </dialog>
 
-    <p class="recurring-notice" role="status" aria-live="polite" data-routine-notice hidden></p>
     <?php foreach ($recurringIconNames as $iconName): ?>
         <template data-routine-icon="<?= e($iconName) ?>"><?= svg_icon($iconName) ?></template>
     <?php endforeach; ?>

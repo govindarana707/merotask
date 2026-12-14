@@ -29,7 +29,6 @@
         year: 'numeric',
     });
     let activeFrequency = 'all';
-    let noticeTimeout;
     let openMenuTrigger = null;
 
     function element(tag, className = '', text = '') {
@@ -420,14 +419,15 @@
         };
     }
 
-    function showNotice(message) {
-        const notice = document.querySelector('[data-routine-notice]');
-        notice.textContent = message;
-        notice.hidden = false;
-        window.clearTimeout(noticeTimeout);
-        noticeTimeout = window.setTimeout(() => {
-            notice.hidden = true;
-        }, 5000);
+    function showOperationFailure(error) {
+        const code = error?.code;
+        const status = Number(error?.status || 0);
+        const networkOrServerFailure = status >= 500 || status === 0
+            || ['NETWORK_ERROR', 'REQUEST_TIMEOUT', 'INVALID_RESPONSE', 'UNEXPECTED_RESPONSE'].includes(code);
+        window.MeroToast.show(
+            networkOrServerFailure ? 'Network or server error.' : 'Operation failed.',
+            'error'
+        );
     }
 
     function validateForm() {
@@ -499,8 +499,8 @@
             try {
                 const result=await MeroApi.post('recurring/toggle',{id:routine.id,revision:routine.revision});
                 routines.splice(0,routines.length,...result.data.routines);renderRoutines();focusRoutineAction(routine.id);
-                showNotice('Routine status saved.');MeroApi.emit('recurring:updated');
-            } catch(error){showNotice(error.message);button.disabled=false;}
+                window.MeroToast.show(routine.active ? 'Routine paused successfully.' : 'Routine resumed successfully.', 'success');MeroApi.emit('recurring:updated');
+            } catch(error){showOperationFailure(error);button.disabled=false;}
         } else if (button.dataset.routineAction === 'archive') {
             if (!window.confirm(`Delete “${routine.name}”? Generated tasks will be kept.`)) {
                 closeActionMenu(true);
@@ -518,8 +518,8 @@
             } else {
                 document.querySelector('[data-open-routine-dialog]').focus();
             }
-            showNotice('Routine deleted. Generated tasks were kept.');MeroApi.emit('recurring:updated');
-            } catch(error){showNotice(error.message);button.disabled=false;}
+            window.MeroToast.show('Routine deleted successfully.', 'success');MeroApi.emit('recurring:updated');
+            } catch(error){showOperationFailure(error);button.disabled=false;}
         }
     });
 
@@ -606,8 +606,8 @@
         renderRoutines();
         dialog.close();
         if(routine.id)focusRoutineAction(routine.id);
-        showNotice('Routine saved.');MeroApi.emit('recurring:updated');
-        } catch(error){const node=form.querySelector('[data-routine-error]');node.textContent=error.message;node.hidden=false;}
+        window.MeroToast.show(existingIndex < 0 ? 'Routine created successfully.' : 'Routine updated successfully.', 'success');MeroApi.emit('recurring:updated');
+        } catch(error){const node=form.querySelector('[data-routine-error]');node.textContent=error.message;node.hidden=false;showOperationFailure(error);}
         finally{submitButton.disabled=false;}
     });
 
