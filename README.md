@@ -1,6 +1,6 @@
 # MeroTask
 
-A lightweight personal task manager built with Core PHP, Supabase/PostgreSQL, HTML, CSS, and vanilla JavaScript. Existing application pages remain static previews.
+A lightweight personal task manager built with Core PHP, Supabase/PostgreSQL, HTML, CSS, and vanilla JavaScript. Authentication and the dashboard are connected; other application pages remain previews pending feature integration.
 
 Development now follows the owner's [functionality-first strategy](docs/development-strategy.md): connect and verify one real feature at a time, beginning with login/registration/logout. Non-blocking foundation cleanup is deferred. The earlier verification report remains a historical record.
 
@@ -20,9 +20,9 @@ php -S 127.0.0.1:8080 -t public
 
 Shared asset and dashboard links are derived from the current PHP front-controller path. The public directory can therefore be served as the web root or from a project subdirectory without setting a host-, port-, or directory-specific base URL.
 
-The root URL (or `index.php?page=home`) displays the public landing page. The existing dashboard preview is available at `index.php?page=dashboard`; the other named application routes remain unchanged. Login and registration are connected at `index.php?page=login` and `index.php?page=register`; see [authentication](docs/authentication.md) for server sessions and verification. The landing dashboard illustration contains independent fictional sample data. See `docs/landing-ui.md`.
+The root URL (or `index.php?page=home`) displays the public landing page. The authenticated live dashboard is available at `index.php?page=dashboard`; the other named application routes remain unchanged. Login and registration are connected at `index.php?page=login` and `index.php?page=register`; see [authentication](docs/authentication.md) for server sessions and verification. The landing dashboard illustration contains independent fictional sample data. See `docs/landing-ui.md`.
 
-The dashboard uses generated demo tasks and does not connect to MySQL. Its fixture covers current-day tasks, overdue and upcoming items, including a daily recurring task. Task actions, profile actions, and Add Task are demonstrations only; changes are not saved. The Recurring Tasks page is also a UI-only preview; changes last only for the current page view. Application pages now require login; their business data remains fictional pending feature integration.
+The dashboard reads user-owned Supabase tasks; see [live dashboard](docs/dashboard-backend.md). The preserved demo fixture is no longer used by the dashboard. Its fixture covers current-day tasks, overdue and upcoming items, including a daily recurring task. Task actions, profile actions, and Add Task are demonstrations only; changes are not saved. The Recurring Tasks page is also a UI-only preview; changes last only for the current page view. Application pages now require login; their business data remains fictional pending feature integration.
 
 Tasks (`index.php?page=tasks`) has its own static fixture, combined filters, views, pagination and temporary add/edit/delete/completion controls. Counts are derived from that fixture and changes do not propagate to the Dashboard or Loyalty Points. See `docs/tasks-ui.md`.
 
@@ -57,13 +57,13 @@ The hosted check makes one `GET /auth/v1/settings` request and prints only the o
 
 `config/database.php`, `database/schema.sql` and the `DB_*` example settings remain for later reconciliation; they are not used by the Supabase client. The SQL contains MySQL-specific tables and triggers and must not be imported into PostgreSQL. No data migration or schema conversion has been implemented.
 
-Database timestamps remain UTC; use `App\Support\Timezone::toKathmandu()` only for display. Versioned PostgreSQL application migrations remain future work. The hosted HTTP connection check does not require the local stack described below.
+Database timestamps remain UTC; use `App\Support\Timezone::toKathmandu()` only for display. Versioned PostgreSQL application migrations are tracked under supabase/migrations. The hosted HTTP connection check does not require the local stack described below.
 
 ## Isolated local Supabase
 
 The `merotask-local` development stack uses ports 59420–59429, separate from SanIE. See [local Supabase setup](docs/local-supabase.md) for the pinned CLI, startup/shutdown and service URLs. Select `MEROTASK_ENV=local` with `APP_ENV=development` in ignored `.env.local` to allow only MeroTask's loopback HTTP origin; hosted mode remains HTTPS-only and uses the preserved `.env`.
 
-The [migration workflow](docs/supabase-migrations.md) defines exact hosted linking, explicit environment checks, history comparison, schema diffs, advisors, dry-runs and future approved deployment. `supabase/migrations/` is the source of truth for future application schema; no application migration is included yet.
+The [migration workflow](docs/supabase-migrations.md) defines exact hosted linking, explicit environment checks, history comparison, schema diffs, advisors, dry-runs and future approved deployment. `supabase/migrations/` is the source of truth for future application schema; the first task-store migration is tracked and applied.
 
 ## Security foundation
 

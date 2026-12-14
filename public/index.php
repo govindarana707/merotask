@@ -2,6 +2,14 @@
 
 declare(strict_types=1);
 
+ini_set('display_errors', '0');
+ini_set('log_errors', '1');
+set_exception_handler(static function (Throwable $error): void {
+    error_log('MeroTask page request failed.');
+    http_response_code(500);
+    echo 'Unable to load this page. Please try again.';
+});
+
 date_default_timezone_set('UTC');
 
 $projectRoot = dirname(__DIR__);
@@ -90,8 +98,15 @@ if (($_GET['page'] ?? '') === 'recurring-tasks') {
     exit;
 }
 
-$taskFactory = require $projectRoot . DIRECTORY_SEPARATOR . 'app' . DIRECTORY_SEPARATOR . 'Data' . DIRECTORY_SEPARATOR . 'demo_tasks.php';
-$tasks = $taskFactory($today);
+require_once $projectRoot . '/app/Support/Tasks.php';
+try {
+    $tasks = (new \MeroTask\Support\Tasks(require $projectRoot . '/config/supabase.php', $currentUser))->all();
+} catch (Throwable) {
+    http_response_code(503);
+    echo 'Unable to load your tasks. Please try again.';
+    exit;
+}
+$categoryIconsByName['Uncategorized'] = 'tag';
 
 $todayTasks = array_values(array_filter(
     $tasks,

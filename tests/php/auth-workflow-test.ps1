@@ -20,10 +20,18 @@ try {
     Assert-Auth ($reject.StatusCode -eq 403) 'Registration accepted without CSRF.'
     $created = Invoke-RestMethod "$base/api.php?route=auth/register" -Method Post -ContentType application/json -Body $body -Headers $headers -WebSession $browser
     Assert-Auth ($created.data.authenticated -eq $true) 'Local registration failed.'
+    $today = [TimeZoneInfo]::ConvertTimeBySystemTimeZoneId([DateTimeOffset]::UtcNow,'Asia/Kathmandu').ToString('yyyy-MM-dd')
+    $fixtureSql = "insert into public.tasks(user_id,title,due_date,status) select id,'Workflow Today','$today','pending' from auth.users where email='$email'; insert into public.tasks(user_id,title,due_date,status) select id,'Workflow Overdue',date '$today' - 1,'pending' from auth.users where email='$email';"
+    $seedOutput = $fixtureSql | docker exec -i supabase_db_merotask-local psql -U postgres -d postgres -v ON_ERROR_STOP=1 -q 2>&1
+    Assert-Auth ($LASTEXITCODE -eq 0) 'Local dashboard fixture failed.'
     Assert-Auth ($created | ConvertTo-Json -Depth 8) 'Missing response.'
     Assert-Auth (($created | ConvertTo-Json -Depth 8) -notmatch 'access_token|refresh_token|sb_publishable') 'Response leaked credentials.'
     $page = Invoke-WebRequest "$base/index.php?page=dashboard" -WebSession $browser
     Assert-Auth ($page.Content -match 'Workflow Test') 'Verified account page failed.'
+    Assert-Auth ($page.Content -match 'Workflow Today' -and $page.Content -match 'Workflow Overdue' -and $page.Content -notmatch 'NATIJA development') 'Dashboard did not use owned database records.'
+    $cleanupSql = "delete from public.tasks where user_id in (select id from auth.users where email='$email');"
+    $cleanupOutput = $cleanupSql | docker exec -i supabase_db_merotask-local psql -U postgres -d postgres -v ON_ERROR_STOP=1 -q 2>&1
+    Assert-Auth ($LASTEXITCODE -eq 0) 'Local dashboard fixture cleanup failed.'
     $csrf = Invoke-RestMethod "$base/api.php?route=csrf" -WebSession $browser
     $headers['X-CSRF-Token'] = $csrf.data.token
     $out = Invoke-RestMethod "$base/api.php?route=auth/logout" -Method Post -ContentType application/json -Body '{}' -Headers $headers -WebSession $browser

@@ -5,6 +5,7 @@ declare(strict_types=1);
 if (PHP_SAPI !== 'cli' || ($argv[1] ?? '') !== '--create-test-account') exit(1);
 require_once dirname(__DIR__, 2) . '/app/Views/helpers.php';
 require_once dirname(__DIR__, 2) . '/app/Support/Auth.php';
+require_once dirname(__DIR__, 2) . '/app/Support/Tasks.php';
 
 putenv('MEROTASK_ENV=hosted');
 $client = require dirname(__DIR__, 2) . '/config/supabase.php';
@@ -20,7 +21,9 @@ $input = ['email' => 'merotask-workflow-' . bin2hex(random_bytes(12)) . '@exampl
 try {
     $signup = $auth->submit($input, true);
     if (($signup['authenticated'] ?? false) !== true) throw new RuntimeException();
-    $id = \MeroTask\Support\ApiSecurity::requireAuthenticatedUser($client)->id;
+    $user = \MeroTask\Support\ApiSecurity::requireAuthenticatedUser($client);
+    $id = $user->id;
+    if ((new \MeroTask\Support\Tasks($client, $user))->all() !== []) throw new RuntimeException();
     $out = $auth->logout();
     if (!$out['remote_revoked']) throw new RuntimeException();
     $login = $auth->submit($input, false);

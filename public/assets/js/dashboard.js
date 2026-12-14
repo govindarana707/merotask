@@ -237,10 +237,7 @@
             throw new Error('The task being edited is no longer available.');
         }
 
-        task.category = window.MeroTaskCategorySelect.getValue(editTaskCategory);
-        updateTaskCategory(task);
-        editTaskDialog.close();
-        showDemoNotice(`“${task.title}” category updated for this preview only; no data was saved.`);
+        showDemoNotice('Task editing is not connected yet; nothing was saved.');
     });
 
     document.addEventListener('keydown', (event) => {
