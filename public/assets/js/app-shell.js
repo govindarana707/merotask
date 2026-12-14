@@ -1,6 +1,8 @@
 (() => {
     'use strict';
     document.addEventListener('DOMContentLoaded', () => {
+        // Keep the implementation dormant until both data and automatic sync are activated.
+        if (document.querySelector('meta[name="automatic-sync-enabled"]')?.content !== 'true') return;
         if (!document.querySelector('[data-loyalty-balance]')) return;
         let syncing=false;
         const sync=async()=>{
