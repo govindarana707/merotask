@@ -1,7 +1,11 @@
 <?php
 
 $pageTitle = 'Reward Shop · MeroTask';
-$pageScripts = ['js/reward-shop.js'];
+$rewardShopScriptVersion = filemtime(dirname(__DIR__, 2) . '/public/assets/js/reward-shop.js');
+$actionLoadingScriptVersion = filemtime(dirname(__DIR__, 2) . '/public/assets/js/action-loading.js');
+$actionLoadingStyleVersion = filemtime(dirname(__DIR__, 2) . '/public/assets/css/action-loading.css');
+$pageScripts = ["js/action-loading.js?v={$actionLoadingScriptVersion}", 'js/reward-shop.js?v=' . $rewardShopScriptVersion];
+$pageStyles = ["css/action-loading.css?v={$actionLoadingStyleVersion}"];
 $shopBalance = $loyaltyData['balance'];
 $availableRewards = $shopData['rewards'];
 $myRewards = $shopData['redemptions'];

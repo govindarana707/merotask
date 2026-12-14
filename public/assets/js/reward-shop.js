@@ -34,6 +34,31 @@
     let imageSelectionToken = 0;
     let feedbackTimeout;
     let selectedRedemption=null;
+    const pendingRewardOperations = new Set();
+    const pendingUsageOperations = new Set();
+
+    function lockControls(container, activeControl) {
+        const previousStates = [...container.querySelectorAll('button, input, select, textarea')]
+            .filter((control) => control !== activeControl)
+            .map((control) => [control, control.disabled]);
+        previousStates.forEach(([control]) => { control.disabled = true; });
+        let restored = false;
+        return () => {
+            if (restored) return;
+            restored = true;
+            previousStates.forEach(([control, wasDisabled]) => {
+                if (control.isConnected) control.disabled = wasDisabled;
+            });
+        };
+    }
+
+    function startActionLoading(button, label) {
+        return window.MeroActionLoading?.start(button, label) ?? null;
+    }
+
+    function preventDialogCloseWhileLoading(dialog, event) {
+        if (dialog.querySelector('[data-action-loading="true"]')) event.preventDefault();
+    }
     function requestId(){
         const bytes=crypto.getRandomValues(new Uint8Array(16));bytes[6]=(bytes[6]&15)|64;bytes[8]=(bytes[8]&63)|128;
         const hex=[...bytes].map(value=>value.toString(16).padStart(2,'0')).join('');
@@ -412,6 +437,7 @@
     }
 
     function openRewardEditor(card = null) {
+        if (card && pendingRewardOperations.has(String(card.dataset.rewardId))) return;
         resetRewardEditor();
 
         if (card) {
@@ -548,6 +574,8 @@
     }
 
     function openRedemption(card) {
+        const rewardId = String(card.dataset.rewardId);
+        if (pendingRewardOperations.has(rewardId)) return;
         selectedRedemption={id:card.dataset.rewardId,price:Number(card.dataset.rewardPrice),revision:Number(card.dataset.rewardRevision),request_id:requestId()};
         const name = card.dataset.rewardName;
         const price = Number(card.dataset.rewardPrice);
@@ -619,6 +647,8 @@
     });
 
     editorDialog.addEventListener('close', resetRewardEditor);
+    editorDialog.addEventListener('cancel', (event) => preventDialogCloseWhileLoading(editorDialog, event));
+    redemptionDialog.addEventListener('cancel', (event) => preventDialogCloseWhileLoading(redemptionDialog, event));
     rewardImageInput.addEventListener('change', () => {
         void selectImage(rewardImageInput.files[0]);
     });
@@ -660,11 +690,19 @@
             return;
         }
 
-        if(rewardSubmit.disabled)return;rewardSubmit.disabled=true;
         const creating = rewardForm.elements.reward_id.value === '';
+        const rewardId = creating ? 'new-reward' : String(rewardForm.elements.reward_id.value);
+        if (pendingRewardOperations.has(rewardId)) return;
+        const loading = startActionLoading(rewardSubmit, creating ? 'Adding reward...' : 'Saving changes...');
+        if (!loading) return;
+        const formData = new FormData(rewardForm);
+        pendingRewardOperations.add(rewardId);
+        const restoreControls = lockControls(editorDialog, rewardSubmit);
         try {
-            const result = await MeroApi.post('shop/save', new FormData(rewardForm));
+            const result = await MeroApi.post('shop/save', formData);
             renderShopSnapshot(result.data);
+            loading.finish();
+            restoreControls();
             editorDialog.close();
             window.MeroToast.show(creating ? 'Reward added successfully.' : 'Reward updated successfully.', 'success');
             MeroApi.emit('reward:updated');
@@ -673,14 +711,30 @@
             formNotice.hidden = false;
             showShopFailure(error, 'save');
         } finally {
-            rewardSubmit.disabled = false;
+            loading.finish();
+            restoreControls();
+            pendingRewardOperations.delete(rewardId);
         }
     });
-    document.querySelector('[data-confirm-redemption]').addEventListener('click',async(event)=>{
-        const button=event.currentTarget;if(button.disabled||!selectedRedemption)return;button.disabled=true;
+    document.querySelector('[data-confirm-redemption]').addEventListener('click', async (event) => {
+        const button = event.currentTarget;
+        const redemption = selectedRedemption;
+        if (button.disabled || !redemption) return;
+        const rewardId = String(redemption.id);
+        if (pendingRewardOperations.has(rewardId)) return;
+        const loading = startActionLoading(button, 'Redeeming reward...');
+        if (!loading) return;
+        pendingRewardOperations.add(rewardId);
+        const restoreDialogControls = lockControls(redemptionDialog, button);
+        const rewardCard = [...document.querySelectorAll('[data-reward-card]')]
+            .find((card) => String(card.dataset.rewardId) === rewardId);
+        const restoreRewardControls = rewardCard ? lockControls(rewardCard, null) : () => {};
         try {
-            const result = await MeroApi.post('shop/redeem', selectedRedemption);
+            const result = await MeroApi.post('shop/redeem', redemption);
             renderShopSnapshot(result.data);
+            loading.finish();
+            restoreDialogControls();
+            restoreRewardControls();
             redemptionDialog.close();
             selectedRedemption = null;
             window.MeroToast.show('Reward redeemed successfully.', 'success');
@@ -688,7 +742,11 @@
         } catch (error) {
             redemptionMessage.textContent = error.message;
             showShopFailure(error, 'redeem');
-            button.disabled = false;
+        } finally {
+            loading.finish();
+            restoreDialogControls();
+            restoreRewardControls();
+            pendingRewardOperations.delete(rewardId);
         }
     });
 
@@ -714,12 +772,17 @@
 
         if (action) {
             const card = action.closest('[data-reward-card]');
-            closeRewardMenus();
 
             if (action.dataset.rewardAction === 'edit') {
+                closeRewardMenus();
                 openRewardEditor(card);
             } else {
-                if(action.disabled)return;action.disabled=true;
+                const rewardId = String(card.dataset.rewardId);
+                if (action.disabled || pendingRewardOperations.has(rewardId)) return;
+                const loading = startActionLoading(action, 'Archiving reward...');
+                if (!loading) return;
+                pendingRewardOperations.add(rewardId);
+                const restoreCardControls = lockControls(card, action);
                 try {
                     const result = await MeroApi.post('shop/archive', {id:card.dataset.rewardId,revision:Number(card.dataset.rewardRevision)});
                     renderShopSnapshot(result.data);
@@ -728,7 +791,10 @@
                 } catch (error) {
                     showFeedback(error.message);
                     showShopFailure(error, 'archive');
-                    action.disabled = false;
+                } finally {
+                    loading.finish();
+                    restoreCardControls();
+                    pendingRewardOperations.delete(rewardId);
                 }
             }
             return;
@@ -742,16 +808,26 @@
         }
 
         if (target.closest('[data-mark-used]')) {
-            const button=target.closest('[data-mark-used]');if(button.disabled)return;button.disabled=true;
+            const button = target.closest('[data-mark-used]');
+            const card = button.closest('[data-redemption-id]');
+            const redemptionId = String(card.dataset.redemptionId);
+            if (button.disabled || pendingUsageOperations.has(redemptionId)) return;
+            const loading = startActionLoading(button, 'Marking as used...');
+            if (!loading) return;
+            pendingUsageOperations.add(redemptionId);
+            const restoreCardControls = lockControls(card, button);
             try {
-                const result = await MeroApi.post('shop/use', {id:button.closest('[data-redemption-id]').dataset.redemptionId});
+                const result = await MeroApi.post('shop/use', {id: redemptionId});
                 renderShopSnapshot(result.data);
                 window.MeroToast.show('Reward updated successfully.', 'success');
                 MeroApi.emit('reward:updated');
             } catch (error) {
                 showFeedback(error.message);
                 showShopFailure(error, 'use');
-                button.disabled = false;
+            } finally {
+                loading.finish();
+                restoreCardControls();
+                pendingUsageOperations.delete(redemptionId);
             }
             return;
         }
