@@ -20,9 +20,10 @@ use MeroTask\Support\ApiRouter;
 
 try {
     $request = ApiRequest::fromGlobals();
-    $router = new ApiRouter();
+    $supabase = $request->route === 'csrf' ? null : require $projectRoot . '/config/supabase.php';
+    $router = new ApiRouter($supabase);
     $registerRoutes = require $projectRoot . DIRECTORY_SEPARATOR . 'app' . DIRECTORY_SEPARATOR . 'Api' . DIRECTORY_SEPARATOR . 'routes.php';
-    $registerRoutes($router);
+    $registerRoutes($router, $supabase);
     $router->dispatch($request)->send();
 } catch (ApiException $exception) {
     ApiResponse::error(

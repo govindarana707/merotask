@@ -102,31 +102,48 @@ interface SupabaseTransport
 
 final class SupabaseCurlTransport implements SupabaseTransport
 {
+    /** Keep a small per-request set of handles so libcurl can reuse HTTP keep-alive connections. */
+    private array $handles = [];
+
     public function send(string $url, #[\SensitiveParameter] array $options): array
     {
-        $handle = curl_init($url);
-        try {
-            curl_setopt_array($handle, $options);
-            $body = curl_exec($handle);
-            $nameLookup = (float) curl_getinfo($handle, CURLINFO_NAMELOOKUP_TIME);
-            $connect = (float) curl_getinfo($handle, CURLINFO_CONNECT_TIME);
-            $appConnect = (float) curl_getinfo($handle, CURLINFO_APPCONNECT_TIME);
-            $startTransfer = (float) curl_getinfo($handle, CURLINFO_STARTTRANSFER_TIME);
-            $total = (float) curl_getinfo($handle, CURLINFO_TOTAL_TIME);
-            Performance::record('dns', $nameLookup * 1000);
-            Performance::record('tcp', max(0, $connect - $nameLookup) * 1000);
-            Performance::record('tls', max(0, $appConnect - $connect) * 1000);
-            Performance::record('upstream-ttfb', max(0, $startTransfer - $appConnect) * 1000);
-            Performance::record('upstream-transfer', max(0, $total - $startTransfer) * 1000);
-            return [
-                'body' => $body,
-                'status' => (int) curl_getinfo($handle, CURLINFO_HTTP_CODE),
-                'content_type' => (string) curl_getinfo($handle, CURLINFO_CONTENT_TYPE),
-                'errno' => curl_errno($handle),
-            ];
-        } finally {
-            curl_close($handle);
+        $method = (string) ($options[CURLOPT_CUSTOMREQUEST] ?? 'GET');
+        $bodyMode = array_key_exists(CURLOPT_POSTFIELDS, $options) ? 'body' : 'empty';
+        $key = $method . ':' . $bodyMode;
+        if (!isset($this->handles[$key])) {
+            $handle = curl_init();
+            if ($handle === false) {
+                throw new RuntimeException('Unable to create a Supabase HTTP handle.');
+            }
+            $this->handles[$key] = $handle;
         }
+
+        $handle = $this->handles[$key];
+        $options[CURLOPT_URL] = $url;
+        $options[CURLOPT_NOBODY] = $method === 'HEAD';
+        if (!curl_setopt_array($handle, $options)) {
+            throw new RuntimeException('Unable to configure a Supabase HTTP request.');
+        }
+        $body = curl_exec($handle);
+        $nameLookup = (float) curl_getinfo($handle, CURLINFO_NAMELOOKUP_TIME);
+        $connect = (float) curl_getinfo($handle, CURLINFO_CONNECT_TIME);
+        $appConnect = (float) curl_getinfo($handle, CURLINFO_APPCONNECT_TIME);
+        $startTransfer = (float) curl_getinfo($handle, CURLINFO_STARTTRANSFER_TIME);
+        $total = (float) curl_getinfo($handle, CURLINFO_TOTAL_TIME);
+        $newConnections = (int) curl_getinfo($handle, CURLINFO_NUM_CONNECTS);
+        Performance::record('dns', $nameLookup * 1000);
+        Performance::record('tcp', max(0, $connect - $nameLookup) * 1000);
+        Performance::record('tls', max(0, $appConnect - $connect) * 1000);
+        Performance::record('upstream-ttfb', max(0, $startTransfer - $appConnect) * 1000);
+        Performance::record('upstream-transfer', max(0, $total - $startTransfer) * 1000);
+        Performance::record('curl-session', 0, $newConnections === 0 ? 'reused' : 'new connection');
+        return [
+            'body' => $body,
+            'status' => (int) curl_getinfo($handle, CURLINFO_HTTP_CODE),
+            'content_type' => (string) curl_getinfo($handle, CURLINFO_CONTENT_TYPE),
+            'errno' => curl_errno($handle),
+            'new_connections' => $newConnections,
+        ];
     }
 }
 

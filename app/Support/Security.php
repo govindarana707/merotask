@@ -27,6 +27,8 @@ final class Uuid
 
 final class AuthenticatedUser implements JsonSerializable
 {
+    private string $tokenFingerprint = '';
+
     private function __construct(public readonly string $id, public readonly int $expiresAt, public readonly string $displayName = 'Member')
     {
     }
@@ -65,7 +67,19 @@ final class AuthenticatedUser implements JsonSerializable
             throw ApiSecurity::authenticationRequired();
         }
         $name = $user['user_metadata']['full_name'] ?? 'Member';
-        return new self(strtolower($user['id']), $claims['exp'], is_string($name) && trim($name) !== '' ? substr(trim($name), 0, 120) : 'Member');
+        $context = new self(strtolower($user['id']), $claims['exp'], is_string($name) && trim($name) !== '' ? substr(trim($name), 0, 120) : 'Member');
+        $context->tokenFingerprint = hash('sha256', $accessToken);
+        return $context;
+    }
+
+    public function matchesAccessToken(#[\SensitiveParameter] string $accessToken): bool
+    {
+        return $this->tokenFingerprint !== '' && hash_equals($this->tokenFingerprint, hash('sha256', $accessToken));
+    }
+
+    public function __debugInfo(): array
+    {
+        return ['id' => $this->id, 'expiresAt' => $this->expiresAt, 'displayName' => $this->displayName];
     }
 
     public function jsonSerialize(): array
@@ -254,6 +268,7 @@ final class ApiSecurity
         SessionSecurity::regenerate();
         unset($_SESSION['user_id']);
         $_SESSION['_merotask_tokens'] = new SessionTokens($accessToken, $refreshToken, $user->expiresAt);
+        $_SESSION['_merotask_verified_user'] = $user;
         return $user;
     }
 
@@ -284,21 +299,41 @@ final class ApiSecurity
                 }
                 $user = self::verifyUser($client, $pair['access_token']);
                 $_SESSION['_merotask_tokens'] = new SessionTokens($pair['access_token'], $pair['refresh_token'], $user->expiresAt);
+                $_SESSION['_merotask_verified_user'] = $user;
                 return $user;
             } catch (SupabaseException $error) {
                 if (in_array($error->httpStatus, [400, 401, 403], true)) {
                     unset($_SESSION['_merotask_tokens']);
+                    unset($_SESSION['_merotask_verified_user']);
                     SessionSecurity::regenerate();
                     throw self::authenticationRequired();
                 }
                 throw new ApiException('Account service is temporarily unavailable.', 'AUTH_VERIFICATION_UNAVAILABLE', 503);
+            } catch (ApiException $error) {
+                if ($error->status() === 401) {
+                    unset($_SESSION['_merotask_tokens']);
+                    unset($_SESSION['_merotask_verified_user']);
+                    SessionSecurity::regenerate();
+                    throw self::authenticationRequired();
+                }
+                throw $error;
             }
         }
+        $cachedUser = $_SESSION['_merotask_verified_user'] ?? null;
+        if ($cachedUser instanceof AuthenticatedUser
+            && $cachedUser->expiresAt === $tokens->expiresAt
+            && $cachedUser->expiresAt > time() + 30
+            && $cachedUser->matchesAccessToken($tokens->accessToken())) {
+            return $cachedUser;
+        }
         try {
-            return self::verifyUser($client, $tokens->accessToken());
+            $user = self::verifyUser($client, $tokens->accessToken());
+            $_SESSION['_merotask_verified_user'] = $user;
+            return $user;
         } catch (ApiException $exception) {
             if ($exception->status() === 401) {
                 unset($_SESSION['_merotask_tokens']);
+                unset($_SESSION['_merotask_verified_user']);
                 SessionSecurity::regenerate();
             }
             throw $exception;

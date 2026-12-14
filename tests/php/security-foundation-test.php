@@ -26,9 +26,14 @@ final class AuthTransportFixture implements SupabaseTransport
     public int $errno = 0;
     public array $calls = [];
     public array $user = ['id' => '123e4567-e89b-42d3-a456-426614174000', 'role' => 'authenticated', 'is_anonymous' => false];
+    public ?array $tokenPair = null;
     public function send(string $url, #[\SensitiveParameter] array $options): array
     {
         $this->calls[] = [$url, $options];
+        if (str_contains($url, '/auth/v1/token?grant_type=refresh_token') && $this->tokenPair !== null) {
+            return ['status' => $this->status, 'errno' => $this->errno,
+                'body' => json_encode($this->tokenPair), 'content_type' => 'application/json'];
+        }
         return ['status' => $this->status, 'errno' => $this->errno,
             'body' => json_encode($this->status === 200 ? $this->user : ['message' => 'sensitive-fixture-detail']), 'content_type' => 'application/json'];
     }
@@ -126,9 +131,11 @@ try {
     $restored = unserialize($serialized);
     security_assert($restored->accessToken() === $access && $restored->refreshToken() === $refresh, 'Server-side token serialization failed.');
     $persistedId = session_id();
+    $verifiedCallCount = count($transport->calls);
     session_write_close();
     SessionSecurity::start();
     security_assert(session_id() === $persistedId && ApiSecurity::requireAuthenticatedUser($client)->id === $user->id, 'Stored credentials did not survive a server-side session reload.');
+    security_assert(count($transport->calls) === $verifiedCallCount, 'A live server-side session repeated remote user verification.');
     $json = json_encode(ApiResponse::success(['context' => $user, 'session' => $_SESSION])->payload());
     ob_start(); var_dump($_SESSION['_merotask_tokens']); $debug = ob_get_clean();
     security_assert(!str_contains($json . $debug, $access) && !str_contains($json . $debug, $refresh), 'Token JSON/debug leakage.');
@@ -138,18 +145,39 @@ try {
     $router->register('POST', 'private', static fn (ApiRequest $request) => ApiResponse::success(['owner' => $request->user()->id]));
     $result = $router->dispatch(new ApiRequest('GET', 'private', ['user_id' => 'victim'], ['user_id' => 'victim']));
     security_assert($result->payload()['data']['owner'] === $user->id, 'Client-supplied owner was trusted.');
+    $verifiedCallCount = count($transport->calls);
+    $router->dispatch(new ApiRequest('GET', 'private'));
+    security_assert(count($transport->calls) === $verifiedCallCount, 'A protected API dispatch repeated remote user verification.');
     $csrf = ApiSecurity::csrfToken();
     security_failure('CSRF_INVALID', static fn () => $router->dispatch(new ApiRequest('POST', 'private', [], ['_csrf' => $csrf])), 403);
     security_failure('CSRF_INVALID', static fn () => $router->dispatch(new ApiRequest('POST', 'private', [], [], ['x-csrf-token' => $csrf, 'sec-fetch-site' => 'cross-site'])), 403);
     security_assert($router->dispatch(new ApiRequest('POST', 'private', [], [], ['x-csrf-token' => $csrf]))->status() === 200, 'Authorized CSRF-protected request failed.');
+    SessionSecurity::start();
+    unset($_SESSION['_merotask_verified_user']);
     $transport->errno = CURLE_OPERATION_TIMEDOUT;
     security_failure('AUTH_VERIFICATION_UNAVAILABLE', static fn () => ApiSecurity::requireAuthenticatedUser($client), 503);
     security_assert(isset($_SESSION['_merotask_tokens']), 'Transient verifier failure discarded refresh credentials.');
     $transport->errno = 0; $transport->status = 401;
+    unset($_SESSION['_merotask_verified_user']);
     security_failure('AUTHENTICATION_REQUIRED', static fn () => ApiSecurity::requireAuthenticatedUser($client), 401);
     security_assert(!isset($_SESSION['_merotask_tokens']), 'Rejected credentials remained authenticated.');
     $transport->status = 200;
+
+    $refreshedAccess = fixture_token(['exp' => time() + 600]);
+    $transport->tokenPair = ['access_token' => $refreshedAccess, 'refresh_token' => 'rotated-refresh-token-security-fixture'];
+    $_SESSION['_merotask_tokens'] = new SessionTokens(fixture_token(['exp' => time() + 10]), 'refresh-token-security-fixture', time() + 10);
+    unset($_SESSION['_merotask_verified_user']);
+    $beforeRefresh = count($transport->calls);
+    $refreshedUser = ApiSecurity::requireAuthenticatedUser($client);
+    security_assert($refreshedUser->id === $user->id && count($transport->calls) === $beforeRefresh + 2, 'An expiring token was not refreshed and verified exactly once.');
+    security_assert($_SESSION['_merotask_tokens']->accessToken() === $refreshedAccess, 'The refreshed access token was not saved to the server session.');
+    $afterRefresh = count($transport->calls);
+    ApiSecurity::requireAuthenticatedUser($client);
+    security_assert(count($transport->calls) === $afterRefresh, 'The refreshed verified session was not reused.');
+    $transport->tokenPair = null;
+
     $_SESSION['_merotask_tokens'] = new SessionTokens(fixture_token(['exp' => time() - 1]), $refresh, time() + 600);
+    unset($_SESSION['_merotask_verified_user']);
     $beforeExpiryCheck = count($transport->calls);
     security_failure('AUTHENTICATION_REQUIRED', static fn () => ApiSecurity::requireAuthenticatedUser($client), 401);
     security_assert(count($transport->calls) === $beforeExpiryCheck, 'Expired token was sent upstream.');

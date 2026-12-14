@@ -242,7 +242,13 @@ final class ApiRouter
     {
     }
 
-    public function register(string $method, string $route, callable $handler, bool $requiresAuthentication = true): void
+    public function register(
+        string $method,
+        string $route,
+        callable $handler,
+        bool $requiresAuthentication = true,
+        bool $requiresSessionLock = false
+    ): void
     {
         $method = strtoupper($method);
         $route = trim($route, '/');
@@ -258,6 +264,7 @@ final class ApiRouter
         $this->routes[$route][$method] = [
             'handler' => $handler,
             'requiresAuthentication' => $requiresAuthentication,
+            'requiresSessionLock' => $requiresSessionLock,
         ];
     }
 
@@ -299,19 +306,24 @@ final class ApiRouter
             ApiSecurity::verifyCsrfToken(is_string($csrfToken) ? $csrfToken : null);
         }
 
-        // Authentication and CSRF have consumed all session state needed by the
-        // router. Keep the verified values available in memory, but let concurrent
-        // requests proceed while a handler performs slow upstream work.
-        if (session_status() === PHP_SESSION_ACTIVE) {
+        // Keep the lock only for handlers that mutate session state, such as the
+        // two-step task import. Other handlers only read in-memory session data.
+        if (!$definition['requiresSessionLock'] && session_status() === PHP_SESSION_ACTIVE) {
             session_write_close();
         }
 
-        $response = ($definition['handler'])($request);
+        try {
+            $response = ($definition['handler'])($request);
 
-        if (!$response instanceof ApiResponse) {
-            throw new \LogicException('API handlers must return an ApiResponse.');
+            if (!$response instanceof ApiResponse) {
+                throw new \LogicException('API handlers must return an ApiResponse.');
+            }
+
+            return $response;
+        } finally {
+            if (session_status() === PHP_SESSION_ACTIVE) {
+                session_write_close();
+            }
         }
-
-        return $response;
     }
 }
