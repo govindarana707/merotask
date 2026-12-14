@@ -2,8 +2,10 @@
 <html lang="en">
 <?php
 $pageTitle = 'Dashboard · MeroTask';
-$pageScripts = ['js/category-select.js', 'js/dashboard.js'];
-$pageStyles = ['css/category-select.css'];
+$sweetAlertVersion = '11.26.27';
+$sweetAlertAssets = 'vendor/sweetalert2/' . $sweetAlertVersion . '/dist/';
+$pageScripts = ['js/category-select.js', $sweetAlertAssets . 'sweetalert2.all.min.js', 'js/confirmation-dialog.js', 'js/dashboard.js'];
+$pageStyles = ['css/category-select.css', $sweetAlertAssets . 'sweetalert2.min.css'];
 include __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'document-head.php';
 ?>
 <body>

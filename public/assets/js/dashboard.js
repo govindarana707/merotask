@@ -23,6 +23,7 @@
     let hourFormatter;
     let activeDate;
     let clockTimer;
+    let taskDeletePending = false;
 
     const authFlash = document.querySelector('[data-auth-toast-flash]');
     if (authFlash) {
@@ -306,22 +307,52 @@
             const action = demoAction.getAttribute('data-demo-action');
             const taskTitle = demoAction.getAttribute('data-task-title');
 
-            if (action === 'delete' && !window.confirm('Delete this task?')) {
-                return;
-            }
             const task = tasks.get(demoAction.closest('[data-task-id]')?.dataset.taskId);
-            if (task && ['start','complete','reopen','delete'].includes(action)) {
+            if (!task) return;
+            if (action === 'delete') {
+                if (taskDeletePending) return;
+                taskDeletePending = true;
+                const dropdown = demoAction.closest('.dropdown');
+                const dropdownTrigger = dropdown?.querySelector('[data-dropdown-trigger]');
+                if (dropdown) closeDropdown(dropdown);
+                try {
+                    const confirmation = await window.MeroConfirm.confirm({
+                        title: 'Delete Task?',
+                        text: 'Are you sure you want to delete this task? This action cannot be undone.',
+                        confirmButtonText: 'Yes, delete it',
+                    });
+                    if (!confirmation.isConfirmed) {
+                        dropdownTrigger?.focus();
+                        return;
+                    }
+                    if (demoAction.disabled) return;
+                    demoAction.disabled = true;
+                    try {
+                        await MeroApi.post('tasks/delete', {id:task.id, revision:task.revision});
+                        window.MeroToast.show('Task deleted successfully.', 'success');
+                        MeroApi.emit('task:deleted');
+                        await loadDashboardData();
+                    } catch (failure) {
+                        showTaskFailure(failure);
+                    } finally {
+                        demoAction.disabled = false;
+                    }
+                } catch (failure) {
+                    showTaskFailure(failure);
+                } finally {
+                    taskDeletePending = false;
+                }
+            } else if (['start','complete','reopen'].includes(action)) {
                 if (demoAction.disabled) return;
                 demoAction.disabled=true;
                 try {
-                    await MeroApi.post(action === 'delete' ? 'tasks/delete' : 'tasks/status', {
+                    await MeroApi.post('tasks/status', {
                         id:task.id,revision:task.revision,status:{start:'in_progress',complete:'completed',reopen:'pending'}[action]
                     });
-                    const successMessage = action === 'delete' ? 'Task deleted successfully.'
-                        : action === 'complete' ? 'Task completed successfully.'
-                            : action === 'reopen' ? 'Task reopened successfully.' : 'Task updated successfully.';
+                    const successMessage = action === 'complete' ? 'Task completed successfully.'
+                        : action === 'reopen' ? 'Task reopened successfully.' : 'Task updated successfully.';
                     window.MeroToast.show(successMessage, 'success');
-                    MeroApi.emit(action === 'delete' ? 'task:deleted' : 'task:updated');
+                    MeroApi.emit('task:updated');
                     await loadDashboardData();
                 } catch (failure) {
                     showTaskFailure(failure);

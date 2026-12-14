@@ -37,6 +37,7 @@ test('Dashboard task successes follow confirmed API responses and data reload st
     assert.match(dashboard, /`Task operation failed: \$\{failure\.message\}`/);
     assert.equal((dashboard.match(/MeroApi\.get\('dashboard\/data'\)/g) || []).length, 1);
     assert.match(dashboard, /if \(!addTaskForm\.reportValidity\(\)[\s\S]*MeroTaskCategorySelect\.validate/);
-    assert.match(dashboard, /window\.confirm\('Delete this task\?'\)/);
+    assert.match(dashboard, /window\.MeroConfirm\.confirm\(/);
+    assert.doesNotMatch(dashboard, /window\.confirm\(/);
     assert.match(dashboard, /aria-busy/);
 });
