@@ -1,0 +1,13 @@
+# Reward shop
+
+The existing Shop UI now saves/edits/archives account-owned rewards, redeems them and marks redemptions used. `shop/list` is a protected GET; save/archive/redeem/use are protected CSRF-checked POST handlers. Archived rewards remain editable and can be made available again. There is no finite inventory, refund, expiration or payment flow.
+
+Redemption runs in one database transaction, sharing the loyalty owner lock. It settles overdue penalties, checks current balance and the confirmed reward price/revision, snapshots the reward name/image/price and inserts the deduction atomically. Insufficient balances cause no partial redemption. A per-user UUID request key makes retries idempotent. Two concurrent purchases cannot spend the same balance. Normal users cannot write redemption or ledger rows directly; public RPCs are invoker wrappers over private definer functions with verified owner checks and explicit execution grants.
+
+Usage is a one-way available-to-used change, preserving original redemption and first-use UTC timestamps. Reward changes and archival never change redemption snapshots. Ordinary requests use publishable keys and verified user tokens.
+
+Images are optional. PHP validates upload size, actual JPEG/PNG/WebP content and pixel limits, decodes with the already available GD extension, scales to 1600 pixels and re-encodes WebP. SVG/executable content is rejected. Generated UUID filenames live under ignored `.runtime/reward-images/<owner>/`, outside the document root. `image.php` requires the verified owner's session and serves only that owner's UUID image path. Replaced/removed images are deleted only when no reward or redemption still references them; uncertain write/network results are checked before cleanup. Retained history images stay accessible to their owner. Back up this private directory along with hosted database data; it is not synchronized between machines.
+
+PHP must allow 5 MB uploads and 8 MB POST bodies. The MeroTask-only Apache sample supplies scoped mod_php values; reload after installation. CLI development servers can use `php -d upload_max_filesize=5M -d post_max_size=8M -S 127.0.0.1:59431 -t public` with explicit development/backend environment selection. Production cookies and hosted Supabase transport retain HTTPS requirements.
+
+Verified: save/edit/archive, private WebP delivery, SVG rejection, cross-user image/data denial, successful redemption and duplicate retry, insufficient balance rejection, immutable name/image history, image preservation after removal and mark-used timestamps. A parallel local RPC test confirmed only one of two 70-LP purchases against 100 LP succeeds; retry keeps the balance at 30 LP. Disposable test histories remain; no owner data was modified.

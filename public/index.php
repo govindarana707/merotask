@@ -113,6 +113,9 @@ if (($_GET['page'] ?? '') === 'loyalty-points') {
 }
 
 if (($_GET['page'] ?? '') === 'shop') {
+    require_once $projectRoot.'/app/Support/Shop.php';
+    try {$shopData=(new \MeroTask\Support\Shop(require $projectRoot.'/config/supabase.php',$currentUser))->snapshot();}
+    catch(Throwable){http_response_code(503);echo 'Unable to load rewards. Please try again.';exit;}
     $activeNav = 'shop';
     require $projectRoot . DIRECTORY_SEPARATOR . 'app' . DIRECTORY_SEPARATOR . 'Views' . DIRECTORY_SEPARATOR . 'shop.php';
     exit;

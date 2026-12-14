@@ -8,6 +8,13 @@ use MeroTask\Support\ApiRouter;
 use MeroTask\Support\ApiSecurity;
 
 return static function (ApiRouter $router): void {
+    require_once dirname(__DIR__).'/Support/Shop.php';
+    foreach(['list','save','archive','redeem','use'] as $operation) {
+        $router->register($operation==='list'?'GET':'POST','shop/'.$operation,static function(ApiRequest $request)use($operation):ApiResponse {
+            $shop=new \MeroTask\Support\Shop(require dirname(__DIR__,2).'/config/supabase.php',$request->user());
+            return ApiResponse::success(match($operation){'list'=>$shop->snapshot(),'save'=>$shop->save($request->body,$request->files),'archive'=>$shop->archive($request->body),'redeem'=>$shop->redeem($request->body),'use'=>$shop->useReward($request->body)});
+        });
+    }
     require_once dirname(__DIR__).'/Support/Recurring.php';
     foreach(['list','save','toggle','delete','sync'] as $operation) {
         $router->register($operation==='list'?'GET':'POST','recurring/'.$operation,static function(ApiRequest $request)use($operation):ApiResponse {

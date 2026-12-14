@@ -6,7 +6,7 @@ $server = $null
 function Assert-Auth($condition, $message) { if (!$condition) { throw $message } }
 try {
     $env:MEROTASK_ENV = 'local'; $env:APP_ENV = 'development'
-    $server = Start-Process (Get-Command php).Source -ArgumentList @('-S','127.0.0.1:59431','-t','public') -WorkingDirectory $root -WindowStyle Hidden -PassThru -RedirectStandardOutput "$root/.runtime/auth-http.stdout.log" -RedirectStandardError "$root/.runtime/auth-http.stderr.log"
+    $server = Start-Process (Get-Command php).Source -ArgumentList @('-d','upload_max_filesize=5M','-d','post_max_size=8M','-S','127.0.0.1:59431','-t','public') -WorkingDirectory $root -WindowStyle Hidden -PassThru -RedirectStandardOutput "$root/.runtime/auth-http.stdout.log" -RedirectStandardError "$root/.runtime/auth-http.stderr.log"
     $base = 'http://127.0.0.1:59431'
     for ($i=0; $i -lt 40; $i++) {
         try { $csrf = Invoke-RestMethod "$base/api.php?route=csrf" -SessionVariable browser; break } catch { Start-Sleep -Milliseconds 100 }
@@ -77,6 +77,44 @@ try {
     Assert-Auth ($crossTask.StatusCode -eq 404) 'Cross-user task deletion accepted.'
     $removed=Invoke-RestMethod "$base/api.php?route=tasks/delete" -Method Post -ContentType application/json -Body (@{id=$savedTask.id;revision=$savedTask.revision}|ConvertTo-Json) -Headers $headers -WebSession $browser
     Assert-Auth ($removed.data.tasks.Count -eq 0) 'Task deletion failed.'
+    $fund=Invoke-RestMethod "$base/api.php?route=tasks/save" -Method Post -ContentType application/json -Body (@{title='Shop Funding';due_date=$today;completion_reward=40}|ConvertTo-Json) -Headers $headers -WebSession $browser
+    $fundTask=$fund.data.tasks[0]
+    $fund=Invoke-RestMethod "$base/api.php?route=tasks/status" -Method Post -ContentType application/json -Body (@{id=$fundTask.id;revision=$fundTask.revision;status='completed'}|ConvertTo-Json) -Headers $headers -WebSession $browser
+    $fundTask=$fund.data.tasks[0]
+    $null=Invoke-RestMethod "$base/api.php?route=tasks/delete" -Method Post -ContentType application/json -Body (@{id=$fundTask.id;revision=$fundTask.revision}|ConvertTo-Json) -Headers $headers -WebSession $browser
+    & php -r '$img=imagecreatetruecolor(2,2);imagepng($img,".runtime/reward-test.png");imagedestroy($img);'
+    [IO.File]::WriteAllText("$root/.runtime/reward-invalid.svg",'<svg xmlns="http://www.w3.org/2000/svg"></svg>')
+    $invalidImage=Invoke-WebRequest "$base/api.php?route=shop/save" -Method Post -Form @{name='Bad Image';price='10';category='Other';image=Get-Item "$root/.runtime/reward-invalid.svg"} -Headers $headers -WebSession $browser -SkipHttpErrorCheck
+    Assert-Auth ($invalidImage.StatusCode -eq 422) 'SVG image accepted.'
+    $reward=Invoke-RestMethod "$base/api.php?route=shop/save" -Method Post -Form @{name='Workflow Reward';price='10';category='Other';image=Get-Item "$root/.runtime/reward-test.png"} -Headers $headers -WebSession $browser
+    $rewardId=$reward.data.id
+    $inventory=Invoke-RestMethod "$base/api.php?route=shop/list" -WebSession $browser
+    $rewardRow=$inventory.data.rewards[0];$imageUrl=$rewardRow.image_url
+    $shopPage=Invoke-WebRequest "$base/index.php?page=shop" -WebSession $browser
+    Assert-Auth ($shopPage.Content -match 'Workflow Reward' -and $shopPage.Content -notmatch 'Fatal error') 'Saved reward shop SSR failed.'
+    $imageResponse=Invoke-WebRequest "$base$imageUrl" -WebSession $browser
+    Assert-Auth ($imageResponse.StatusCode -eq 200 -and $imageResponse.Headers['Content-Type'] -eq 'image/webp') 'Authenticated image read failed.'
+    $otherImage=Invoke-WebRequest "$base$imageUrl" -WebSession $otherBrowser -SkipHttpErrorCheck
+    Assert-Auth ($otherImage.StatusCode -eq 404) 'Cross-user reward image exposed.'
+    $requestId=[guid]::NewGuid().ToString()
+    $redeemBody=@{id=$rewardId;price=10;revision=$rewardRow.revision;request_id=$requestId}|ConvertTo-Json
+    $redemption=Invoke-RestMethod "$base/api.php?route=shop/redeem" -Method Post -ContentType application/json -Body $redeemBody -Headers $headers -WebSession $browser
+    $retry=Invoke-RestMethod "$base/api.php?route=shop/redeem" -Method Post -ContentType application/json -Body $redeemBody -Headers $headers -WebSession $browser
+    Assert-Auth ($redemption.data.id -eq $retry.data.id -and $retry.data.balance -eq 27) 'Redemption idempotency or deduction failed.'
+    $used=Invoke-RestMethod "$base/api.php?route=shop/use" -Method Post -ContentType application/json -Body (@{id=$redemption.data.id}|ConvertTo-Json) -Headers $headers -WebSession $browser
+    $inventory=Invoke-RestMethod "$base/api.php?route=shop/list" -WebSession $browser
+    Assert-Auth ($inventory.data.redemptions[0].usage_status -eq 'used' -and $null -ne $inventory.data.redemptions[0].used_at) 'Reward usage failed.'
+    $editReward=Invoke-RestMethod "$base/api.php?route=shop/save" -Method Post -ContentType application/json -Body (@{id=$rewardId;revision=$rewardRow.revision;name='Edited Reward';price=100;category='Other';remove_image='1'}|ConvertTo-Json) -Headers $headers -WebSession $browser
+    $inventory=Invoke-RestMethod "$base/api.php?route=shop/list" -WebSession $browser
+    $rewardRow=$inventory.data.rewards[0]
+    Assert-Auth ($inventory.data.redemptions[0].reward_name -eq 'Workflow Reward' -and $inventory.data.redemptions[0].image_url -eq $imageUrl) 'Redemption snapshot was modified.'
+    $retainedImage=Invoke-WebRequest "$base$imageUrl" -WebSession $browser
+    Assert-Auth ($retainedImage.StatusCode -eq 200) 'Referenced redemption image was removed.'
+    $insufficient=Invoke-WebRequest "$base/api.php?route=shop/redeem" -Method Post -ContentType application/json -Body (@{id=$rewardId;price=100;revision=$rewardRow.revision;request_id=[guid]::NewGuid().ToString()}|ConvertTo-Json) -Headers $headers -WebSession $browser -SkipHttpErrorCheck
+    Assert-Auth ($insufficient.StatusCode -eq 409) 'Insufficient-balance redemption accepted.'
+    $otherShop=Invoke-RestMethod "$base/api.php?route=shop/list" -WebSession $otherBrowser
+    Assert-Auth ($otherShop.data.rewards.Count -eq 0 -and $otherShop.data.redemptions.Count -eq 0) 'Cross-user shop data exposed.'
+    $null=Invoke-RestMethod "$base/api.php?route=shop/archive" -Method Post -ContentType application/json -Body (@{id=$rewardId;revision=$rewardRow.revision}|ConvertTo-Json) -Headers $headers -WebSession $browser
     $settingsSql="insert into public.user_settings(user_id,timezone) select id,'UTC' from auth.users where email='$email';"
     $settingsOutput=$settingsSql|docker exec -i supabase_db_merotask-local psql -U postgres -d postgres -v ON_ERROR_STOP=1 -q 2>&1
     Assert-Auth ($LASTEXITCODE -eq 0) 'Test timezone configuration failed.'
@@ -110,7 +148,7 @@ try {
     Assert-Auth ($occurrences.data.tasks.Count -eq 3 -and @($occurrences.data.tasks|Where-Object title -ne 'Catch-up Routine').Count -eq 0) 'Routine edit/delete changed historical tasks.'
     $routinePoints=Invoke-RestMethod "$base/api.php?route=loyalty/sync" -Method Post -ContentType application/json -Body '{}' -Headers $headers -WebSession $browser
     $expectedPenalty=if([DateTime]::UtcNow.Hour -ge 9){3}else{2}
-    Assert-Auth ($routinePoints.data.balance -eq (-3-$expectedPenalty)) 'Generated occurrence loyalty penalties failed.'
+    Assert-Auth ($routinePoints.data.balance -eq (27-$expectedPenalty)) 'Generated occurrence loyalty penalties failed.'
     foreach($occurrence in $occurrences.data.tasks){$null=Invoke-RestMethod "$base/api.php?route=tasks/delete" -Method Post -ContentType application/json -Body (@{id=$occurrence.id;revision=$occurrence.revision}|ConvertTo-Json) -Headers $headers -WebSession $browser}
     $null = Invoke-RestMethod "$base/api.php?route=auth/logout" -Method Post -ContentType application/json -Body '{}' -Headers $otherHeaders -WebSession $otherBrowser
     $today = [TimeZoneInfo]::ConvertTimeBySystemTimeZoneId([DateTimeOffset]::UtcNow,'Asia/Kathmandu').ToString('yyyy-MM-dd')

@@ -7,6 +7,7 @@ require_once dirname(__DIR__, 2) . '/app/Views/helpers.php';
 require_once dirname(__DIR__, 2) . '/app/Support/Auth.php';
 require_once dirname(__DIR__, 2) . '/app/Support/Tasks.php';
 require_once dirname(__DIR__, 2) . '/app/Support/Recurring.php';
+require_once dirname(__DIR__, 2) . '/app/Support/Shop.php';
 
 putenv('MEROTASK_ENV=hosted');
 $client = require dirname(__DIR__, 2) . '/config/supabase.php';
@@ -48,9 +49,18 @@ try {
     $recurring->delete(['id'=>$routines[0]['id'],'revision'=>$routines[0]['revision']]);
     if(count($tasks->all())!==2)throw new RuntimeException();
     foreach($tasks->all() as $task)$tasks->delete(['id'=>$task['id'],'revision'=>$task['revision']]);
+    $fund=$tasks->save(['title'=>'Disposable Shop Funding','due_date'=>$today,'completion_reward'=>20]);
+    $fund=$tasks->status(['id'=>$fund[0]['id'],'revision'=>$fund[0]['revision'],'status'=>'completed']);
+    $tasks->delete(['id'=>$fund[0]['id'],'revision'=>$fund[0]['revision']]);
+    $shop=new \MeroTask\Support\Shop($client,$user);
+    $reward=$shop->save(['name'=>'Disposable Hosted Reward','price'=>5,'category'=>'Other']);
+    $request=['id'=>$reward['id'],'price'=>5,'revision'=>0,'request_id'=>'20000000-0000-4000-8000-000000000001'];
+    $redemption=$shop->redeem($request);$retry=$shop->redeem($request);
+    if($redemption['id']!==$retry['id']||$retry['balance']!==15)throw new RuntimeException();
+    $shop->useReward(['id'=>$redemption['id']]);$shop->archive(['id'=>$reward['id'],'revision'=>0]);
     $out = $auth->logout();
     if (!$out['remote_revoked']) throw new RuntimeException();
-    echo "Hosted registration, identity, login, refresh, task create/complete/delete and logout passed. Disposable Auth account retained; task fixture removed.\n";
+    echo "Hosted Auth/refresh, tasks, recurring catch-up and shop redemption/retry/use passed. Task/routine fixtures removed; disposable Auth and reward/ledger history retained.\n";
 } catch (Throwable) {
     fwrite(STDERR, "Hosted Auth workflow failed; no credentials or provider details displayed.\n");
     exit(1);

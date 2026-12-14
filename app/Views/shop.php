@@ -2,10 +2,10 @@
 
 $pageTitle = 'Reward Shop · MeroTask';
 $pageScripts = ['js/reward-shop.js'];
-$shopBalance = null;
-$availableRewards = [];
-$myRewards = [];
-$redemptionHistory = [];
+$shopBalance = $loyaltyData['balance'];
+$availableRewards = $shopData['rewards'];
+$myRewards = $shopData['redemptions'];
+$redemptionHistory = $shopData['redemptions'];
 $rewardCategories = [
     'Food and Drinks',
     'Entertainment',
@@ -37,7 +37,7 @@ $rewardCategories = [
             </div>
         </section>
 
-        <p class="shop-data-note" role="note">Rewards, points, and redemptions are not connected to saved data yet. Changes in this interface are not saved.</p>
+        <p class="shop-data-note" role="note">Rewards and redemptions are saved to your account. Redemption deducts points immediately.</p>
 
         <div class="shop-tabs" role="tablist" aria-label="Reward Shop sections">
             <button class="shop-tabs__tab is-active" id="available-tab" type="button" role="tab" aria-selected="true" aria-controls="available-panel" data-shop-tab="available">Available Rewards</button>
@@ -81,6 +81,7 @@ $rewardCategories = [
                         class="reward-card"
                         data-reward-card
                         data-reward-id="<?= e($rewardId) ?>"
+                        data-reward-revision="<?= e($reward['revision']) ?>"
                         data-reward-name="<?= e($rewardName) ?>"
                         data-reward-description="<?= e($rewardDescription) ?>"
                         data-reward-category="<?= e($rewardCategory) ?>"
@@ -119,9 +120,10 @@ $rewardCategories = [
                                     class="button <?= $insufficientBalance ? 'button--neutral' : 'button--primary' ?> reward-card__redeem"
                                     type="button"
                                     data-redeem-reward
+                                    <?= $reward['status']==='archived' ? 'disabled' : '' ?>
                                     <?= $shopBalance === null ? 'disabled title="Points balance is unavailable"' : '' ?>
                                     <?= $insufficientBalance ? 'aria-label="View ' . e($rewardName) . ': not enough Loyalty Points"' : '' ?>
-                                ><?= $insufficientBalance ? 'Insufficient points' : 'Redeem' ?></button>
+                                ><?= $reward['status']==='archived' ? 'Archived' : ($insufficientBalance ? 'Insufficient points' : 'Redeem') ?></button>
                             </div>
                             <?php if ($shopBalance === null): ?>
                                 <p class="reward-card__availability">Points balance unavailable</p>
@@ -151,7 +153,7 @@ $rewardCategories = [
                 <div class="my-rewards-list">
                     <?php foreach ($myRewards as $myReward): ?>
                         <?php $myRewardImage = (string) ($myReward['image_url'] ?? ''); ?>
-                        <article class="my-reward" data-fallback-card>
+                        <article class="my-reward" data-fallback-card data-redemption-id="<?= e($myReward['id']) ?>">
                             <div class="my-reward__image">
                                 <?php if ($myRewardImage !== ''): ?>
                                     <img src="<?= e($myRewardImage) ?>" alt="<?= e($myReward['name']) ?>" loading="lazy" data-fallback-image>
@@ -227,6 +229,7 @@ $rewardCategories = [
         </div>
         <form class="task-dialog__body reward-form" id="reward-form" method="dialog" novalidate>
             <input type="hidden" name="reward_id" value="">
+            <input type="hidden" name="revision" value="0">
             <input type="hidden" name="remove_image" value="0" data-remove-image-flag>
             <div class="reward-form__field">
                 <label for="reward-name">Reward name</label>
@@ -281,7 +284,7 @@ $rewardCategories = [
         </form>
     </dialog>
 
-    <dialog class="task-dialog reward-dialog reward-confirmation" id="redemption-dialog" aria-labelledby="redemption-title" data-persistence="unavailable">
+    <dialog class="task-dialog reward-dialog reward-confirmation" id="redemption-dialog" aria-labelledby="redemption-title">
         <div class="task-dialog__header">
             <h2 class="task-dialog__title" id="redemption-title">Confirm Redemption</h2>
             <button class="button button--neutral" type="button" data-close-redemption>Cancel</button>

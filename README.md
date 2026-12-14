@@ -1,6 +1,6 @@
 # MeroTask
 
-A lightweight personal task manager built with Core PHP, Supabase/PostgreSQL, HTML, CSS, and vanilla JavaScript. Authentication, the dashboard, categories, task management, loyalty points and recurring tasks are connected; later features remain previews.
+A lightweight personal task manager built with Core PHP, Supabase/PostgreSQL, HTML, CSS, and vanilla JavaScript. Authentication, the dashboard, categories, task management, loyalty points, recurring tasks and the reward shop are connected; later features remain previews.
 
 Development now follows the owner's [functionality-first strategy](docs/development-strategy.md): connect and verify one real feature at a time, beginning with login/registration/logout. Non-blocking foundation cleanup is deferred. The earlier verification report remains a historical record.
 
@@ -30,7 +30,7 @@ Tasks also includes a bulk import dialog with a downloadable Excel template, loc
 
 The Loyalty Points page and task reward/penalty settings are connected. See [loyalty backend](docs/loyalty-backend.md) for owner-approved rules, transaction guarantees and on-use overdue settlement.
 
-The Reward Shop, reward editor, and image previews are also UI-only. Rewards, images, balances, redemptions, and usage updates are not saved; backend requirements are documented in `docs/reward-shop-backend-requirements.md`.
+The Reward Shop saves rewards and private images, deducts points atomically on redemption and tracks usage. See [shop backend](docs/shop-backend.md).
 
 Categories and task category selectors use the shared static preview list. Add, edit, and delete actions are temporary, do not persist, and do not propagate between pages; category backend integration remains pending in `docs/category-management-ui.md`.
 

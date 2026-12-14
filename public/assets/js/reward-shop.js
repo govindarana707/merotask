@@ -33,6 +33,12 @@
     let previewObjectUrl = null;
     let imageSelectionToken = 0;
     let feedbackTimeout;
+    let selectedRedemption=null;
+    function requestId(){
+        const bytes=crypto.getRandomValues(new Uint8Array(16));bytes[6]=(bytes[6]&15)|64;bytes[8]=(bytes[8]&63)|128;
+        const hex=[...bytes].map(value=>value.toString(16).padStart(2,'0')).join('');
+        return `${hex.slice(0,8)}-${hex.slice(8,12)}-${hex.slice(12,16)}-${hex.slice(16,20)}-${hex.slice(20)}`;
+    }
 
     function readCurrentBalance() {
         return shop.dataset.pointsBalance === '' ? null : Number(shop.dataset.pointsBalance);
@@ -132,6 +138,7 @@
             rewardEditorTitle.textContent = 'Edit Reward';
             rewardSubmit.textContent = 'Save changes';
             rewardForm.elements.reward_id.value = card.dataset.rewardId;
+            rewardForm.elements.revision.value = card.dataset.rewardRevision;
             rewardForm.elements.name.value = card.dataset.rewardName;
             rewardForm.elements.description.value = card.dataset.rewardDescription;
             rewardForm.elements.price.value = card.dataset.rewardPrice;
@@ -261,6 +268,7 @@
     }
 
     function openRedemption(card) {
+        selectedRedemption={id:card.dataset.rewardId,price:Number(card.dataset.rewardPrice),revision:Number(card.dataset.rewardRevision),request_id:requestId()};
         const name = card.dataset.rewardName;
         const price = Number(card.dataset.rewardPrice);
         const nameElement = document.querySelector('[data-redemption-name]');
@@ -282,8 +290,8 @@
             ? 'Your balance cannot be checked because Loyalty Points are not connected.'
             : hasInsufficientBalance
                 ? `You need ${(price - balance).toLocaleString()} more LP.`
-                : 'Redemption is unavailable until Shop storage is connected.';
-        confirmButton.disabled = true;
+                : 'Confirm to redeem this reward and deduct its points.';
+        confirmButton.disabled = balance===null||hasInsufficientBalance;
 
         if (imageSource !== '') {
             redemptionImage.src = imageSource;
@@ -362,20 +370,24 @@
 
     document.querySelector('[data-replace-image]').addEventListener('click', () => rewardImageInput.click());
     document.querySelector('[data-remove-image]').addEventListener('click', () => clearImagePreview());
-    rewardForm.addEventListener('submit', (event) => {
+    rewardForm.addEventListener('submit', async (event) => {
         event.preventDefault();
 
         if (!rewardForm.reportValidity() || !imageError.hidden) {
             return;
         }
 
-        formNotice.textContent = rewardForm.elements.reward_id.value === ''
-            ? 'Reward not saved: reward data and image storage are not connected yet.'
-            : 'Changes not saved: reward data and image storage are not connected yet.';
-        formNotice.hidden = false;
+        if(rewardSubmit.disabled)return;rewardSubmit.disabled=true;
+        try{await MeroApi.post('shop/save',new FormData(rewardForm));MeroApi.emit('reward:updated');window.location.reload();}
+        catch(error){formNotice.textContent=error.message;formNotice.hidden=false;rewardSubmit.disabled=false;}
+    });
+    document.querySelector('[data-confirm-redemption]').addEventListener('click',async(event)=>{
+        const button=event.currentTarget;if(button.disabled||!selectedRedemption)return;button.disabled=true;
+        try{await MeroApi.post('shop/redeem',selectedRedemption);MeroApi.emit('reward:redeemed');window.location.reload();}
+        catch(error){redemptionMessage.textContent=error.message;button.disabled=false;}
     });
 
-    shop.addEventListener('click', (event) => {
+    shop.addEventListener('click', async (event) => {
         const target = event.target;
 
         if (!(target instanceof Element)) {
@@ -402,7 +414,9 @@
             if (action.dataset.rewardAction === 'edit') {
                 openRewardEditor(card);
             } else {
-                showFeedback('This reward was not archived. Shop storage is not connected yet.');
+                if(action.disabled)return;action.disabled=true;
+                try{await MeroApi.post('shop/archive',{id:card.dataset.rewardId,revision:Number(card.dataset.rewardRevision)});MeroApi.emit('reward:updated');window.location.reload();}
+                catch(error){showFeedback(error.message);action.disabled=false;}
             }
             return;
         }
@@ -415,7 +429,9 @@
         }
 
         if (target.closest('[data-mark-used]')) {
-            showFeedback('Usage status was not changed. Reward tracking is not connected yet.');
+            const button=target.closest('[data-mark-used]');if(button.disabled)return;button.disabled=true;
+            try{await MeroApi.post('shop/use',{id:button.closest('[data-redemption-id]').dataset.redemptionId});MeroApi.emit('reward:updated');window.location.reload();}
+            catch(error){showFeedback(error.message);button.disabled=false;}
             return;
         }
 

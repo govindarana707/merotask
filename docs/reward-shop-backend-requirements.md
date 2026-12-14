@@ -1,5 +1,7 @@
 # Reward Shop: Backend Requirements
 
+Implemented: [shop backend](shop-backend.md) describes the saved workflow, image storage, transaction guarantees and verification. The preview-only statements below are historical context.
+
 The Reward Shop is a UI-only foundation. Reward records, image files, Loyalty Points, redemptions, and usage changes are not persisted.
 
 Before enabling these flows, implement and review:

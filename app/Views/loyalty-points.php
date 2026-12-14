@@ -52,7 +52,7 @@ include __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'docu
                     <thead>
                         <tr>
                             <th scope="col">Date and time</th>
-                            <th scope="col">Task name</th>
+                            <th scope="col">Task / reward</th>
                             <th scope="col">Transaction type</th>
                             <th scope="col">Points</th>
                             <th scope="col">Balance after transaction</th>

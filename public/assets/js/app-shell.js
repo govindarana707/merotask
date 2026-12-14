@@ -9,6 +9,8 @@
                 const recurring=await MeroApi.post('recurring/sync',{});
                 const result=await MeroApi.post('loyalty/sync',{});
                 document.querySelectorAll('[data-loyalty-balance]').forEach(node=>node.textContent=new Intl.NumberFormat().format(result.data.balance)+' LP');
+                const shop=document.querySelector('.reward-shop-page');
+                if(shop){shop.dataset.pointsBalance=String(result.data.balance);shop.querySelector('.shop-balance strong').textContent=new Intl.NumberFormat().format(result.data.balance)+' LP';}
                 const history=document.querySelector('[data-loyalty-history-count]');
                 if((history && Number(history.dataset.loyaltyHistoryCount)!==result.data.count) || recurring.data.generated>0) window.location.reload();
             } catch(error){MeroUi.showToast(error.message);}
