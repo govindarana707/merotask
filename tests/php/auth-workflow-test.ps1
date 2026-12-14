@@ -158,8 +158,9 @@ try {
     Assert-Auth (($created | ConvertTo-Json -Depth 8) -notmatch 'access_token|refresh_token|sb_publishable') 'Response leaked credentials.'
     $page = Invoke-WebRequest "$base/index.php?page=dashboard" -WebSession $browser
     Assert-Auth ($page.Content -match 'Workflow Test') 'Verified account page failed.'
-    Assert-Auth ($page.Content -match 'Workflow Today' -and $page.Content -match 'Workflow Overdue' -and $page.Content -notmatch 'NATIJA development') 'Dashboard did not use owned database records.'
-    Assert-Auth ($page.Content -match 'Workflow Renamed') 'Dashboard category join failed.'
+    Assert-Auth ($page.Content -match 'id="dashboard-data" aria-busy="true"' -and $page.Content -notmatch 'Workflow Today|Workflow Overdue|>0 LP') 'Dashboard did not render a data-neutral loading shell.'
+    $dashboardData = Invoke-RestMethod "$base/api.php?route=dashboard/data" -WebSession $browser
+    Assert-Auth ($dashboardData.data.html -match 'Workflow Today' -and $dashboardData.data.html -match 'Workflow Overdue' -and $dashboardData.data.html -match 'Workflow Renamed') 'Dashboard data endpoint did not return owned tasks and categories.'
     $csvPath="$root/.runtime/workflow-import.csv"
     $csvRows=@('Task Name,Description (optional),Category,Due Date,Due Time (optional),Priority,LP Reward,LP Penalty',
         "Workflow Imported,Imported description,Workflow Renamed,$utcToday,,Medium,5,1",
@@ -206,7 +207,8 @@ try {
     $changedImport=Invoke-WebRequest "$base/api.php?route=task-import/confirm" -Method Post -ContentType application/json -Body (@{batch_id=$revalidation.data.batch_id}|ConvertTo-Json) -Headers $headers -WebSession $browser -SkipHttpErrorCheck
     Assert-Auth ($changedImport.StatusCode -eq 409) 'Import did not revalidate category ownership before commit.'
     $page = Invoke-WebRequest "$base/index.php?page=dashboard" -WebSession $browser
-    Assert-Auth ($page.Content -match 'Workflow Today' -and $page.Content -match 'Uncategorized') 'Category deletion lost tasks.'
+    $dashboardData = Invoke-RestMethod "$base/api.php?route=dashboard/data" -WebSession $browser
+    Assert-Auth ($page.Content -match 'id="dashboard-data" aria-busy="true"' -and $dashboardData.data.html -match 'Workflow Today' -and $dashboardData.data.html -match 'Uncategorized') 'Category deletion lost tasks or Dashboard used stale data.'
 
     $navigationSamples = @{}
     $remoteUserChecks = 0

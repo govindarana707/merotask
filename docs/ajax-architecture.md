@@ -1,6 +1,6 @@
 # AJAX architecture
 
-MeroTask remains a server-rendered PHP application. The shared API client uses the native Fetch API for future asynchronous operations; it does not replace page navigation or create persistence for preview-only modules.
+MeroTask remains a server-rendered PHP application. The shared API client uses the native Fetch API for same-origin asynchronous operations where they keep remote data reads out of the initial document response; it does not replace page navigation or create persistence for preview-only modules.
 
 PHP now has an independent server-side [Supabase connection foundation](supabase-connection.md). No business route or authentication flow uses it yet. Future handlers must retain this document's response, CSRF, ownership and idempotency requirements.
 
@@ -46,11 +46,11 @@ Validation errors use HTTP 422 and field-name keys whose values are arrays of me
 
 ## Security and identity
 
-Login/register/logout now use public (authentication-exempt), CSRF-protected POST handlers under `auth/`. Application pages require the verified session. See [authentication](authentication.md); earlier foundation-only scope statements below are historical.
+Login, registration, and logout use public (authentication-exempt), CSRF-protected POST handlers under `auth/`. Application pages require the verified session. See [authentication](authentication.md); earlier foundation-only scope statements below are historical.
 
 The CSRF endpoint uses a dedicated project/environment session with strict cookie-only IDs, HttpOnly, SameSite=Lax and base-path cookie scope. Hosted session operations require HTTPS/Secure cookies; explicit loopback development mode permits HTTP. Private storage, expiry, regeneration and rotation are described in [security foundation](security-foundation.md). Mutations require the header token; body-only tokens and browser cross-site mutations are rejected.
 
-No login/register flow is implemented. Protected routes require a server-held token verified through Supabase Auth and expose the validated UUID via `$request->user()->id`. Bare integer/UUID session identities, client owner fields and editable metadata never authenticate a request. Authentication failures return 401; temporary verification failures return generic 503. Future handlers still require ownership checks and RLS. Do not register public business routes or put credentials/tokens/trusted balances in client code. Token objects redact JSON/debug output, and unexpected failures use fixed error output/log messages.
+The CSRF endpoint creates or reuses a token in the dedicated project/environment session. Protected routes require a server-held token verified through Supabase Auth and expose the validated UUID via `$request->user()->id`. Bare integer/UUID session identities, client owner fields and editable metadata never authenticate a request. Authentication failures return 401; temporary verification failures return generic 503. Business-data handlers must retain ownership checks and RLS. Do not register public business routes or put credentials/tokens/trusted balances in client code. Token objects redact JSON/debug output, and unexpected failures use fixed error output/log messages.
 
 ## Shared UI and events
 
@@ -67,13 +67,14 @@ Use `textContent` or escaped server-rendered output for user-controlled text. Ke
 
 ## Integration status
 
-Implemented API endpoint:
+Implemented API endpoints:
 
 | Method and route | Purpose |
 | --- | --- |
 | `GET api.php?route=csrf` | Create/reuse a session CSRF token for same-origin requests. |
+| `GET api.php?route=dashboard/data` | Return the authenticated Dashboard's current tasks, categories, live points balance, configured timezone, and server-rendered data fragment. |
 
-No task, recurring-task, Loyalty Points, Reward Shop, profile, or settings API handlers currently exist. Their interfaces remain previews; the shared client and UI helpers are available, but those modules are not connected to simulated or non-persistent “successful” operations.
+The Dashboard shell is server-rendered and its authenticated read-only data request uses this endpoint. Protected data continues to come from the verified session and owner-scoped Supabase queries; the shell uses loading states until current values arrive.
 
 Reports also remains a UI-only preview. Its server-rendered fixtures, local filters and temporary sample records use no report API, persistence or mutation events. PDF generation, protected storage/downloads and user-confirmed native file sharing remain future work; see `reports-ui.md`.
 

@@ -7,6 +7,7 @@ use MeroTask\Support\ApiResponse;
 use MeroTask\Support\ApiRouter;
 use MeroTask\Support\ApiSecurity;
 use MeroTask\Support\SupabaseHttpClient;
+use MeroTask\Support\SupabaseException;
 
 return static function (ApiRouter $router, ?SupabaseHttpClient $supabase = null): void {
     $client = static function () use (&$supabase): SupabaseHttpClient {
@@ -34,6 +35,87 @@ return static function (ApiRouter $router, ?SupabaseHttpClient $supabase = null)
     // Keep application data routes behind the feature flag without removing their implementations.
     $features = require dirname(__DIR__, 2) . '/config/features.php';
     if (!$features['application_data']) return;
+
+    $router->register('GET', 'dashboard/data', static function (ApiRequest $request) use ($client): ApiResponse {
+        require_once dirname(__DIR__) . '/Support/Tasks.php';
+        require_once dirname(__DIR__) . '/Support/Categories.php';
+        require_once dirname(__DIR__) . '/Support/Loyalty.php';
+        require_once dirname(__DIR__) . '/Support/UserSettings.php';
+        require_once dirname(__DIR__, 2) . '/app/Views/helpers.php';
+
+        $user = $request->user();
+        $supabaseClient = $client();
+        $preferences = $_SESSION['_merotask_preferences'] ?? null;
+        $timezoneCached = is_array($preferences) && ($preferences['user_id'] ?? null) === $user->id
+            && in_array($preferences['timezone'] ?? null, \MeroTask\Support\UserSettings::TIMEZONES, true);
+        try {
+            $tasks = (new \MeroTask\Support\Tasks($supabaseClient, $user))->all();
+            $categories = (new \MeroTask\Support\Categories($supabaseClient, $user))->all();
+            $balance = (new \MeroTask\Support\Loyalty($supabaseClient, $user))->balance();
+            $timezone = $timezoneCached
+                ? $preferences['timezone']
+                : (new \MeroTask\Support\UserSettings($supabaseClient, $user))->get()['timezone'];
+        } catch (SupabaseException) {
+            throw new \MeroTask\Support\ApiException(
+                'Unable to load dashboard data. Please try again.',
+                'DASHBOARD_UNAVAILABLE',
+                503
+            );
+        }
+
+        // Reopen only after upstream reads finish. Confirm logout/session invalidation won any race,
+        // and persist a newly fetched timezone without holding the PHP lock during network work.
+        \MeroTask\Support\SessionSecurity::start();
+        try {
+            $sessionUser = \MeroTask\Support\ApiSecurity::requireAuthenticatedUser($supabaseClient);
+            if ($sessionUser->id !== $user->id) throw \MeroTask\Support\ApiSecurity::authenticationRequired();
+            if (!$timezoneCached) {
+                $_SESSION['_merotask_preferences'] = ['user_id' => $user->id, 'timezone' => $timezone];
+            }
+        } finally {
+            if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
+        }
+
+        $GLOBALS['userTimezone'] = $timezone;
+        $userTimezone = $timezone;
+        $demoCategories = $categories;
+        $categoryIconsByName = array_column($categories, 'icon', 'name');
+        $categoryIconsByName['Uncategorized'] = 'layers';
+        $today = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))
+            ->setTimezone(new \DateTimeZone($timezone))->setTime(0, 0);
+        $todayTasks = array_values(array_filter(
+            $tasks,
+            static fn (array $task): bool => $task['due_date'] === $today->format('Y-m-d')
+        ));
+        $statusOrder = ['in_progress' => 0, 'pending' => 1, 'completed' => 2];
+        usort($todayTasks, static fn (array $first, array $second): int => $statusOrder[$first['status']] <=> $statusOrder[$second['status']]);
+        $overdueTasks = array_values(array_filter($tasks, static fn (array $task): bool => task_is_overdue($task, $today)));
+        usort($overdueTasks, static fn (array $first, array $second): int => strcmp($first['due_date'], $second['due_date']));
+        $upcomingTasks = array_values(array_filter(
+            $tasks,
+            static fn (array $task): bool => $task['status'] !== 'completed' && $task['due_date'] > $today->format('Y-m-d')
+        ));
+        usort($upcomingTasks, static fn (array $first, array $second): int => strcmp($first['due_date'], $second['due_date']));
+        $todayTaskCount = count($todayTasks);
+        $completedTodayCount = count(array_filter($todayTasks, static fn (array $task): bool => $task['status'] === 'completed'));
+        $progressPercent = $todayTaskCount === 0 ? 0 : (int) round($completedTodayCount / $todayTaskCount * 100);
+        $summaryCards = [
+            ['key'=>'pending','label'=>'Pending','value'=>count(array_filter($todayTasks, static fn (array $task): bool => $task['status'] === 'pending')),'icon'=>'clock'],
+            ['key'=>'overdue','label'=>'Overdue','value'=>count($overdueTasks),'icon'=>'warning'],
+            ['key'=>'completed','label'=>'Completed','value'=>$completedTodayCount,'icon'=>'check-circle'],
+        ];
+        ob_start();
+        require dirname(__DIR__, 2) . '/app/Views/partials/dashboard-data.php';
+        $html = ob_get_clean();
+        if (!is_string($html)) throw new \RuntimeException('Unable to render dashboard data.');
+        return ApiResponse::success([
+            'html' => $html,
+            'tasks' => $tasks,
+            'categories' => $categories,
+            'balance' => $balance,
+            'timezone' => $timezone,
+        ]);
+    });
 
     require_once dirname(__DIR__).'/Support/TaskImport.php';
     $router->register('POST','task-import/preview',static function(ApiRequest $request) use ($client):ApiResponse {

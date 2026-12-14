@@ -52,20 +52,30 @@ try {
 $features = require $projectRoot . '/config/features.php';
 $applicationDataEnabled = $features['application_data'];
 $automaticSyncEnabled = $applicationDataEnabled && $features['automatic_sync'];
-// Preferences affect the clock even while business features are inactive. Read once per
-// verified user's PHP session, rather than paying for a remote query on every page.
+$page = $_GET['page'] ?? 'dashboard';
+$dashboardDataLoading = $applicationDataEnabled && $page === 'dashboard';
+// Reuse timezone preferences from this verified session. The Dashboard resolves a
+// cache miss in its data request so settings do not block the initial shell.
+require_once $projectRoot . '/app/Support/UserSettings.php';
 $preferences = $_SESSION['_merotask_preferences'] ?? null;
-if (!is_array($preferences) || ($preferences['user_id'] ?? null) !== $currentUser->id) {
-    require_once $projectRoot . '/app/Support/UserSettings.php';
+$userTimezoneResolved = is_array($preferences)
+    && ($preferences['user_id'] ?? null) === $currentUser->id
+    && in_array($preferences['timezone'] ?? null, \MeroTask\Support\UserSettings::TIMEZONES, true);
+if (!$userTimezoneResolved && $dashboardDataLoading) {
+    // Keep the shell independent of preference lookups; its clock stays in a loading
+    // state until the Dashboard data response supplies the verified preference.
+    $userTimezone = 'Asia/Kathmandu';
+} elseif (!$userTimezoneResolved) {
     try {
         $settings = (new \MeroTask\Support\UserSettings($supabaseClient, $currentUser))->get();
         $preferences = ['user_id' => $currentUser->id, 'timezone' => $settings['timezone']];
         $_SESSION['_merotask_preferences'] = $preferences;
+        $userTimezoneResolved = true;
     } catch (Throwable) {
         http_response_code(503); echo 'Unable to load account preferences. Please try again.'; exit;
     }
 }
-$userTimezone = $preferences['timezone'];
+$userTimezone = $userTimezoneResolved ? $preferences['timezone'] : $userTimezone;
 // Auth refresh/rotation and preferences are now saved. Rendering and data reads must
 // not hold the exclusive PHP session lock against other tabs or AJAX requests.
 session_write_close();
@@ -78,9 +88,8 @@ $categoryNames = array_column($demoCategories, 'name');
 $categoryIconsByName = array_column($demoCategories, 'icon', 'name');
 $categoryIconsByName['Uncategorized'] = 'layers';
 require_once $projectRoot . '/app/Support/Categories.php';
-$page = $_GET['page'] ?? 'dashboard';
 $needsCategories = in_array($page, ['dashboard', 'tasks', 'categories', 'recurring-tasks'], true);
-if ($applicationDataEnabled && $needsCategories) try {
+if ($applicationDataEnabled && $needsCategories && !$dashboardDataLoading) try {
     $demoCategories = (new \MeroTask\Support\Categories($supabaseClient, $currentUser))->all();
     $categoryNames = array_column($demoCategories, 'name');
     $categoryIconsByName = array_column($demoCategories, 'icon', 'name') + $categoryIconsByName;
@@ -92,7 +101,7 @@ if ($applicationDataEnabled && $needsCategories) try {
 
 require_once $projectRoot.'/app/Support/Loyalty.php';
 $loyaltyData = ['balance'=>0, 'earned'=>0, 'deducted'=>0, 'count'=>0, 'transactions'=>[]];
-if ($applicationDataEnabled) try {
+if ($applicationDataEnabled && !$dashboardDataLoading) try {
     $loyalty = new \MeroTask\Support\Loyalty($supabaseClient,$currentUser);
     if ($page === 'loyalty-points') {
         $loyaltyData = $loyalty->snapshot();
@@ -165,6 +174,18 @@ if (($_GET['page'] ?? '') === 'recurring-tasks') {
     if ($applicationDataEnabled) try {$recurringTasks=(new \MeroTask\Support\Recurring($supabaseClient,$currentUser))->all();}
     catch(Throwable){http_response_code(503);echo 'Unable to load routines. Please try again.';exit;}
     require $projectRoot . DIRECTORY_SEPARATOR . 'app' . DIRECTORY_SEPARATOR . 'Views' . DIRECTORY_SEPARATOR . 'recurring-tasks.php';
+    exit;
+}
+
+if ($dashboardDataLoading) {
+    $activeNav = 'dashboard';
+    $hour = $userTimezoneResolved ? (int) $nepalNow->format('G') : null;
+    $greeting = $hour === null ? 'Welcome' : match (true) {
+        $hour < 12 => 'Good morning',
+        $hour < 17 => 'Good afternoon',
+        default => 'Good evening',
+    };
+    require $projectRoot . '/app/Views/dashboard.php';
     exit;
 }
 

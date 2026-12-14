@@ -3,6 +3,7 @@
 
     const selectors = [...document.querySelectorAll('[data-category-select]')];
     const categoryIcons = new Map();
+    const categoryIconTemplates = new Map();
 
     selectors.forEach((selector) => {
         selector.querySelectorAll('[data-category-option]').forEach((option) => {
@@ -24,6 +25,14 @@
                 categoryIcons.set(name, { name: iconName, icon });
             }
         });
+    });
+
+    document.querySelectorAll('[data-category-icon-template]').forEach((template) => {
+        const name = template.getAttribute('data-category-icon-template');
+        const icon = template.querySelector('svg.icon');
+        if (name && icon instanceof SVGElement) {
+            categoryIconTemplates.set(name, icon);
+        }
     });
 
     function selectorParts(selector) {
@@ -85,6 +94,45 @@
             parts.value.dispatchEvent(new Event('input', { bubbles: true }));
             parts.value.dispatchEvent(new Event('change', { bubbles: true }));
         }
+    }
+
+    function setOptions(selector, categories) {
+        const parts = selectorParts(selector);
+        if (!Array.isArray(categories)) {
+            throw new TypeError('Category data is invalid.');
+        }
+        const selectedValue = parts.value.value;
+        const options = [{ name: 'Uncategorized', icon: 'layers' }, ...categories];
+        const fragment = document.createDocumentFragment();
+        options.forEach((category, index) => {
+            if (!category || typeof category.name !== 'string' || typeof category.icon !== 'string') {
+                throw new TypeError('Category data is invalid.');
+            }
+            const icon = categoryIconTemplates.get(category.icon);
+            if (!icon) {
+                throw new TypeError('Category icon is unavailable.');
+            }
+            categoryIcons.set(category.name, { name: category.icon, icon });
+            const option = document.createElement('div');
+            option.className = 'category-select__option';
+            option.id = `${selector.id}-option-${index}`;
+            option.setAttribute('role', 'option');
+            option.setAttribute('tabindex', '-1');
+            option.setAttribute('aria-selected', 'false');
+            option.setAttribute('data-category-option', '');
+            option.setAttribute('data-value', category.name);
+            option.setAttribute('data-icon', category.icon);
+            const iconWrapper = document.createElement('span');
+            iconWrapper.className = 'category-select__option-icon';
+            iconWrapper.setAttribute('aria-hidden', 'true');
+            iconWrapper.append(icon.cloneNode(true));
+            const label = document.createElement('span');
+            label.textContent = category.name;
+            option.append(iconWrapper, label);
+            fragment.append(option);
+        });
+        parts.listbox.replaceChildren(fragment);
+        setValue(selector, options.some((category) => category.name === selectedValue) ? selectedValue : '');
     }
 
     function close(selector, returnFocus = false) {
@@ -311,6 +359,7 @@
         createIcon,
         getIconName,
         getValue,
+        setOptions,
         setValue,
         validate,
     };

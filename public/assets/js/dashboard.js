@@ -1,7 +1,8 @@
 (() => {
     'use strict';
 
-    const timeZone = document.querySelector('meta[name="user-timezone"]').content;
+    let timeZone = document.querySelector('meta[name="user-timezone"]').content;
+    const timeZoneResolved = document.querySelector('meta[name="user-timezone-resolved"]')?.content !== 'false';
     const dateElement = document.getElementById('nepal-date');
     const clockElement = document.getElementById('nepal-clock');
     const greetingElement = document.getElementById('greeting-text');
@@ -14,30 +15,50 @@
     const editTaskTitle = document.querySelector('[data-edit-task-title]');
     const taskPreviewData = document.getElementById('task-preview-data');
     const tasks = new Map(
-        JSON.parse(taskPreviewData.textContent).map((task) => [task.id, task]),
+        taskPreviewData ? JSON.parse(taskPreviewData.textContent).map((task) => [task.id, task]) : [],
     );
-    const dateFormatter = new Intl.DateTimeFormat('en-US', {
-        timeZone,
-        weekday: 'long',
-        year: 'numeric',
-        month: 'long',
-        day: 'numeric',
-    });
-    const dateKeyFormatter = new Intl.DateTimeFormat('en-CA', {
-        timeZone,
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-    });
-    const clockFormatter = new Intl.DateTimeFormat('en-US', {
-        timeZone,
-        hour: 'numeric',
-        minute: '2-digit',
-        second: '2-digit',
-        hourCycle: 'h12',
-    });
-    let activeDate = dateKeyFormatter.format(new Date());
+    let dateFormatter;
+    let dateKeyFormatter;
+    let clockFormatter;
+    let hourFormatter;
+    let activeDate;
+    let clockTimer;
     let noticeTimeout;
+
+    function setTimeZone(zone) {
+        timeZone = zone;
+        dateFormatter = new Intl.DateTimeFormat('en-US', {
+            timeZone,
+            weekday: 'long',
+            year: 'numeric',
+            month: 'long',
+            day: 'numeric',
+        });
+        dateKeyFormatter = new Intl.DateTimeFormat('en-CA', {
+            timeZone,
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+        });
+        clockFormatter = new Intl.DateTimeFormat('en-US', {
+            timeZone,
+            hour: 'numeric',
+            minute: '2-digit',
+            second: '2-digit',
+            hourCycle: 'h12',
+        });
+        hourFormatter = new Intl.DateTimeFormat('en-US', {
+            timeZone,
+            hour: 'numeric',
+            hourCycle: 'h23',
+        });
+        activeDate = dateKeyFormatter.format(new Date());
+    }
+
+    function startClock() {
+        updateClock();
+        if (clockTimer === undefined) clockTimer = window.setInterval(updateClock, 1000);
+    }
 
     function greetingFor(hour) {
         if (hour < 12) {
@@ -69,11 +90,7 @@
 
     function updateClock() {
         const now = new Date();
-        const parts = new Intl.DateTimeFormat('en-US', {
-            timeZone,
-            hour: 'numeric',
-            hourCycle: 'h23',
-        }).formatToParts(now);
+        const parts = hourFormatter.formatToParts(now);
         const hour = Number(parts.find((part) => part.type === 'hour')?.value ?? 0);
         const currentDate = dateKeyFormatter.format(now);
 
@@ -94,6 +111,66 @@
         noticeTimeout = window.setTimeout(() => {
             noticeElement.classList.remove('is-visible');
         }, 5000);
+    }
+
+    async function loadDashboardData() {
+        const container = document.getElementById('dashboard-data');
+        if (!container) return;
+        container.setAttribute('aria-busy', 'true');
+        try {
+            const response = await MeroApi.get('dashboard/data');
+            const data = response.data;
+            if (!data || typeof data.html !== 'string' || !Array.isArray(data.tasks)
+                || !Array.isArray(data.categories) || !Number.isSafeInteger(data.balance)
+                || typeof data.timezone !== 'string') {
+                throw new Error('Dashboard data was incomplete. Please try again.');
+            }
+            new Intl.DateTimeFormat('en-US', { timeZone: data.timezone });
+            const parsed = new DOMParser().parseFromString(data.html, 'text/html');
+            const rendered = parsed.querySelector('#dashboard-data');
+            if (!rendered || rendered.getAttribute('aria-busy') !== 'false') {
+                throw new Error('Dashboard data could not be displayed. Please try again.');
+            }
+
+            [addTaskCategory, editTaskCategory].forEach((selector) => {
+                if (selector) window.MeroTaskCategorySelect.setOptions(selector, data.categories);
+            });
+            tasks.clear();
+            data.tasks.forEach((task) => {
+                if (task && typeof task.id === 'string') tasks.set(task.id, task);
+            });
+            const loaded = document.importNode(rendered, true);
+            container.replaceWith(loaded);
+            setTimeZone(data.timezone);
+            const clockBlock = document.querySelector('.clock-block');
+            if (clockBlock) {
+                clockBlock.removeAttribute('aria-busy');
+                clockBlock.setAttribute('aria-label', `Current date and time in ${data.timezone}`);
+            }
+            startClock();
+            const balance = document.querySelector('[data-loyalty-balance]');
+            if (balance) {
+                balance.textContent = `${data.balance.toLocaleString('en-US')} LP`;
+                balance.removeAttribute('aria-busy');
+            }
+            const addButton = document.querySelector('.add-task-button');
+            if (addButton) {
+                addButton.disabled = false;
+                addButton.removeAttribute('aria-busy');
+            }
+        } catch (error) {
+            const current = document.getElementById('dashboard-data');
+            if (current) {
+                window.MeroUi.renderLoadError(
+                    current,
+                    error && typeof error.message === 'string'
+                        ? error.message
+                        : 'Unable to load dashboard data. Please try again.',
+                    loadDashboardData,
+                );
+                current.removeAttribute('aria-busy');
+            }
+        }
     }
 
     function updateTaskCategory(task) {
@@ -134,8 +211,11 @@
         editTaskCategory.querySelector('[data-category-trigger]').focus();
     }
 
-    updateClock();
-    window.setInterval(updateClock, 1000);
+    setTimeZone(timeZone);
+    if (document.getElementById('dashboard-data')?.getAttribute('aria-busy') === 'true') {
+        loadDashboardData();
+    }
+    if (timeZoneResolved) startClock();
 
     addTaskForm?.addEventListener('submit', async (event) => {
         event.preventDefault();
