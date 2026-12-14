@@ -9,6 +9,13 @@
         feedback.textContent = message;
         feedback.hidden = false;
     };
+    if (!register) {
+        const flash = document.querySelector('[data-auth-toast-flash]');
+        if (flash) {
+            window.MeroToast.show(flash.dataset.message, flash.dataset.type);
+            flash.remove();
+        }
+    }
     const validate = (input) => {
         let message = '';
         if (!input.value.trim()) message = 'This field is required.';
@@ -45,7 +52,19 @@
             if (result.data.redirect) window.location.assign(result.data.redirect);
             else showFeedback(result.message);
         } catch (error) {
-            showFeedback(error.message || 'Unable to connect. Please try again.');
+            if (register) {
+                showFeedback(error.message || 'Something went wrong. Please try again.');
+            } else if (error.code === 'AUTH_REJECTED') {
+                window.MeroToast.show('Invalid email or password.', 'error');
+            } else if (error.status === 0 || ['NETWORK_ERROR', 'REQUEST_TIMEOUT'].includes(error.code)) {
+                window.MeroToast.show('Unable to connect. Please try again.', 'error');
+            } else if (error.status >= 500 || ['AUTH_UNAVAILABLE', 'AUTH_VERIFICATION_UNAVAILABLE', 'INVALID_RESPONSE', 'UNEXPECTED_RESPONSE'].includes(error.code)) {
+                window.MeroToast.show('Something went wrong. Please try again.', 'error');
+            } else if (error.code === 'VALIDATION_ERROR') {
+                showFeedback(error.message || 'Check the highlighted fields.');
+            } else {
+                window.MeroToast.show('Something went wrong. Please try again.', 'error');
+            }
         } finally {
             button.disabled = false;
         }

@@ -265,9 +265,17 @@ try {
     Assert-Auth ($bad.StatusCode -eq 422) 'Invalid password accepted.'
     $login = Invoke-RestMethod "$base/api.php?route=auth/login" -Method Post -ContentType application/json -Body $body -Headers $headers -WebSession $browser
     Assert-Auth ($login.data.authenticated) 'Password login failed.'
+    $dashboard = Invoke-WebRequest "$base/index.php?page=dashboard" -WebSession $browser
+    Assert-Auth ($dashboard.Content -match 'data-auth-toast-flash[^>]*data-message="Welcome back!"[^>]*data-type="success"') 'Login success flash was not rendered on the Dashboard.'
+    $dashboardRefresh = Invoke-WebRequest "$base/index.php?page=dashboard" -WebSession $browser
+    Assert-Auth ($dashboardRefresh.Content -notmatch 'data-auth-toast-flash') 'Login success flash repeated after refresh.'
     $csrf = Invoke-RestMethod "$base/api.php?route=csrf" -WebSession $browser
     $headers['X-CSRF-Token'] = $csrf.data.token
     $null = Invoke-RestMethod "$base/api.php?route=auth/logout" -Method Post -ContentType application/json -Body '{}' -Headers $headers -WebSession $browser
+    $loginPage = Invoke-WebRequest "$base/index.php?page=login" -WebSession $browser
+    Assert-Auth ($loginPage.Content -match 'data-auth-toast-flash[^>]*data-message="Logged out successfully\."[^>]*data-type="success"') 'Logout success flash was not rendered on Login.'
+    $loginRefresh = Invoke-WebRequest "$base/index.php?page=login" -WebSession $browser
+    Assert-Auth ($loginRefresh.Content -notmatch 'data-auth-toast-flash') 'Logout success flash repeated after refresh.'
     'Workflow passed: Auth, category CRUD/isolation, task CRUD/status/stale-write protection/isolation, dashboard joins, CSRF and response privacy. Disposable Auth accounts retained; task/category fixtures removed.'
 } finally {
     if ($server -and !$server.HasExited) { Stop-Process -Id $server.Id; $server.WaitForExit() }

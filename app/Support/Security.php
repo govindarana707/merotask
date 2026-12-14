@@ -177,6 +177,12 @@ final class SessionSecurity
         }
         $now = time();
         $state = $_SESSION['_merotask_lifecycle'] ?? null;
+        $expiredAuthenticatedSession = ($_SESSION['_merotask_tokens'] ?? null) instanceof SessionTokens
+            && is_array($state) && is_int($state['created'] ?? null) && is_int($state['seen'] ?? null)
+            && is_int($state['regenerated'] ?? null) && $state['created'] <= $now && $state['seen'] <= $now
+            && $state['regenerated'] <= $now && $state['seen'] >= $state['created']
+            && $state['regenerated'] >= $state['created']
+            && ($now - $state['created'] >= self::ABSOLUTE_SECONDS || $now - $state['seen'] >= self::IDLE_SECONDS);
         if (!is_array($state) || !is_int($state['created'] ?? null) || !is_int($state['seen'] ?? null)
             || !is_int($state['regenerated'] ?? null) || $state['created'] > $now || $state['seen'] > $now
             || $state['regenerated'] > $now || $state['seen'] < $state['created'] || $state['regenerated'] < $state['created']
@@ -184,6 +190,9 @@ final class SessionSecurity
             $_SESSION = [];
             self::regenerateActive();
             $_SESSION['_merotask_lifecycle'] = ['created' => $now, 'seen' => $now, 'regenerated' => $now];
+            if ($expiredAuthenticatedSession) {
+                $_SESSION['_merotask_flash_notification'] = ['event' => 'session_expired', 'created' => $now];
+            }
         } else {
             $_SESSION['_merotask_lifecycle']['seen'] = $now;
             if ($now - $state['regenerated'] >= self::REGENERATE_SECONDS) { self::regenerateActive(); }
@@ -303,6 +312,7 @@ final class ApiSecurity
                 return $user;
             } catch (SupabaseException $error) {
                 if (in_array($error->httpStatus, [400, 401, 403], true)) {
+                    $_SESSION['_merotask_flash_notification'] = ['event' => 'session_expired', 'created' => time()];
                     unset($_SESSION['_merotask_tokens']);
                     unset($_SESSION['_merotask_verified_user']);
                     SessionSecurity::regenerate();
@@ -311,6 +321,7 @@ final class ApiSecurity
                 throw new ApiException('Account service is temporarily unavailable.', 'AUTH_VERIFICATION_UNAVAILABLE', 503);
             } catch (ApiException $error) {
                 if ($error->status() === 401) {
+                    $_SESSION['_merotask_flash_notification'] = ['event' => 'session_expired', 'created' => time()];
                     unset($_SESSION['_merotask_tokens']);
                     unset($_SESSION['_merotask_verified_user']);
                     SessionSecurity::regenerate();
@@ -332,6 +343,7 @@ final class ApiSecurity
             return $user;
         } catch (ApiException $exception) {
             if ($exception->status() === 401) {
+                $_SESSION['_merotask_flash_notification'] = ['event' => 'session_expired', 'created' => time()];
                 unset($_SESSION['_merotask_tokens']);
                 unset($_SESSION['_merotask_verified_user']);
                 SessionSecurity::regenerate();

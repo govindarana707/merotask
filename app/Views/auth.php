@@ -2,6 +2,10 @@
 $pageTitle = ($isRegister ? 'Register' : 'Log in') . ' | MeroTask';
 $pageStyles = ['css/landing.css', 'css/auth.css'];
 $pageScripts = ['js/auth.js'];
+if (!$isRegister) {
+    $pageStyles[] = 'css/toast-notifications.css';
+    array_unshift($pageScripts, 'js/toast-notifications.js');
+}
 $fields = $isRegister
     ? [['full-name', 'Full name', 'text', 'user', 'Enter your full name'], ['email', 'Email address', 'email', 'mail', 'Enter your email'], ['password', 'Password', 'password', 'lock', 'Create a password'], ['confirm-password', 'Confirm password', 'password', 'lock', 'Confirm your password']]
     : [['email', 'Email address', 'email', 'mail', 'Enter your email'], ['password', 'Password', 'password', 'lock', 'Enter your password']];
@@ -58,6 +62,9 @@ $fields = $isRegister
                 </form>
                 <noscript><p>JavaScript is required for this UI preview. No account actions are available.</p></noscript>
                 <p class="auth-feedback" id="auth-feedback" role="status" hidden></p>
+                <?php if (!$isRegister && is_array($authFlashNotification ?? null)): ?>
+                    <div hidden data-auth-toast-flash data-message="<?= e($authFlashNotification['message']) ?>" data-type="<?= e($authFlashNotification['type']) ?>"></div>
+                <?php endif; ?>
                 <div class="auth-divider"><span>or</span></div>
                 <p class="auth-alternate"><?= $isRegister ? 'Already have an account?' : 'Don’t have an account?' ?> <a href="<?= e(app_url('index.php?page=' . ($isRegister ? 'login' : 'register'))) ?>"><?= $isRegister ? 'Log in' : 'Register now' ?></a></p>
             </section>

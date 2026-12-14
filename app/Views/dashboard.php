@@ -46,5 +46,8 @@ include __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'docu
     <?php include __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'edit-task-dialog.php'; ?>
 
     <div class="live-notice" id="demo-notice" role="status" aria-live="polite" aria-atomic="true"></div>
+    <?php if (is_array($authFlashNotification ?? null)): ?>
+        <div hidden data-auth-toast-flash data-message="<?= e($authFlashNotification['message']) ?>" data-type="<?= e($authFlashNotification['type']) ?>"></div>
+    <?php endif; ?>
 </body>
 </html>

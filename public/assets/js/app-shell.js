@@ -101,7 +101,15 @@
             if (logout.disabled) return;
             logout.disabled = true;
             MeroApi.post('auth/logout', {}).then(result => window.location.assign(result.data.redirect))
-                .catch(error => { MeroUi.showToast(error.message); logout.disabled = false; });
+                .catch(error => {
+                    const networkFailure = error.status === 0 || ['NETWORK_ERROR', 'REQUEST_TIMEOUT'].includes(error.code);
+                    const message = networkFailure
+                        ? 'Unable to connect. Please try again.'
+                        : 'Something went wrong. Please try again.';
+                    if (window.MeroToast) window.MeroToast.show(message, 'error');
+                    else MeroUi.showToast(message, 'error');
+                    logout.disabled = false;
+                });
             return;
         }
         const demoAction = target.closest('[data-demo-action]');

@@ -26,11 +26,16 @@ if (in_array($_GET['page'] ?? '', ['', 'home'], true)) {
 
 if (in_array($_GET['page'] ?? '', ['login', 'register'], true)) {
     $isRegister = $_GET['page'] === 'register';
+    if (!$isRegister) {
+        require_once $projectRoot . '/app/Support/FlashNotifications.php';
+        $authFlashNotification = \MeroTask\Support\FlashNotifications::take('login');
+    }
     require $projectRoot . '/app/Views/auth.php';
     exit;
 }
 
 require_once $projectRoot . '/app/Support/Api.php';
+require_once $projectRoot . '/app/Support/FlashNotifications.php';
 $supabaseClient = require $projectRoot . '/config/supabase.php';
 header('Cache-Control: no-store');
 try {
@@ -52,7 +57,11 @@ try {
 $features = require $projectRoot . '/config/features.php';
 $applicationDataEnabled = $features['application_data'];
 $automaticSyncEnabled = $applicationDataEnabled && $features['automatic_sync'];
+$logoutToastNotificationsEnabled = true;
 $page = $_GET['page'] ?? 'dashboard';
+$authFlashNotification = $page === 'dashboard'
+    ? \MeroTask\Support\FlashNotifications::take('dashboard')
+    : null;
 $dashboardDataLoading = $applicationDataEnabled && $page === 'dashboard';
 // Reuse timezone preferences from this verified session. The Dashboard resolves a
 // cache miss in its data request so settings do not block the initial shell.

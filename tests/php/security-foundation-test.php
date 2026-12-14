@@ -3,8 +3,9 @@
 declare(strict_types=1);
 
 require_once dirname(__DIR__, 2) . '/app/Support/Api.php';
+require_once dirname(__DIR__, 2) . '/app/Support/FlashNotifications.php';
 
-use MeroTask\Support\{ApiException, ApiRequest, ApiResponse, ApiRouter, ApiSecurity, AuthenticatedUser, SessionSecurity, SessionTokens, SupabaseConfig, SupabaseHttpClient, SupabaseTransport, Uuid};
+use MeroTask\Support\{ApiException, ApiRequest, ApiResponse, ApiRouter, ApiSecurity, AuthenticatedUser, FlashNotifications, SessionSecurity, SessionTokens, SupabaseConfig, SupabaseHttpClient, SupabaseTransport, Uuid};
 
 function security_assert(bool $condition, string $message): void
 {
@@ -181,6 +182,7 @@ try {
     $beforeExpiryCheck = count($transport->calls);
     security_failure('AUTHENTICATION_REQUIRED', static fn () => ApiSecurity::requireAuthenticatedUser($client), 401);
     security_assert(count($transport->calls) === $beforeExpiryCheck, 'Expired token was sent upstream.');
+    security_assert(($_SESSION['_merotask_flash_notification']['event'] ?? null) === 'session_expired', 'Rejected authenticated context did not create a session-expired flash.');
     ApiSecurity::establishSession($client, $access, $refresh);
     $oldId = session_id(); $csrf = ApiSecurity::csrfToken();
     $_SESSION['_merotask_lifecycle']['created'] = time() - 1000;
@@ -189,6 +191,7 @@ try {
     security_assert(session_id() !== $oldId && isset($_SESSION['_merotask_tokens']), 'Periodic regeneration lost authentication or retained ID.');
     security_failure('CSRF_INVALID', static fn () => ApiSecurity::verifyCsrfToken($csrf), 403);
     foreach (['idle', 'absolute', 'corrupt'] as $scenario) {
+        unset($_SESSION['_merotask_flash_notification']);
         ApiSecurity::establishSession($client, $access, $refresh);
         $oldId = session_id();
         if ($scenario === 'idle') {
@@ -198,7 +201,19 @@ try {
         } else { $_SESSION['_merotask_lifecycle']['seen'] = 'untrusted'; }
         security_failure('AUTHENTICATION_REQUIRED', static fn () => ApiSecurity::requireAuthenticatedUser($client), 401);
         security_assert(session_id() !== $oldId && !isset($_SESSION['_merotask_tokens']), 'Expired/corrupt session retained credentials.');
+        if ($scenario === 'corrupt') {
+            security_assert(!isset($_SESSION['_merotask_flash_notification']), 'Corrupt session was reported as an ordinary expiry.');
+        } else {
+            $expiredNotice = FlashNotifications::take('login');
+            security_assert(($expiredNotice['message'] ?? null) === 'Your session has expired. Please log in again.'
+                && ($expiredNotice['type'] ?? null) === 'warning'
+                && !isset($_SESSION['_merotask_flash_notification']), 'Session-expired flash was missing or not one-time.');
+        }
     }
+    FlashNotifications::put('login_success');
+    security_assert(FlashNotifications::take('login') === null, 'Login flash was consumed by the wrong page.');
+    $loginNotice = FlashNotifications::take('dashboard');
+    security_assert(($loginNotice['message'] ?? null) === 'Welcome back!' && FlashNotifications::take('dashboard') === null, 'Login flash was not one-time.');
     ApiSecurity::establishSession($client, $access, $refresh);
     SessionSecurity::invalidate();
     security_assert(session_status() !== PHP_SESSION_ACTIVE && $_SESSION === [] && session_id() === '', 'Session invalidation incomplete.');

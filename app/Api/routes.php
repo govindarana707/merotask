@@ -15,10 +15,16 @@ return static function (ApiRouter $router, ?SupabaseHttpClient $supabase = null)
         return $supabase;
     };
     require_once dirname(__DIR__) . '/Support/Auth.php';
+    require_once dirname(__DIR__) . '/Support/FlashNotifications.php';
     foreach (['login', 'register', 'logout'] as $action) {
         $router->register('POST', 'auth/' . $action, static function (ApiRequest $request) use ($action, $client): ApiResponse {
             $auth = new \MeroTask\Support\Auth($client());
             $data = $action === 'logout' ? $auth->logout() : $auth->submit($request->body, $action === 'register');
+            if ($action === 'login' && !empty($data['authenticated'])) {
+                \MeroTask\Support\FlashNotifications::put('login_success');
+            } elseif ($action === 'logout') {
+                \MeroTask\Support\FlashNotifications::put('logout_success');
+            }
             return ApiResponse::success($data, !empty($data['confirmation_required'])
                 ? 'Check your email to confirm your account, then sign in.' : 'Account request completed.');
         }, false);

@@ -25,6 +25,12 @@
     let clockTimer;
     let noticeTimeout;
 
+    const authFlash = document.querySelector('[data-auth-toast-flash]');
+    if (authFlash) {
+        window.MeroToast.show(authFlash.dataset.message, authFlash.dataset.type);
+        authFlash.remove();
+    }
+
     function setTimeZone(zone) {
         timeZone = zone;
         dateFormatter = new Intl.DateTimeFormat('en-US', {
