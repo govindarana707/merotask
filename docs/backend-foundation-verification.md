@@ -1,5 +1,7 @@
 # Backend foundation verification — Phase 1.6
 
+Historical report: the owner's subsequent [functionality-first decision](development-strategy.md) supersedes the broad readiness gate below. Optional Edge Runtime, advisor and CLI wrapper issues are deferred. The private-root exposure has since been contained; revocation of the exposed CLI token is the remaining essential blocker before functional Auth work.
+
 **Decision: BLOCKED — do not begin Phase 2 until the critical HTTP exposure is contained and verified.**
 
 Checkpoint: `0e0ddb8c04fb3490d173a9f1422991446f02a2ba`. Evidence was collected on 2026-12-13 and rechecked on 2026-12-14, Asia/Kathmandu. This verification changes documentation only. No application table, hosted migration, permission repair, database reset, dependency installation or application feature was introduced.

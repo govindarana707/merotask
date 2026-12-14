@@ -2,6 +2,8 @@
 
 A lightweight personal task manager built with Core PHP, Supabase/PostgreSQL, HTML, CSS, and vanilla JavaScript. Existing application pages remain static previews.
 
+Development now follows the owner's [functionality-first strategy](docs/development-strategy.md): connect and verify one real feature at a time, beginning with login/registration/logout. Non-blocking foundation cleanup is deferred. The earlier verification report remains a historical record.
+
 ## Requirements
 
 - PHP 8.1+ with cURL, OpenSSL, JSON and sessions enabled

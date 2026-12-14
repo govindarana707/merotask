@@ -1,5 +1,7 @@
 # Project guidance
 
+- Prioritize working personal-use features and focused primary-workflow checks. Follow `docs/development-strategy.md`; defer non-blocking advisor, Edge Runtime and CLI wrapper work. Do not repeat broad foundation audits for routine feature changes.
+
 - Keep this project in Core PHP with Supabase/PostgreSQL, HTML, CSS, and vanilla JavaScript. Preserve legacy MySQL files until explicitly reconciled.
 - Avoid frameworks and dependencies unless a concrete requirement needs them.
 - Read relevant files before changing them and keep changes focused.
