@@ -59,6 +59,286 @@
         }, 5000);
     }
 
+    function showShopFailure(failure, operation) {
+        const status = Number(failure?.status || 0);
+        const networkOrServerError = status === 0 || status >= 500
+            || ['NETWORK_ERROR', 'REQUEST_TIMEOUT', 'INVALID_RESPONSE', 'UNEXPECTED_RESPONSE'].includes(failure?.code);
+        if (operation === 'redeem' && failure?.code === 'INSUFFICIENT_POINTS') {
+            window.MeroToast.show('Insufficient loyalty points.', 'warning');
+            return;
+        }
+        window.MeroToast.show(
+            networkOrServerError ? 'Network or server error.'
+                : (failure?.message ? `Reward operation failed: ${failure.message}` : 'Reward operation failed.'),
+            'error'
+        );
+    }
+
+    function element(tag, className, text) {
+        const node = document.createElement(tag);
+        if (className) node.className = className;
+        if (text !== undefined) node.textContent = text;
+        return node;
+    }
+
+    function emptyState(title, message) {
+        const state = element('div', 'empty-state shop-empty-state');
+        state.append(element('p', 'empty-state__title', title), element('p', 'empty-state__message', message));
+        return state;
+    }
+
+    function moreIcon() {
+        const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        icon.setAttribute('class', 'icon');
+        icon.setAttribute('viewBox', '0 0 24 24');
+        icon.setAttribute('fill', 'none');
+        icon.setAttribute('stroke', 'currentColor');
+        icon.setAttribute('stroke-width', '1.8');
+        icon.setAttribute('stroke-linecap', 'round');
+        icon.setAttribute('stroke-linejoin', 'round');
+        icon.setAttribute('aria-hidden', 'true');
+        icon.setAttribute('focusable', 'false');
+        [5, 12, 19].forEach((x) => {
+            const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+            dot.setAttribute('cx', String(x));
+            dot.setAttribute('cy', '12');
+            dot.setAttribute('r', '1');
+            icon.append(dot);
+        });
+        return icon;
+    }
+
+    function rewardCard(reward, balance) {
+        const card = element('article', 'reward-card');
+        card.dataset.rewardCard = '';
+        Object.assign(card.dataset, {
+            rewardId: String(reward.id),
+            rewardRevision: String(reward.revision),
+            rewardName: String(reward.name),
+            rewardDescription: String(reward.description ?? ''),
+            rewardCategory: String(reward.category),
+            rewardPrice: String(reward.price),
+            rewardImage: String(reward.image_url ?? ''),
+            rewardStatus: String(reward.status ?? 'available'),
+        });
+
+        const media = element('div', 'reward-card__media');
+        if (reward.image_url) {
+            const image = element('img', 'reward-card__image');
+            image.src = reward.image_url;
+            image.alt = reward.name;
+            image.loading = 'lazy';
+            image.dataset.fallbackImage = '';
+            const fallback = element('div', 'reward-image-fallback', 'Image unavailable');
+            fallback.hidden = true;
+            fallback.setAttribute('aria-hidden', 'true');
+            media.append(image, fallback);
+        } else {
+            const placeholder = element('div', 'reward-image-placeholder');
+            placeholder.setAttribute('role', 'img');
+            placeholder.setAttribute('aria-label', `No image for ${reward.name}`);
+            placeholder.append(element('span', '', 'No image'));
+            media.append(placeholder);
+        }
+
+        const content = element('div', 'reward-card__content');
+        const topline = element('div', 'reward-card__topline');
+        topline.append(element('span', 'reward-category', reward.category));
+        const menu = element('div', 'reward-menu');
+        const menuButton = element('button', 'reward-menu__trigger');
+        menuButton.type = 'button';
+        menuButton.setAttribute('aria-label', `More actions for ${reward.name}`);
+        menuButton.setAttribute('aria-expanded', 'false');
+        menuButton.setAttribute('aria-controls', `reward-menu-${reward.id}`);
+        menuButton.dataset.rewardMenu = '';
+        menuButton.append(moreIcon());
+        const menuPanel = element('div', 'reward-menu__panel');
+        menuPanel.id = `reward-menu-${reward.id}`;
+        menuPanel.hidden = true;
+        const edit = element('button', '', 'Edit');
+        edit.type = 'button';
+        edit.dataset.rewardAction = 'edit';
+        const archive = element('button', '', 'Archive');
+        archive.type = 'button';
+        archive.dataset.rewardAction = 'archive';
+        menuPanel.append(edit, archive);
+        menu.append(menuButton, menuPanel);
+        topline.append(menu);
+
+        content.append(topline, element('h2', 'reward-card__title', reward.name), element('p', 'reward-card__description', reward.description ?? ''));
+        const footer = element('div', 'reward-card__footer');
+        const price = element('p', 'reward-card__price');
+        price.append(document.createTextNode(Number(reward.price).toLocaleString('en-US') + ' '), element('span', '', 'LP'));
+        const redeem = element('button', `button ${balance !== null && balance < Number(reward.price) ? 'button--neutral' : 'button--primary'} reward-card__redeem`);
+        redeem.type = 'button';
+        redeem.dataset.redeemReward = '';
+        const archived = reward.status === 'archived';
+        const insufficient = balance !== null && balance < Number(reward.price);
+        if (archived) {
+            redeem.disabled = true;
+            redeem.textContent = 'Archived';
+        } else if (balance === null) {
+            redeem.disabled = true;
+            redeem.title = 'Points balance is unavailable';
+            redeem.textContent = 'Redeem';
+        } else if (insufficient) {
+            redeem.setAttribute('aria-label', `View ${reward.name}: not enough Loyalty Points`);
+            redeem.textContent = 'Insufficient points';
+        } else {
+            redeem.textContent = 'Redeem';
+        }
+        footer.append(price, redeem);
+        content.append(footer);
+        if (balance === null || insufficient) {
+            content.append(element('p', 'reward-card__availability', balance === null
+                ? 'Points balance unavailable' : `Need ${(Number(reward.price) - balance).toLocaleString('en-US')} more LP`));
+        }
+        card.append(media, content);
+        return card;
+    }
+
+    function formatRedemptionDate(value) {
+        if (!value) return 'Not recorded';
+        const timezone = document.querySelector('meta[name="user-timezone"]')?.content || 'Asia/Kathmandu';
+        const parts = new Intl.DateTimeFormat('en-US', {
+            timeZone: timezone, month: 'short', day: 'numeric', year: 'numeric',
+            hour: 'numeric', minute: '2-digit', hourCycle: 'h12',
+        }).formatToParts(new Date(value));
+        const part = (type) => parts.find((item) => item.type === type)?.value ?? '';
+        return `${part('month')} ${part('day')}, ${part('year')} · ${part('hour')}:${part('minute')} ${part('dayPeriod')}`;
+    }
+
+    function redemptionCard(redemption) {
+        const card = element('article', 'my-reward');
+        card.dataset.fallbackCard = '';
+        card.dataset.redemptionId = String(redemption.id);
+        const media = element('div', 'my-reward__image');
+        if (redemption.image_url) {
+            const image = element('img');
+            image.src = redemption.image_url;
+            image.alt = redemption.name;
+            image.loading = 'lazy';
+            image.dataset.fallbackImage = '';
+            const fallback = element('div', 'reward-image-fallback', 'Image unavailable');
+            fallback.hidden = true;
+            fallback.setAttribute('aria-hidden', 'true');
+            media.append(image, fallback);
+        } else {
+            const placeholder = element('div', 'reward-image-placeholder');
+            placeholder.setAttribute('role', 'img');
+            placeholder.setAttribute('aria-label', `No image for ${redemption.name}`);
+            placeholder.append(element('span', '', 'No image'));
+            media.append(placeholder);
+        }
+        const details = element('div', 'my-reward__details');
+        details.append(
+            element('h2', '', redemption.name),
+            element('p', '', `Redeemed ${formatRedemptionDate(redemption.redeemed_at)} · ${Number(redemption.points_spent).toLocaleString('en-US')} LP`),
+            element('span', 'usage-status', redemption.usage_status === 'used' ? 'Used' : 'Available to use')
+        );
+        const use = element('button', 'button button--neutral', 'Mark as Used');
+        use.type = 'button';
+        use.dataset.markUsed = '';
+        use.disabled = redemption.usage_status === 'used';
+        card.append(media, details, use);
+        return card;
+    }
+
+    function ensureEmpty(panel, selector, title, message) {
+        let state = panel.querySelector(selector);
+        if (!state) {
+            state = emptyState(title, message);
+            state.dataset.shopEmpty = '';
+            panel.append(state);
+        }
+        return state;
+    }
+
+    function renderShopSnapshot(data) {
+        const snapshot = data?.snapshot;
+        if (!Array.isArray(snapshot?.rewards) || !Array.isArray(snapshot?.redemptions)) {
+            throw new Error('Reward data could not be refreshed. Please try again.');
+        }
+        const balance = Number.isSafeInteger(data.balance) ? data.balance : readCurrentBalance();
+        shop.dataset.pointsBalance = balance === null ? '' : String(balance);
+        const balanceText = document.querySelector('.shop-balance strong');
+        if (balanceText) balanceText.textContent = balance === null ? '— LP' : `${balance.toLocaleString('en-US')} LP`;
+
+        const rewards = snapshot.rewards;
+        const grid = document.querySelector('[data-reward-grid]');
+        grid.replaceChildren(...rewards.map((reward) => rewardCard(reward, balance)));
+        const catalogEmpty = ensureEmpty(
+            document.querySelector('[data-shop-panel="available"]'), '[data-catalog-empty]',
+            'No rewards available', 'Add a reward to start building your personal catalog.'
+        );
+        catalogEmpty.hidden = rewards.length > 0;
+        filterRewards();
+
+        const myPanel = document.querySelector('[data-shop-panel="my-rewards"]');
+        let myList = myPanel.querySelector('.my-rewards-list');
+        const myEmpty = ensureEmpty(myPanel, '.shop-empty-state', 'No redeemed rewards', 'Rewards you redeem will appear here when redemption is connected.');
+        if (snapshot.redemptions.length > 0) {
+            myList ??= element('div', 'my-rewards-list');
+            myList.replaceChildren(...snapshot.redemptions.map(redemptionCard));
+            if (!myList.isConnected) myPanel.insertBefore(myList, myEmpty);
+            myEmpty.remove();
+        } else {
+            myList?.remove();
+            myEmpty.hidden = false;
+        }
+
+        const historyPanel = document.querySelector('[data-shop-panel="history"]');
+        let historyWrap = historyPanel.querySelector('.shop-history-wrap');
+        const historyEmpty = ensureEmpty(historyPanel, '.shop-empty-state', 'No redemption history', 'Completed redemptions will appear here when they are saved.');
+        if (snapshot.redemptions.length > 0) {
+            if (!historyWrap) {
+                historyWrap = element('div', 'shop-history-wrap');
+                const table = element('table', 'shop-history-table');
+                const head = document.createElement('thead');
+                const headerRow = document.createElement('tr');
+                ['Date and time', 'Reward', 'Points spent', 'Redemption status'].forEach((label) => {
+                    const cell = element('th', '', label);
+                    cell.scope = 'col';
+                    headerRow.append(cell);
+                });
+                head.append(headerRow);
+                table.append(head, document.createElement('tbody'));
+                historyWrap.append(table);
+                historyPanel.insertBefore(historyWrap, historyEmpty);
+            }
+            const body = historyWrap.querySelector('tbody');
+            body.replaceChildren(...snapshot.redemptions.map((redemption) => {
+                const row = document.createElement('tr');
+                row.append(element('td', '', formatRedemptionDate(redemption.redeemed_at)));
+                const rewardCell = document.createElement('td');
+                const reward = element('span', 'shop-history-reward');
+                if (redemption.image_url) {
+                    const image = element('img');
+                    image.src = redemption.image_url;
+                    image.alt = '';
+                    image.loading = 'lazy';
+                    image.dataset.fallbackImage = '';
+                    const fallback = element('span', 'reward-image-fallback', '—');
+                    fallback.hidden = true;
+                    reward.append(image, fallback);
+                } else {
+                    const placeholder = element('span', 'reward-image-placeholder', '—');
+                    placeholder.setAttribute('aria-hidden', 'true');
+                    reward.append(placeholder);
+                }
+                reward.append(document.createTextNode(redemption.reward_name));
+                rewardCell.append(reward);
+                row.append(rewardCell, element('td', '', `${Number(redemption.points_spent).toLocaleString('en-US')} LP`), element('td', '', redemption.status));
+                return row;
+            }));
+            historyEmpty.remove();
+        } else {
+            historyWrap?.remove();
+            historyEmpty.hidden = false;
+        }
+        attachImageFallbacks();
+    }
+
     function closeRewardMenus(except = null) {
         document.querySelectorAll('[data-reward-menu]').forEach((button) => {
             const menu = document.getElementById(button.getAttribute('aria-controls'));
@@ -292,6 +572,9 @@
                 ? `You need ${(price - balance).toLocaleString()} more LP.`
                 : 'Confirm to redeem this reward and deduct its points.';
         confirmButton.disabled = balance===null||hasInsufficientBalance;
+        if (hasInsufficientBalance) {
+            window.MeroToast.show('Insufficient loyalty points.', 'warning');
+        }
 
         if (imageSource !== '') {
             redemptionImage.src = imageSource;
@@ -378,13 +661,35 @@
         }
 
         if(rewardSubmit.disabled)return;rewardSubmit.disabled=true;
-        try{await MeroApi.post('shop/save',new FormData(rewardForm));MeroApi.emit('reward:updated');window.location.reload();}
-        catch(error){formNotice.textContent=error.message;formNotice.hidden=false;rewardSubmit.disabled=false;}
+        const creating = rewardForm.elements.reward_id.value === '';
+        try {
+            const result = await MeroApi.post('shop/save', new FormData(rewardForm));
+            renderShopSnapshot(result.data);
+            editorDialog.close();
+            window.MeroToast.show(creating ? 'Reward added successfully.' : 'Reward updated successfully.', 'success');
+            MeroApi.emit('reward:updated');
+        } catch (error) {
+            formNotice.textContent = error.message;
+            formNotice.hidden = false;
+            showShopFailure(error, 'save');
+        } finally {
+            rewardSubmit.disabled = false;
+        }
     });
     document.querySelector('[data-confirm-redemption]').addEventListener('click',async(event)=>{
         const button=event.currentTarget;if(button.disabled||!selectedRedemption)return;button.disabled=true;
-        try{await MeroApi.post('shop/redeem',selectedRedemption);MeroApi.emit('reward:redeemed');window.location.reload();}
-        catch(error){redemptionMessage.textContent=error.message;button.disabled=false;}
+        try {
+            const result = await MeroApi.post('shop/redeem', selectedRedemption);
+            renderShopSnapshot(result.data);
+            redemptionDialog.close();
+            selectedRedemption = null;
+            window.MeroToast.show('Reward redeemed successfully.', 'success');
+            MeroApi.emit('reward:redeemed');
+        } catch (error) {
+            redemptionMessage.textContent = error.message;
+            showShopFailure(error, 'redeem');
+            button.disabled = false;
+        }
     });
 
     shop.addEventListener('click', async (event) => {
@@ -415,8 +720,16 @@
                 openRewardEditor(card);
             } else {
                 if(action.disabled)return;action.disabled=true;
-                try{await MeroApi.post('shop/archive',{id:card.dataset.rewardId,revision:Number(card.dataset.rewardRevision)});MeroApi.emit('reward:updated');window.location.reload();}
-                catch(error){showFeedback(error.message);action.disabled=false;}
+                try {
+                    const result = await MeroApi.post('shop/archive', {id:card.dataset.rewardId,revision:Number(card.dataset.rewardRevision)});
+                    renderShopSnapshot(result.data);
+                    window.MeroToast.show('Reward archived successfully.', 'success');
+                    MeroApi.emit('reward:updated');
+                } catch (error) {
+                    showFeedback(error.message);
+                    showShopFailure(error, 'archive');
+                    action.disabled = false;
+                }
             }
             return;
         }
@@ -430,8 +743,16 @@
 
         if (target.closest('[data-mark-used]')) {
             const button=target.closest('[data-mark-used]');if(button.disabled)return;button.disabled=true;
-            try{await MeroApi.post('shop/use',{id:button.closest('[data-redemption-id]').dataset.redemptionId});MeroApi.emit('reward:updated');window.location.reload();}
-            catch(error){showFeedback(error.message);button.disabled=false;}
+            try {
+                const result = await MeroApi.post('shop/use', {id:button.closest('[data-redemption-id]').dataset.redemptionId});
+                renderShopSnapshot(result.data);
+                window.MeroToast.show('Reward updated successfully.', 'success');
+                MeroApi.emit('reward:updated');
+            } catch (error) {
+                showFeedback(error.message);
+                showShopFailure(error, 'use');
+                button.disabled = false;
+            }
             return;
         }
 

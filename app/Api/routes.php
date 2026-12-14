@@ -137,7 +137,9 @@ return static function (ApiRouter $router, ?SupabaseHttpClient $supabase = null)
     foreach(['list','save','archive','redeem','use'] as $operation) {
         $router->register($operation==='list'?'GET':'POST','shop/'.$operation,static function(ApiRequest $request)use($operation,$client):ApiResponse {
             $shop=new \MeroTask\Support\Shop($client(),$request->user());
-            return ApiResponse::success(match($operation){'list'=>$shop->snapshot(),'save'=>$shop->save($request->body,$request->files),'archive'=>$shop->archive($request->body),'redeem'=>$shop->redeem($request->body),'use'=>$shop->useReward($request->body)});
+            $data=match($operation){'list'=>$shop->snapshot(),'save'=>$shop->save($request->body,$request->files),'archive'=>$shop->archive($request->body),'redeem'=>$shop->redeem($request->body),'use'=>$shop->useReward($request->body)};
+            if($operation!=='list')$data['snapshot']=$shop->snapshot();
+            return ApiResponse::success($data);
         });
     }
     require_once dirname(__DIR__).'/Support/Recurring.php';
