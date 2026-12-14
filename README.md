@@ -1,6 +1,6 @@
 # MeroTask
 
-A lightweight personal task manager built with Core PHP, Supabase/PostgreSQL, HTML, CSS, and vanilla JavaScript. Authentication, the dashboard, categories, task management, loyalty points, recurring tasks and the reward shop are connected; later features remain previews.
+A lightweight personal task manager built with Core PHP, Supabase/PostgreSQL, HTML, CSS, and vanilla JavaScript. Authentication, the dashboard, categories, task management, loyalty points, recurring tasks the reward shop and saved PDF reports are connected; import and settings are next.
 
 Development now follows the owner's [functionality-first strategy](docs/development-strategy.md): connect and verify one real feature at a time, beginning with login/registration/logout. Non-blocking foundation cleanup is deferred. The earlier verification report remains a historical record.
 
@@ -34,7 +34,7 @@ The Reward Shop saves rewards and private images, deducts points atomically on r
 
 Categories and task category selectors use the shared static preview list. Add, edit, and delete actions are temporary, do not persist, and do not propagate between pages; category backend integration remains pending in `docs/category-management-ui.md`.
 
-Reports (`index.php?page=reports`) provides six report types, sample previews, local search/filters and temporary preview generation. PDF generation, report storage, downloads and file sharing are not connected. Sample metrics are illustrative and unrelated to actual activity. See `docs/reports-ui.md` for behavior, verification and future secure PDF/sharing integration.
+Reports provides six real report types, immutable saved snapshots, private PDF downloads and native file sharing with download fallback. See [reports backend](docs/reports-backend.md).
 
 Settings (`index.php?page=settings`) is available from the profile dropdown. Its preferences and photo preview are temporary, local to the current page, and never applied to other application pages. Password changes, notifications, export, backup and restore are unavailable. See `docs/settings-ui.md`.
 

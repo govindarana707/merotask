@@ -8,6 +8,7 @@ require_once dirname(__DIR__, 2) . '/app/Support/Auth.php';
 require_once dirname(__DIR__, 2) . '/app/Support/Tasks.php';
 require_once dirname(__DIR__, 2) . '/app/Support/Recurring.php';
 require_once dirname(__DIR__, 2) . '/app/Support/Shop.php';
+require_once dirname(__DIR__, 2) . '/app/Support/Reports.php';
 
 putenv('MEROTASK_ENV=hosted');
 $client = require dirname(__DIR__, 2) . '/config/supabase.php';
@@ -58,6 +59,9 @@ try {
     $redemption=$shop->redeem($request);$retry=$shop->redeem($request);
     if($redemption['id']!==$retry['id']||$retry['balance']!==15)throw new RuntimeException();
     $shop->useReward(['id'=>$redemption['id']]);$shop->archive(['id'=>$reward['id'],'revision'=>0]);
+    $reports=new \MeroTask\Support\Reports($client,$user);
+    $report=$reports->generate(['type'=>'daily','date'=>$today,'request_id'=>'30000000-0000-4000-8000-000000000001']);
+    if($reports->find($report['id'])['snapshot']['metrics'][0][1]!==0)throw new RuntimeException();
     $out = $auth->logout();
     if (!$out['remote_revoked']) throw new RuntimeException();
     echo "Hosted Auth/refresh, tasks, recurring catch-up and shop redemption/retry/use passed. Task/routine fixtures removed; disposable Auth and reward/ledger history retained.\n";

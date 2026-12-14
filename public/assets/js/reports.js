@@ -18,21 +18,14 @@
     const end = byId('report-end');
     const error = byId('report-form-error');
     const rowTemplate = byId('report-row-template');
-    const dateText = (value) => new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZone: 'Asia/Kathmandu' }).format(new Date(`${value}T00:00:00+05:45`));
-    const timestampText = (value) => new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kathmandu' }).format(new Date(value));
+    const dateText = (value) => new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(`${value}T00:00:00Z`));
+    const timestampText = (value,zone=document.querySelector('meta[name="user-timezone"]').content) => new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short', timeZone: zone }).format(new Date(value));
     const rangeText = (a, b) => a === b ? dateText(a) : `${dateText(a)} – ${dateText(b)}`;
     const notice = (message) => { byId('reports-feedback').textContent = message; };
     byId('reports-filters').addEventListener('submit', (event) => event.preventDefault());
 
-    // Illustrative fixtures: these totals never represent real activity or selected-range calculations.
-    const samples = {
-        daily: { metrics: [['Tasks planned', '8'], ['Completed', '6 / 8'], ['Net LP', '+40 LP']], columns: ['Task', 'Status', 'LP'], rows: [['Review PHP notes', 'Completed', '+20'], ['Read a chapter', 'Completed', '+20'], ['Plan tomorrow', 'Pending', '0']] },
-        weekly: { metrics: [['Completed', '32 / 40'], ['Active days', '6 / 7'], ['Net LP', '+180 LP']], columns: ['Day', 'Completed', 'Planned'], rows: [['Monday', '5', '6'], ['Tuesday', '6', '7'], ['Wednesday', '4', '5'], ['Thursday', '5', '6'], ['Friday', '6', '7'], ['Saturday', '6', '6'], ['Sunday', '0', '3']] },
-        monthly: { metrics: [['Completed', '120 / 150'], ['Completion rate', '80%'], ['Net LP', '+620 LP']], columns: ['Category', 'Completed', 'Planned'], rows: [['Study', '60', '70'], ['Personal', '35', '45'], ['Health', '25', '35']] },
-        loyalty: { metrics: [['Earned', '+500 LP'], ['Deducted', '−40 LP'], ['Redeemed', '200 LP']], columns: ['Activity', 'Kind', 'Points'], rows: [['Task completions', 'Earned', '+500'], ['Missed commitments', 'Deducted', '−40'], ['Reward redemption', 'Redeemed', '−200']] },
-        recurring: { metrics: [['Scheduled', '60'], ['Completed', '48'], ['Consistency', '80%']], columns: ['Routine', 'Completed / due', 'Consistency'], rows: [['Morning reading', '24 / 30', '80%'], ['Evening review', '24 / 30', '80%']] },
-        custom: { metrics: [['Tasks in sample', '20'], ['Completed', '15 / 20'], ['Net LP', '+75 LP']], columns: ['Status', 'Tasks', 'Share'], rows: [['Completed', '15', '75%'], ['In progress', '3', '15%'], ['Pending', '2', '10%']] },
-    };
+    const newRequestId=()=>{const bytes=crypto.getRandomValues(new Uint8Array(16));bytes[6]=(bytes[6]&15)|64;bytes[8]=(bytes[8]&63)|128;const hex=[...bytes].map(x=>x.toString(16).padStart(2,'0')).join('');return `${hex.slice(0,8)}-${hex.slice(8,12)}-${hex.slice(12,16)}-${hex.slice(16,20)}-${hex.slice(20)}`;};
+    let generationRequestId=newRequestId();
 
     function updatePeriods() {
         const selected = periodFilter.value;
@@ -67,7 +60,7 @@
             badge.className = `report-badge report-badge--${report.type}`;
             row.querySelector('[data-report-period]').textContent = report.period;
             const generated = row.querySelector('[data-report-generated]');
-            generated.textContent = timestampText(report.generated);
+            generated.textContent = timestampText(report.generated,report.timezone);
             generated.dateTime = report.generated;
             const trigger = row.querySelector('[data-dropdown-trigger]');
             const menu = row.querySelector('.dropdown-panel');
@@ -75,9 +68,9 @@
             trigger.setAttribute('aria-controls', menu.id);
             list.appendChild(row);
         });
-        byId('report-count').textContent = `Showing ${visible} of ${reports.length} preview reports`;
+        byId('report-count').textContent = `Showing ${visible} of ${reports.length} reports`;
         byId('reports-empty').hidden = visible !== 0;
-        byId('reports-empty').textContent = reports.length ? 'No reports match your filters. Try another name, type or period, or clear filters.' : 'No preview reports yet. Choose Generate Report to create a temporary sample.';
+        byId('reports-empty').textContent = reports.length ? 'No reports match your filters. Try another name, type or period, or clear filters.' : 'No reports yet. Choose Generate Report to create your first report.';
         clear.hidden = !(search.value || typeFilter.value || periodFilter.value);
     }
 
@@ -126,6 +119,7 @@
     [start, end].forEach((control) => control.addEventListener('input', validateRange));
     type.addEventListener('change', updateFields);
     document.querySelectorAll('[data-generate]').forEach((button) => button.addEventListener('click', () => {
+        generationRequestId=newRequestId();
         form.reset();
         type.value = button.dataset.generate;
         start.value = end.value = seed.today;
@@ -134,10 +128,10 @@
     }));
 
     function showPreview(report, opener) {
-        const sample = samples[report.type];
+        const sample = report.snapshot;
         byId('preview-title').textContent = report.title;
         byId('preview-period').textContent = `Reporting period: ${report.period}`;
-        byId('preview-generated').textContent = `Preview prepared: ${timestampText(report.generated)} (Kathmandu)`;
+        byId('preview-generated').textContent = `Generated: ${timestampText(report.generated,report.timezone)} (${report.timezone})`;
         byId('preview-metrics').replaceChildren(...sample.metrics.map(([label, value]) => {
             const group = document.createElement('div');
             const dt = document.createElement('dt'); dt.textContent = label;
@@ -154,14 +148,26 @@
         }));
         openDialog(previewDialog, opener);
     }
-    list.addEventListener('click', (event) => {
+    list.addEventListener('click', async (event) => {
         const button = event.target.closest('[data-report-action]');
         if (!button) return;
         const report = reports[button.closest('[data-report-row]').dataset.index];
         if (button.dataset.reportAction === 'view') showPreview(report, button);
-        else notice(button.dataset.reportAction === 'download' ? 'PDF download is not available yet. This is a sample preview; no file has been created.' : 'PDF sharing is not available yet. No WhatsApp message or file has been sent.');
+        else if(button.dataset.reportAction==='download') window.location.assign(report.download_url);
+        else {
+            if(!window.confirm(`Share private report “${report.title}” for ${report.period}? It contains your task and points data.`))return;
+            if(!navigator.share||!navigator.canShare){window.location.assign(report.download_url);notice('Download the PDF and attach it manually in WhatsApp or another app.');return;}
+            button.disabled=true;
+            try {
+                const response=await fetch(report.download_url,{credentials:'same-origin'});if(!response.ok)throw new Error('Report download failed.');
+                const file=new File([await response.blob()],`merotask-${report.type}-${report.start}-to-${report.end}.pdf`,{type:'application/pdf'});
+                if(!navigator.canShare({files:[file]})){window.location.assign(report.download_url);notice('Download the PDF and attach it manually.');return;}
+                await navigator.share({files:[file],title:report.title});notice('Share sheet closed. Delivery is handled by the app you selected.');
+            }catch(failure){if(failure.name!=='AbortError')notice(failure.message+' Download the PDF for manual sharing.');}
+            finally{button.disabled=false;}
+        }
     });
-    form.addEventListener('submit', (event) => {
+    form.addEventListener('submit', async (event) => {
         event.preventDefault();
         if (!validateRange() || !form.reportValidity()) return;
         let from = start.value;
@@ -176,18 +182,24 @@
             } else if (date.type === 'month') point.setUTCMonth(point.getUTCMonth() + 1, 0);
             to = point.toISOString().slice(0, 10);
         }
-        const definition = seed.types[type.value];
-        const report = { type: type.value, title: byId('report-title').value.trim() || definition[3], description: definition[4], start: from, end: to, period: rangeText(from, to), generated: new Date().toISOString() };
-        reports.unshift(report);
+        const button=form.querySelector('[type="submit"]');if(button.disabled)return;button.disabled=true;
+        try {
+        const response=await MeroApi.post('reports/generate',{type:type.value,date:date.value,start:start.value,end:end.value,title:byId('report-title').value,request_id:generationRequestId});
+        const report=response.data.report;
+        if(!reports.some(item=>item.id===report.id))reports.unshift(report);
         search.value = typeFilter.value = periodFilter.value = '';
         updatePeriods(); render();
         generateDialog.close();
-        notice('Temporary sample preview added. No PDF created; this record resets when you leave or reload the page.');
+        notice('Report snapshot saved. PDF download is available.');
         showPreview(report, list.querySelector('[data-report-action="view"]'));
+        MeroApi.emit('report:created');
+        generationRequestId=newRequestId();
+        }catch(failure){error.textContent=failure.message;error.hidden=false;}
+        finally{button.disabled=false;}
     });
     [search, typeFilter, periodFilter].forEach((control) => control.addEventListener(control === search ? 'input' : 'change', render));
     clear.addEventListener('click', () => { search.value = typeFilter.value = periodFilter.value = ''; render(); search.focus(); });
-    byId('report-form').addEventListener('input', () => { if (type.value !== 'custom') error.hidden = true; });
+    byId('report-form').addEventListener('input', () => {generationRequestId=newRequestId(); if (type.value !== 'custom') error.hidden = true; });
     updatePeriods();
     render();
 })();

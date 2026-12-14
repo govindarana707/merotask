@@ -101,6 +101,9 @@ if (($_GET['page'] ?? '') === 'tasks') {
 }
 
 if (($_GET['page'] ?? '') === 'reports') {
+    require_once $projectRoot.'/app/Support/Reports.php';
+    try{$reportData=(new \MeroTask\Support\Reports(require $projectRoot.'/config/supabase.php',$currentUser))->all();}
+    catch(Throwable){http_response_code(503);echo 'Unable to load reports. Please try again.';exit;}
     $activeNav = 'reports';
     require $projectRoot . '/app/Views/reports.php';
     exit;

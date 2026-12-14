@@ -150,7 +150,6 @@ try {
     $expectedPenalty=if([DateTime]::UtcNow.Hour -ge 9){3}else{2}
     Assert-Auth ($routinePoints.data.balance -eq (27-$expectedPenalty)) 'Generated occurrence loyalty penalties failed.'
     foreach($occurrence in $occurrences.data.tasks){$null=Invoke-RestMethod "$base/api.php?route=tasks/delete" -Method Post -ContentType application/json -Body (@{id=$occurrence.id;revision=$occurrence.revision}|ConvertTo-Json) -Headers $headers -WebSession $browser}
-    $null = Invoke-RestMethod "$base/api.php?route=auth/logout" -Method Post -ContentType application/json -Body '{}' -Headers $otherHeaders -WebSession $otherBrowser
     $today = [TimeZoneInfo]::ConvertTimeBySystemTimeZoneId([DateTimeOffset]::UtcNow,'Asia/Kathmandu').ToString('yyyy-MM-dd')
     $fixtureSql = "select set_config('request.jwt.claim.sub',(select id::text from auth.users where email='$email'),false); insert into public.tasks(user_id,title,due_date,status,category_id) select id,'Workflow Today','$today','pending','$categoryId' from auth.users where email='$email'; insert into public.tasks(user_id,title,due_date,status) select id,'Workflow Overdue',date '$today' - 1,'pending' from auth.users where email='$email';"
     $seedOutput = $fixtureSql | docker exec -i supabase_db_merotask-local psql -U postgres -d postgres -v ON_ERROR_STOP=1 -q 2>&1
@@ -161,6 +160,24 @@ try {
     Assert-Auth ($page.Content -match 'Workflow Test') 'Verified account page failed.'
     Assert-Auth ($page.Content -match 'Workflow Today' -and $page.Content -match 'Workflow Overdue' -and $page.Content -notmatch 'NATIJA development') 'Dashboard did not use owned database records.'
     Assert-Auth ($page.Content -match 'Workflow Renamed') 'Dashboard category join failed.'
+    foreach($reportType in @('daily','weekly','monthly','loyalty','recurring','custom')) {
+        $reportDate=if($reportType -in @('monthly','loyalty','recurring')){$utcToday.Substring(0,7)}else{$utcToday}
+        $reportBody=@{type=$reportType;date=$reportDate;start=$utcToday;end=$utcToday;title='Workflow '+$reportType;request_id=[guid]::NewGuid().ToString()}|ConvertTo-Json
+        $generated=Invoke-RestMethod "$base/api.php?route=reports/generate" -Method Post -ContentType application/json -Body $reportBody -Headers $headers -WebSession $browser
+        $duplicate=Invoke-RestMethod "$base/api.php?route=reports/generate" -Method Post -ContentType application/json -Body $reportBody -Headers $headers -WebSession $browser
+        Assert-Auth ($generated.data.report.id -eq $duplicate.data.report.id -and $generated.data.report.snapshot.metrics.Count -gt 0) 'Saved report generation or retry failed.'
+        if($reportType -eq 'daily'){Assert-Auth ($generated.data.report.snapshot.metrics[0][1] -eq 1) 'Daily report used fictional task counts.'}
+    }
+    $reportsPage=Invoke-WebRequest "$base/index.php?page=reports" -WebSession $browser
+    Assert-Auth ($reportsPage.Content -match 'Workflow daily' -and $reportsPage.Content -notmatch 'Sample · preview only') 'Saved reports SSR failed.'
+    $pdfResponse=Invoke-WebRequest "$base$($generated.data.report.download_url)" -WebSession $browser -OutFile "$root/.runtime/workflow-report.pdf" -PassThru
+    $pdfBytes=[IO.File]::ReadAllBytes("$root/.runtime/workflow-report.pdf")
+    Assert-Auth ($pdfResponse.StatusCode -eq 200 -and [Text.Encoding]::ASCII.GetString($pdfBytes,0,5) -eq '%PDF-') 'Authenticated PDF download failed.'
+    $otherPdf=Invoke-WebRequest "$base$($generated.data.report.download_url)" -WebSession $otherBrowser -SkipHttpErrorCheck
+    Assert-Auth ($otherPdf.StatusCode -eq 404) 'Cross-user PDF exposed.'
+    $otherReports=Invoke-WebRequest "$base/index.php?page=reports" -WebSession $otherBrowser
+    Assert-Auth ($otherReports.Content -notmatch 'Workflow daily') 'Cross-user report listing exposed.'
+    $null = Invoke-RestMethod "$base/api.php?route=auth/logout" -Method Post -ContentType application/json -Body '{}' -Headers $otherHeaders -WebSession $otherBrowser
     $deleted = Invoke-RestMethod "$base/api.php?route=categories/delete" -Method Post -ContentType application/json -Body (@{id=$categoryId}|ConvertTo-Json) -Headers $headers -WebSession $browser
     Assert-Auth ($deleted.data.categories.Count -eq 0) 'Category delete failed.'
     $page = Invoke-WebRequest "$base/index.php?page=dashboard" -WebSession $browser

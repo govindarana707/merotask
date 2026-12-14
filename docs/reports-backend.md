@@ -1,0 +1,11 @@
+# Saved reports
+
+Six existing report types now use actual owner-scoped records: daily, Monday-to-Sunday weekly, calendar monthly, loyalty statement, recurring performance and custom date range. PHP determines periods, catches up routines/penalties and saves an immutable JSON snapshot under UUID ownership/RLS. A per-user request UUID prevents duplicate generation on retries. Generation requires session authentication and CSRF; listing, preview and download require ownership. No public report URL is created.
+
+Task cohorts use due dates in the selected period and their current status when generated. Loyalty figures use actual transaction timestamps converted to the report timezone; spending is separate from penalties. Saved snapshots do not change when tasks/categories/routines are subsequently edited or deleted. Detail rows are limited to 1,000 with an explicit note; totals cover all matching records.
+
+PDF downloads use pinned Dompdf 3.1.6 and its four locked dependencies, added for this concrete PDF requirement. Run `composer install --no-dev --no-interaction --no-plugins --no-scripts` on deployment. PHP DOM/MBString/GD are available locally. Rendering disables remote access, embedded PHP and JavaScript, escapes all record text and uses an isolated private runtime directory. Files are rendered on demand from saved snapshots; no public PDF storage or browser data storage is used.
+
+The existing Share control asks the user to confirm the report scope, then uses native PDF file sharing where supported. The user selects the receiving app; WhatsApp availability/delivery cannot be guaranteed. Unsupported browsers download the authenticated PDF for manual attachment. Personal report data is not placed in public links or query strings.
+
+Verification: all six report-generation workflows and idempotent retries, real daily task count, SSR listing, authenticated PDF download, cross-user listing/download denial, calendar/escaping regressions and PHP/JavaScript syntax. An 80-row fictional PDF was rendered as three A4 pages; first/last page layouts and extracted final-row/page-number text were inspected. Composer audit found no dependency advisories. Hosted generation/read verifies the deployed owner-scoped report table. Disposable snapshots remain on disposable test accounts.

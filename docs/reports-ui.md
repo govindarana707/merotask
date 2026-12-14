@@ -1,5 +1,7 @@
 # Reports UI foundation
 
+Current implementation: [saved reports](reports-backend.md) supersedes the preview-only behavior below. Existing visuals are retained; metrics, snapshots and PDF downloads are connected.
+
 Open `index.php?page=reports` from the application's public root. Reports follows Shop in shared navigation and reuses the sticky header, footer, design tokens, controls, icons, native modal dialogs and dropdown handling. No design-system changes are required.
 
 ## Preview behavior

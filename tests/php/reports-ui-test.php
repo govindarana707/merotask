@@ -25,13 +25,14 @@ verify($reports[0]['generated'] === '2028-03-01T00:00:00Z', 'Fixture timestamps 
 
 $_SERVER['SCRIPT_NAME'] = '/merotask/public/index.php';
 $activeNav = 'reports';
+$reportData=$reports;
 ob_start();
 require $root . '/app/Views/reports.php';
 $html = ob_get_clean();
 verify(str_contains($html, '/merotask/public/index.php?page=reports'), 'Reports link must support subdirectory hosting.');
 verify(str_contains($html, '/merotask/public/assets/js/reports.js'), 'Page asset URLs must support subdirectories.');
 verify(substr_count($html, 'class="report-type-card"') === 6, 'Six type cards must be server-rendered.');
-verify(str_contains($html, 'Reports preview only. PDF generation, report storage and file sharing are not yet connected.'), 'Preview limitations must be explicit.');
+verify(str_contains($html, 'Reports use your saved tasks and points.'), 'Saved report behavior must be explicit.');
 verify(substr_count($html, '<dialog ') === 2, 'Generation and preview dialogs must exist.');
 verify(str_contains($html, 'aria-current="page"'), 'Active navigation must be accessible.');
 
