@@ -83,17 +83,40 @@ try {
     $fundTask=$fund.data.tasks[0]
     $null=Invoke-RestMethod "$base/api.php?route=tasks/delete" -Method Post -ContentType application/json -Body (@{id=$fundTask.id;revision=$fundTask.revision}|ConvertTo-Json) -Headers $headers -WebSession $browser
     & php -r '$img=imagecreatetruecolor(2,2);imagepng($img,".runtime/reward-test.png");imagedestroy($img);'
+    & php -r '$img=imagecreatetruecolor(3,2);$color=imagecolorallocate($img,30,120,60);imagefill($img,0,0,$color);imagepng($img,".runtime/reward-replacement.png");imagedestroy($img);'
     [IO.File]::WriteAllText("$root/.runtime/reward-invalid.svg",'<svg xmlns="http://www.w3.org/2000/svg"></svg>')
     $invalidImage=Invoke-WebRequest "$base/api.php?route=shop/save" -Method Post -Form @{name='Bad Image';price='10';category='Other';image=Get-Item "$root/.runtime/reward-invalid.svg"} -Headers $headers -WebSession $browser -SkipHttpErrorCheck
     Assert-Auth ($invalidImage.StatusCode -eq 422) 'SVG image accepted.'
-    $reward=Invoke-RestMethod "$base/api.php?route=shop/save" -Method Post -Form @{name='Workflow Reward';price='10';category='Other';image=Get-Item "$root/.runtime/reward-test.png"} -Headers $headers -WebSession $browser
+    $reward=Invoke-RestMethod "$base/api.php?route=shop/save" -Method Post -Form @{name='Windcheater Jacket';price='10';category='Other'} -Headers $headers -WebSession $browser
     $rewardId=$reward.data.id
     $inventory=Invoke-RestMethod "$base/api.php?route=shop/list" -WebSession $browser
-    $rewardRow=$inventory.data.rewards[0];$imageUrl=$rewardRow.image_url
+    $rewardRow=$inventory.data.rewards|Where-Object id -eq $rewardId
+    Assert-Auth ($null -eq $rewardRow.image_key -and $rewardRow.image_url -eq '') 'An image-free reward unexpectedly has an image key or URL.'
     $shopPage=Invoke-WebRequest "$base/index.php?page=shop" -WebSession $browser
-    Assert-Auth ($shopPage.Content -match 'Workflow Reward' -and $shopPage.Content -notmatch 'Fatal error') 'Saved reward shop SSR failed.'
+    Assert-Auth ($shopPage.Content -match 'No image for Windcheater Jacket') 'An image-free reward did not render the no-image placeholder.'
+
+    $reward=Invoke-RestMethod "$base/api.php?route=shop/save" -Method Post -Form @{reward_id=$rewardId;revision=$rewardRow.revision;name='Windcheater Jacket';price='10';category='Other';image=Get-Item "$root/.runtime/reward-test.png"} -Headers $headers -WebSession $browser
+    $inventory=Invoke-RestMethod "$base/api.php?route=shop/list" -WebSession $browser
+    $rewardRow=$inventory.data.rewards|Where-Object id -eq $rewardId;$imageUrl=$rewardRow.image_url;$firstImageKey=$rewardRow.image_key
+    Assert-Auth ($null -ne $firstImageKey -and $imageUrl -match 'image\.php\?image=') 'Uploaded image key or private URL was not persisted.'
+    $shopPage=Invoke-WebRequest "$base/index.php?page=shop" -WebSession $browser
+    Assert-Auth ($shopPage.Content -match [regex]::Escape("src=`"$imageUrl`"") -and $shopPage.Content -notmatch 'No image for Windcheater Jacket') 'Saved image was not rendered on the Shop page.'
     $imageResponse=Invoke-WebRequest "$base$imageUrl" -WebSession $browser
     Assert-Auth ($imageResponse.StatusCode -eq 200 -and $imageResponse.Headers['Content-Type'] -eq 'image/webp') 'Authenticated image read failed.'
+
+    $preserved=Invoke-RestMethod "$base/api.php?route=shop/save" -Method Post -ContentType application/json -Body (@{id=$rewardId;revision=$rewardRow.revision;name='Windcheater Jacket';price=10;category='Other'}|ConvertTo-Json) -Headers $headers -WebSession $browser
+    $inventory=Invoke-RestMethod "$base/api.php?route=shop/list" -WebSession $browser
+    $rewardRow=$inventory.data.rewards|Where-Object id -eq $rewardId
+    Assert-Auth ($rewardRow.image_key -eq $firstImageKey -and $rewardRow.image_url -eq $imageUrl) 'Editing without a new file did not preserve the existing image.'
+
+    $replacement=Invoke-RestMethod "$base/api.php?route=shop/save" -Method Post -Form @{reward_id=$rewardId;revision=$rewardRow.revision;name='Windcheater Jacket';price='10';category='Other';image=Get-Item "$root/.runtime/reward-replacement.png"} -Headers $headers -WebSession $browser
+    $inventory=Invoke-RestMethod "$base/api.php?route=shop/list" -WebSession $browser
+    $rewardRow=$inventory.data.rewards|Where-Object id -eq $rewardId;$imageUrl=$rewardRow.image_url
+    Assert-Auth ($null -ne $rewardRow.image_key -and $rewardRow.image_key -ne $firstImageKey -and $imageUrl -ne '') 'Replacement image was not persisted.'
+    $shopPage=Invoke-WebRequest "$base/index.php?page=shop" -WebSession $browser
+    Assert-Auth ($shopPage.Content -match [regex]::Escape("src=`"$imageUrl`"")) 'Replacement image URL was not rendered after edit.'
+    $replacementImage=Invoke-WebRequest "$base$imageUrl" -WebSession $browser
+    Assert-Auth ($replacementImage.StatusCode -eq 200 -and $replacementImage.Headers['Content-Type'] -eq 'image/webp') 'Replacement image could not be retrieved.'
     $otherImage=Invoke-WebRequest "$base$imageUrl" -WebSession $otherBrowser -SkipHttpErrorCheck
     Assert-Auth ($otherImage.StatusCode -eq 404) 'Cross-user reward image exposed.'
     $requestId=[guid]::NewGuid().ToString()
@@ -107,7 +130,7 @@ try {
     $editReward=Invoke-RestMethod "$base/api.php?route=shop/save" -Method Post -ContentType application/json -Body (@{id=$rewardId;revision=$rewardRow.revision;name='Edited Reward';price=100;category='Other';remove_image='1'}|ConvertTo-Json) -Headers $headers -WebSession $browser
     $inventory=Invoke-RestMethod "$base/api.php?route=shop/list" -WebSession $browser
     $rewardRow=$inventory.data.rewards[0]
-    Assert-Auth ($inventory.data.redemptions[0].reward_name -eq 'Workflow Reward' -and $inventory.data.redemptions[0].image_url -eq $imageUrl) 'Redemption snapshot was modified.'
+    Assert-Auth ($inventory.data.redemptions[0].reward_name -eq 'Windcheater Jacket' -and $inventory.data.redemptions[0].image_url -eq $imageUrl) 'Redemption snapshot was modified.'
     $retainedImage=Invoke-WebRequest "$base$imageUrl" -WebSession $browser
     Assert-Auth ($retainedImage.StatusCode -eq 200) 'Referenced redemption image was removed.'
     $insufficient=Invoke-WebRequest "$base/api.php?route=shop/redeem" -Method Post -ContentType application/json -Body (@{id=$rewardId;price=100;revision=$rewardRow.revision;request_id=[guid]::NewGuid().ToString()}|ConvertTo-Json) -Headers $headers -WebSession $browser -SkipHttpErrorCheck

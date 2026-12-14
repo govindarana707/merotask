@@ -664,7 +664,22 @@
     imageDrop.addEventListener('drop', (event) => {
         event.preventDefault();
         imageDrop.classList.remove('is-dragging');
-        void selectImage(event.dataTransfer.files[0]);
+        const file = event.dataTransfer.files[0];
+        if (!file) return;
+
+        try {
+            const transfer = new DataTransfer();
+            transfer.items.add(file);
+            rewardImageInput.files = transfer.files;
+            if (rewardImageInput.files.length !== 1) throw new Error('Dropped image was not attached.');
+        } catch {
+            rewardImageInput.value = '';
+            setImageError('This browser could not attach the dropped image. Choose it using the image picker instead.');
+            window.MeroToast.show('Image could not be attached. Choose it using the image picker instead.', 'error');
+            return;
+        }
+
+        void selectImage(file);
     });
     imagePreview.addEventListener('error', () => {
         imagePreview.hidden = true;
