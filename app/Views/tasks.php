@@ -13,10 +13,13 @@ $count = static fn (string $key): int => count(array_filter($tasks, static fn ($
 $tabs = ['all'=>'All Tasks', 'today'=>'Today', 'upcoming'=>'Upcoming', 'completed'=>'Completed', 'overdue'=>'Overdue'];
 $pageTitle = 'Tasks - MeroTask';
 $tasksScriptVersion = filemtime(dirname(__DIR__, 2) . '/public/assets/js/tasks.js');
+$taskImportScriptVersion = filemtime(dirname(__DIR__, 2) . '/public/assets/js/task-import.js');
+$actionLoadingScriptVersion = filemtime(dirname(__DIR__, 2) . '/public/assets/js/action-loading.js');
+$actionLoadingStyleVersion = filemtime(dirname(__DIR__, 2) . '/public/assets/css/action-loading.css');
 $sweetAlertVersion = '11.26.27';
 $sweetAlertAssets = 'vendor/sweetalert2/' . $sweetAlertVersion . '/dist/';
-$pageStyles = ['css/category-select.css', 'css/tasks.css', 'css/task-import.css', 'css/toast-notifications.css', $sweetAlertAssets . 'sweetalert2.min.css'];
-$pageScripts = ['js/category-select.js', 'js/toast-notifications.js', $sweetAlertAssets . 'sweetalert2.all.min.js', 'js/confirmation-dialog.js', 'js/tasks.js?v=' . $tasksScriptVersion, 'js/task-import.js'];
+$pageStyles = ['css/category-select.css', 'css/tasks.css', 'css/task-import.css', 'css/toast-notifications.css', $sweetAlertAssets . 'sweetalert2.min.css', "css/action-loading.css?v={$actionLoadingStyleVersion}"];
+$pageScripts = ["js/action-loading.js?v={$actionLoadingScriptVersion}", 'js/category-select.js', 'js/toast-notifications.js', $sweetAlertAssets . 'sweetalert2.all.min.js', 'js/confirmation-dialog.js', 'js/tasks.js?v=' . $tasksScriptVersion, 'js/task-import.js?v=' . $taskImportScriptVersion];
 ?>
 <!doctype html>
 <html lang="en">

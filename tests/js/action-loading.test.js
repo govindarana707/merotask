@@ -71,6 +71,26 @@ test('loading utility locks duplicate clicks and restores button nodes and dimen
     assert.equal(button.dataset.actionLoading, undefined);
 });
 
+test('loading utility can show progress beside a non-button control without replacing that control', () => {
+    const utility = loadActionLoading();
+    const control = createButton();
+    const indicator = createButton();
+    control.type = 'checkbox';
+    const originalControlNode = control.childNodes[0];
+    const originalIndicatorNode = indicator.childNodes[0];
+    const loading = utility.start(control, 'Completing task...', { indicator });
+
+    assert.equal(control.disabled, true);
+    assert.equal(control.childNodes[0], originalControlNode);
+    assert.equal(control.getAttribute('aria-busy'), 'true');
+    assert.equal(indicator.style.width, '124px');
+    assert.equal(indicator.childNodes[0].children[1].textContent, 'Completing task...');
+    loading.finish();
+    assert.equal(control.disabled, false);
+    assert.equal(indicator.childNodes[0], originalIndicatorNode);
+    assert.equal(indicator.style.width, '');
+});
+
 for (const outcome of ['success', 'failure']) {
     test(`button loading remains active until the ${outcome} request settles`, async () => {
         const utility = loadActionLoading();
@@ -98,7 +118,7 @@ for (const outcome of ['success', 'failure']) {
 test('pages load the reusable helper only when integrated and Recurring Tasks maps all five actions', () => {
     assert.match(recurringView, /js\/action-loading\.js\?v=/);
     assert.match(recurringView, /css\/action-loading\.css\?v=/);
-    for (const page of ['tasks', 'categories', 'shop', 'loyalty-points', 'reports', 'settings']) {
+    for (const page of ['categories', 'shop', 'loyalty-points', 'reports', 'settings']) {
         const file = path.join(root, `app/Views/${page}.php`);
         if (fs.existsSync(file)) {
             assert.doesNotMatch(fs.readFileSync(file, 'utf8'), /action-loading\.(?:js|css)/);

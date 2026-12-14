@@ -15,6 +15,14 @@
     const confirm=$('task-import-confirm');
     const sampleHtml=$('task-import-rows').innerHTML;
     const sampleCounts=Object.fromEntries(['total','valid','duplicate','invalid'].map(key=>[key,$('task-import-count-'+key).textContent]));
+    function lockImportControls() {
+        const controls = [...dialog.querySelectorAll('[data-import-cancel], #task-import-browse, #task-import-replace, #task-import-remove, #task-import-example, #task-import-back')];
+        const previousStates = new Map(controls.map((button) => [button, button.disabled]));
+        controls.forEach((button) => { button.disabled = true; });
+        return () => previousStates.forEach((disabled, button) => {
+            if (button.isConnected) button.disabled = disabled;
+        });
+    }
     function showImportFailure(failure) {
         if (failure?.errors && Object.keys(failure.errors).length > 0) return;
         const status = Number(failure?.status || 0);
@@ -37,6 +45,7 @@
         preview.disabled = !selected;
     }
     function selectFiles(files) {
+        if (preview.dataset.actionLoading === 'true' || confirm.dataset.actionLoading === 'true') return;
         error.hidden = true;
         if (!files.length) return;
         const file = files[0];
@@ -61,45 +70,70 @@
     }
     async function showPreview(example) {
         if (!example && !selected) return;
-        if(example){
-            batchId=null;confirm.disabled=true;$('task-import-rows').innerHTML=sampleHtml;
-            Object.entries(sampleCounts).forEach(([key,value])=>$('task-import-count-'+key).textContent=value);
-            title.textContent='Sample Import Preview';$('task-import-preview-source').textContent='Example preview only. No file was analyzed.';$('task-import-caption').textContent='Sample rows - no file analyzed';
-        }else{
-            if(preview.disabled)return;preview.disabled=true;const file=selected;
-            try{
-                const data=new FormData();data.append('file',file);
-                const response=await MeroApi.post('task-import/preview',data);
-                if(selected!==file)return;
-                const result=response.data;batchId=result.batch_id;
-                Object.entries(result.counts).forEach(([key,value])=>$('task-import-count-'+key).textContent=String(value));
-                $('task-import-rows').replaceChildren(...result.rows.map(row=>{
-                    const tr=document.createElement('tr');
-                    const values=[row.number,row.title+' ('+(row.category||'Uncategorized')+')',row.due_date,row.status[0].toUpperCase()+row.status.slice(1),row.message];
-                    values.forEach((value,index)=>{
-                        const td=document.createElement('td');td.dataset.label=['Row','Task','Due date','Status','Validation message'][index];
-                        if(index===1){const strong=document.createElement('strong');strong.textContent=row.title;const small=document.createElement('small');small.textContent=row.category||'Uncategorized';td.append(strong,small);}
-                        else if(index===3){const badge=document.createElement('span');badge.className='status-badge status-badge--'+{valid:'completed',duplicate:'pending',invalid:'overdue'}[row.status];badge.textContent=value;td.append(badge);}
-                        else td.textContent=String(value);tr.append(td);
-                    });return tr;
-                }));
-                confirm.disabled=result.counts.valid===0;confirm.textContent=`Import Valid Tasks (${result.counts.valid})`;
-                title.textContent='Import Preview';$('task-import-preview-source').textContent=`Validated ${file.name} in ${result.timezone}. Review each rejected row before importing.`;$('task-import-caption').textContent='Server-validated file rows';
-            }catch(failure){error.textContent=failure.message;error.hidden=false;showImportFailure(failure);return;}
-            finally{preview.disabled=!selected;}
+        const loading = example ? null : window.MeroActionLoading.start(preview, 'Preparing preview...');
+        if (!example && !loading) return;
+        const restoreControls = loading ? lockImportControls() : null;
+        try {
+            if (example) {
+                batchId=null;confirm.disabled=true;$('task-import-rows').innerHTML=sampleHtml;
+                Object.entries(sampleCounts).forEach(([key,value])=>$('task-import-count-'+key).textContent=value);
+                title.textContent='Sample Import Preview';$('task-import-preview-source').textContent='Example preview only. No file was analyzed.';$('task-import-caption').textContent='Sample rows - no file analyzed';
+            } else {
+                const file=selected;
+                try {
+                    const data=new FormData();data.append('file',file);
+                    const response=await MeroApi.post('task-import/preview',data);
+                    if(selected!==file)return;
+                    const result=response.data;batchId=result.batch_id;
+                    Object.entries(result.counts).forEach(([key,value])=>$('task-import-count-'+key).textContent=String(value));
+                    $('task-import-rows').replaceChildren(...result.rows.map(row=>{
+                        const tr=document.createElement('tr');
+                        const values=[row.number,row.title+' ('+(row.category||'Uncategorized')+')',row.due_date,row.status[0].toUpperCase()+row.status.slice(1),row.message];
+                        values.forEach((value,index)=>{
+                            const td=document.createElement('td');td.dataset.label=['Row','Task','Due date','Status','Validation message'][index];
+                            if(index===1){const strong=document.createElement('strong');strong.textContent=row.title;const small=document.createElement('small');small.textContent=row.category||'Uncategorized';td.append(strong,small);}
+                            else if(index===3){const badge=document.createElement('span');badge.className='status-badge status-badge--'+{valid:'completed',duplicate:'pending',invalid:'overdue'}[row.status];badge.textContent=value;td.append(badge);}
+                            else td.textContent=String(value);tr.append(td);
+                        });return tr;
+                    }));
+                    confirm.disabled=result.counts.valid===0;confirm.textContent=`Import Valid Tasks (${result.counts.valid})`;
+                    title.textContent='Import Preview';$('task-import-preview-source').textContent=`Validated ${file.name} in ${result.timezone}. Review each rejected row before importing.`;$('task-import-caption').textContent='Server-validated file rows';
+                } catch(failure) {
+                    error.textContent=failure.message;error.hidden=false;showImportFailure(failure);return;
+                }
+            }
+            selectStage.hidden = true; previewStage.hidden = false;
+            dialog.scrollTop = 0; title.focus();
+        } finally {
+            loading?.finish();
+            restoreControls?.();
+            if (loading) preview.disabled = !selected;
         }
-        selectStage.hidden = true; previewStage.hidden = false;
-        dialog.scrollTop = 0; title.focus();
     }
     confirm.addEventListener('click',async()=>{
-        if(confirm.disabled||!batchId)return;confirm.disabled=true;
+        if(confirm.disabled||!batchId)return;
+        const loading = window.MeroActionLoading.start(confirm, 'Importing tasks...');
+        if (!loading) return;
+        let restoreControls = lockImportControls();
         try{
             const response=await MeroApi.post('task-import/confirm',{batch_id:batchId});
-            dialog.close();window.MeroToast.show('Bulk operation completed.','success');MeroApi.emit('tasks:imported',response.data);if(response.data.imported>0)MeroApi.emit('task:created');
-        }catch(failure){$('task-import-preview-source').textContent=failure.message;showImportFailure(failure);confirm.disabled=false;}
+            MeroApi.emit('tasks:imported',response.data);
+            if(response.data.imported>0)MeroApi.emit('task:created');
+            await window.MeroTaskImportRefresh();
+            loading.finish();
+            restoreControls();
+            restoreControls = null;
+            dialog.close();window.MeroToast.show('Bulk operation completed.','success');
+        }catch(failure){$('task-import-preview-source').textContent=failure.message;showImportFailure(failure);}
+        finally{loading.finish();restoreControls?.();}
     });
     opener.addEventListener('click', () => { selected = null; showSelection(); dialog.showModal(); title.focus(); });
     dialog.querySelectorAll('[data-import-cancel]').forEach((button) => button.addEventListener('click', () => dialog.close()));
+    dialog.addEventListener('cancel', (event) => {
+        if (preview.dataset.actionLoading === 'true' || confirm.dataset.actionLoading === 'true') {
+            event.preventDefault();
+        }
+    });
     dialog.addEventListener('close', () => { selected = null; fileInput.value = ''; showSelection(); opener.focus(); });
     $('task-import-browse').addEventListener('click', choose);
     $('task-import-replace').addEventListener('click', choose);

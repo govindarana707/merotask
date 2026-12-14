@@ -1,23 +1,24 @@
 (() => {
     'use strict';
 
-    function start(button, label) {
+    function start(button, label, options = {}) {
         if (!button || button.disabled || button.dataset.actionLoading === 'true') {
             return null;
         }
 
-        const originalChildren = [...button.childNodes];
+        const indicator = options.indicator || button;
+        const originalChildren = [...indicator.childNodes];
         const originalDisabled = button.disabled;
         const originalBusy = button.getAttribute('aria-busy');
-        const originalWidth = button.style.width;
-        const originalHeight = button.style.height;
-        const bounds = button.getBoundingClientRect();
+        const originalWidth = indicator.style.width;
+        const originalHeight = indicator.style.height;
+        const bounds = indicator.getBoundingClientRect();
 
         if (bounds.width > 0) {
-            button.style.width = `${bounds.width}px`;
+            indicator.style.width = `${bounds.width}px`;
         }
         if (bounds.height > 0) {
-            button.style.height = `${bounds.height}px`;
+            indicator.style.height = `${bounds.height}px`;
         }
 
         const content = document.createElement('span');
@@ -33,7 +34,7 @@
         button.dataset.actionLoading = 'true';
         button.setAttribute('aria-busy', 'true');
         button.disabled = true;
-        button.replaceChildren(content);
+        indicator.replaceChildren(content);
 
         let active = true;
         return {
@@ -42,10 +43,10 @@
                     return;
                 }
                 active = false;
-                button.replaceChildren(...originalChildren);
+                indicator.replaceChildren(...originalChildren);
                 button.disabled = originalDisabled;
-                button.style.width = originalWidth;
-                button.style.height = originalHeight;
+                indicator.style.width = originalWidth;
+                indicator.style.height = originalHeight;
                 delete button.dataset.actionLoading;
                 if (originalBusy === null) {
                     button.removeAttribute('aria-busy');

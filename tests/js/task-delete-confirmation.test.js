@@ -61,7 +61,8 @@ test('cancel skips deletion; confirmed deletion uses the existing request, toast
 
     assert.ok(confirmationIndex >= 0 && cancelGuardIndex > confirmationIndex && requestIndex > cancelGuardIndex);
     assert.ok(toastIndex > requestIndex);
-    assert.match(tasks, /let tab = 'all', page = 1, nextId = 1, editing = null, deletePending = false/);
+    assert.match(tasks, /let tab = 'all', page = 1, nextId = 1, editing = null, deleteConfirmationPending = false/);
+    assert.match(tasks, /const pendingTaskOperations = new Set\(\)/);
     assert.match(tasks, /catch \(failure\) \{\s*showTaskFailure\(failure\);/);
     assert.doesNotMatch(tasks, /management-delete|data-confirm-delete|data-cancel-delete/);
     assert.doesNotMatch(view, /id="management-delete"|data-confirm-delete/);

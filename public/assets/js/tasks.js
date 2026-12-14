@@ -8,8 +8,21 @@
     const form = $('add-task-form'), dialog = $('add-task-dialog');
     const selector = form.querySelector('[data-category-select]'), category = window.MeroTaskCategorySelect;
     const error = $('task-form-error');
-    let tab = 'all', page = 1, nextId = 1, editing = null, deletePending = false;
+    let tab = 'all', page = 1, nextId = 1, editing = null, deleteConfirmationPending = false;
+    const pendingTaskOperations = new Set();
     const size = 4;
+    function disableTaskActions(taskId, exceptControl) {
+        const row = [...list.querySelectorAll('[data-id]')].find((item) => item.dataset.id === taskId);
+        const previousStates = new Map();
+        row?.querySelectorAll('[data-complete], [data-action]').forEach((control) => {
+            if (control === exceptControl) return;
+            previousStates.set(control, control.disabled);
+            control.disabled = true;
+        });
+        return () => previousStates.forEach((disabled, control) => {
+            if (control.isConnected) control.disabled = disabled;
+        });
+    }
     function showTaskFailure(failure) {
         if (failure?.errors && Object.keys(failure.errors).length > 0) return;
         const status = Number(failure?.status || 0);
@@ -76,9 +89,16 @@
         if (!category.validate(selector) || !form.reportValidity()) return;
         for (const key of ['completion_reward','failure_penalty']) { fields[key]=Number(fields[key]); if(!Number.isSafeInteger(fields[key])||fields[key]<0){error.textContent='Enter non-negative whole LP values.';error.hidden=false;return;} }
         const button = form.querySelector('[type="submit"]');
-        if (button.disabled) return;
         const creating = !editing;
-        button.disabled = true;
+        const taskId = editing?.id;
+        if (taskId && pendingTaskOperations.has(taskId)) return;
+        const loading = window.MeroActionLoading.start(
+            button,
+            creating ? 'Adding task...' : 'Saving changes...'
+        );
+        if (!loading) return;
+        if (taskId) pendingTaskOperations.add(taskId);
+        const restoreTaskActions = taskId ? disableTaskActions(taskId, null) : () => {};
         try {
             const result = await MeroApi.post('tasks/save', {...fields,id:editing?.id??null,revision:editing?.revision});
             tasks.splice(0,tasks.length,...result.data.tasks);
@@ -91,63 +111,99 @@
             error.hidden=false;
             if (!failure.errors || Object.keys(failure.errors).length === 0) showTaskFailure(failure);
         }
-        finally {button.disabled=false;}
+        finally {
+            loading.finish();
+            restoreTaskActions();
+            if (taskId) pendingTaskOperations.delete(taskId);
+        }
     });
     list.addEventListener('change',async (event)=>{
         if(!event.target.matches('[data-complete]'))return;
-        const task=tasks.find(t=>t.id===event.target.closest('tr').dataset.id);
+        const row = event.target.closest('tr');
+        const task=tasks.find(t=>t.id===row.dataset.id);
+        if (!task) return;
         const completing = event.target.checked;
-        event.target.disabled=true;
+        if (pendingTaskOperations.has(task.id)) {
+            event.target.checked = task.status === 'completed';
+            return;
+        }
+        const loading = window.MeroActionLoading.start(
+            event.target,
+            completing ? 'Completing task...' : 'Reopening task...',
+            { indicator: row.querySelector('[data-status]') }
+        );
+        if (!loading) {
+            event.target.checked = task.status === 'completed';
+            return;
+        }
+        pendingTaskOperations.add(task.id);
+        const restoreTaskActions = disableTaskActions(task.id, event.target);
         try {
             const result=await MeroApi.post('tasks/status',{id:task.id,revision:task.revision,status:completing?'completed':'pending'});
             tasks.splice(0,tasks.length,...result.data.tasks);
             window.MeroToast.show(completing ? 'Task completed successfully.' : 'Task reopened successfully.', 'success');
             MeroApi.emit('task:updated');
         } catch(failure) {showTaskFailure(failure);}
-        render(task.id);
+        finally {
+            try {
+                render(task.id);
+            } finally {
+                loading.finish();
+                restoreTaskActions();
+                pendingTaskOperations.delete(task.id);
+            }
+        }
     });
     list.addEventListener('click', async (event) => {
         const button = event.target.closest('[data-action]');
         if (!button) return;
         const task = tasks.find((item) => item.id === button.closest('tr').dataset.id);
         if (button.dataset.action === 'edit') {
+            if (pendingTaskOperations.has(task.id)) return;
             openForm(task);
             return;
         }
-        if (deletePending) return;
-        deletePending = true;
+        if (deleteConfirmationPending || pendingTaskOperations.has(task.id)) return;
+        deleteConfirmationPending = true;
+        pendingTaskOperations.add(task.id);
+        let loading = null;
+        let restoreTaskActions = null;
         try {
             const confirmation = await window.MeroConfirm.confirm({
                 title: 'Delete Task?',
                 text: 'Are you sure you want to delete this task? This action cannot be undone.',
                 confirmButtonText: 'Yes, delete it',
             });
+            deleteConfirmationPending = false;
             if (!confirmation.isConfirmed) return;
-            button.disabled = true;
-            try {
-                const result = await MeroApi.post('tasks/delete', {id:task.id,revision:task.revision});
-                tasks.splice(0, tasks.length, ...result.data.tasks);
-                render();
-                window.MeroToast.show('Task deleted successfully.', 'success');
-                MeroApi.emit('task:deleted');
-                $('management-add').focus();
-            } catch (failure) {
-                showTaskFailure(failure);
-            } finally {
-                button.disabled = false;
-            }
+            loading = window.MeroActionLoading.start(button, 'Deleting task...');
+            if (!loading) return;
+            restoreTaskActions = disableTaskActions(task.id, button);
+            const result = await MeroApi.post('tasks/delete', {id:task.id,revision:task.revision});
+            tasks.splice(0, tasks.length, ...result.data.tasks);
+            render();
+            window.MeroToast.show('Task deleted successfully.', 'success');
+            MeroApi.emit('task:deleted');
+            $('management-add').focus();
         } catch (failure) {
             showTaskFailure(failure);
         } finally {
-            deletePending = false;
+            loading?.finish();
+            restoreTaskActions?.();
+            pendingTaskOperations.delete(task.id);
+            deleteConfirmationPending = false;
         }
     });
     filters.forEach((control)=>control.addEventListener(control===filters[0]?'input':'change',()=>{page=1;render();}));
     tabs.forEach((button)=>button.addEventListener('click',()=>{tab=button.dataset.tab;page=1;render();}));
     $('task-clear').addEventListener('click',()=>{filters.forEach(control=>control.value='');tab='all';page=1;render();filters[0].focus();});
     render();
-    MeroApi.on('tasks:imported',async()=>{
-        try{const response=await MeroApi.get('tasks/list');tasks.splice(0,tasks.length,...response.data.tasks);tab='all';page=1;render();}
-        catch(failure){showTaskFailure(failure);}
+    let importRefresh = Promise.resolve();
+    MeroApi.on('tasks:imported',()=>{
+        importRefresh = (async()=>{
+            try{const response=await MeroApi.get('tasks/list');tasks.splice(0,tasks.length,...response.data.tasks);tab='all';page=1;render();}
+            catch(failure){showTaskFailure(failure);}
+        })();
     });
+    window.MeroTaskImportRefresh = () => importRefresh;
 })();
