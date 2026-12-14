@@ -34,7 +34,7 @@ test('Dashboard confirms before deleting, locks duplicate attempts, and refreshe
     const refresh = deleteFlow.indexOf('await loadDashboardData()', success);
 
     assert.ok(start >= 0 && end > start);
-    assert.ok(deleteFlow.includes('if (taskDeletePending) return;'));
+    assert.match(deleteFlow, /if \(taskDeletePending \|\| pendingTaskOperations\.has\(task\.id\)\) return;/);
     assert.ok(confirm >= 0 && cancel > confirm && request > cancel);
     assert.ok(success > request && refresh > success);
     assert.match(deleteFlow, /catch \(failure\) \{\s*showTaskFailure\(failure\);/);

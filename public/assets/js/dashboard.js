@@ -24,6 +24,7 @@
     let activeDate;
     let clockTimer;
     let taskDeletePending = false;
+    const pendingTaskOperations = new Set();
 
     const authFlash = document.querySelector('[data-auth-toast-flash]');
     if (authFlash) {
@@ -121,6 +122,22 @@
         );
     }
 
+    function disableTaskActions(taskId, exceptButton) {
+        const previousStates = new Map();
+        document.querySelectorAll('[data-task-id]').forEach((taskElement) => {
+            if (taskElement.dataset.taskId !== taskId) return;
+            taskElement.querySelectorAll('[data-demo-action], [data-open-task-edit]').forEach((button) => {
+                if (button === exceptButton) return;
+                previousStates.set(button, button.disabled);
+                button.disabled = true;
+            });
+        });
+
+        return () => previousStates.forEach((disabled, button) => {
+            if (button.isConnected) button.disabled = disabled;
+        });
+    }
+
     async function loadDashboardData() {
         const container = document.getElementById('dashboard-data');
         if (!container) return;
@@ -206,6 +223,9 @@
         if (!task) {
             throw new Error(`Task "${taskId}" is not available in this preview.`);
         }
+        if (pendingTaskOperations.has(task.id)) {
+            return;
+        }
 
         const dropdown = opener.closest('.dropdown');
 
@@ -234,20 +254,20 @@
         }
 
         const button = addTaskForm.querySelector('[type="submit"]');
-        if (button.disabled) return;
-        button.disabled = true;
+        const loading = window.MeroActionLoading.start(button, 'Adding task...');
+        if (!loading) return;
         try {
             await MeroApi.post('tasks/save', Object.fromEntries(new FormData(addTaskForm)));
-            addTaskDialog.close();
-            addTaskForm.reset();
-            window.MeroTaskCategorySelect.setValue(addTaskCategory, '');
             window.MeroToast.show('Task created successfully.', 'success');
             MeroApi.emit('task:created');
             await loadDashboardData();
+            addTaskDialog.close();
+            addTaskForm.reset();
+            window.MeroTaskCategorySelect.setValue(addTaskCategory, '');
         } catch (failure) {
             showTaskFailure(failure);
         } finally {
-            button.disabled = false;
+            loading.finish();
         }
     });
 
@@ -310,11 +330,13 @@
             const task = tasks.get(demoAction.closest('[data-task-id]')?.dataset.taskId);
             if (!task) return;
             if (action === 'delete') {
-                if (taskDeletePending) return;
+                if (taskDeletePending || pendingTaskOperations.has(task.id)) return;
                 taskDeletePending = true;
+                pendingTaskOperations.add(task.id);
                 const dropdown = demoAction.closest('.dropdown');
                 const dropdownTrigger = dropdown?.querySelector('[data-dropdown-trigger]');
-                if (dropdown) closeDropdown(dropdown);
+                let loading = null;
+                let restoreTaskActions = null;
                 try {
                     const confirmation = await window.MeroConfirm.confirm({
                         title: 'Delete Task?',
@@ -322,11 +344,13 @@
                         confirmButtonText: 'Yes, delete it',
                     });
                     if (!confirmation.isConfirmed) {
+                        if (dropdown) closeDropdown(dropdown);
                         dropdownTrigger?.focus();
                         return;
                     }
-                    if (demoAction.disabled) return;
-                    demoAction.disabled = true;
+                    loading = window.MeroActionLoading.start(demoAction, 'Deleting...');
+                    if (!loading) return;
+                    restoreTaskActions = disableTaskActions(task.id, demoAction);
                     try {
                         await MeroApi.post('tasks/delete', {id:task.id, revision:task.revision});
                         window.MeroToast.show('Task deleted successfully.', 'success');
@@ -335,16 +359,31 @@
                     } catch (failure) {
                         showTaskFailure(failure);
                     } finally {
-                        demoAction.disabled = false;
+                        loading.finish();
+                        loading = null;
+                        restoreTaskActions?.();
+                        restoreTaskActions = null;
                     }
                 } catch (failure) {
+                    if (dropdown) closeDropdown(dropdown, true);
                     showTaskFailure(failure);
                 } finally {
+                    loading?.finish();
+                    restoreTaskActions?.();
+                    pendingTaskOperations.delete(task.id);
                     taskDeletePending = false;
                 }
             } else if (['start','complete','reopen'].includes(action)) {
-                if (demoAction.disabled) return;
-                demoAction.disabled=true;
+                if (pendingTaskOperations.has(task.id)) return;
+                const actionLabels = {
+                    start: 'Starting...',
+                    complete: 'Completing...',
+                    reopen: 'Reopening...',
+                };
+                const loading = window.MeroActionLoading.start(demoAction, actionLabels[action]);
+                if (!loading) return;
+                pendingTaskOperations.add(task.id);
+                const restoreTaskActions = disableTaskActions(task.id, demoAction);
                 try {
                     await MeroApi.post('tasks/status', {
                         id:task.id,revision:task.revision,status:{start:'in_progress',complete:'completed',reopen:'pending'}[action]
@@ -356,7 +395,10 @@
                     await loadDashboardData();
                 } catch (failure) {
                     showTaskFailure(failure);
-                    demoAction.disabled = false;
+                } finally {
+                    loading.finish();
+                    restoreTaskActions();
+                    pendingTaskOperations.delete(task.id);
                 }
             }
 
@@ -383,18 +425,24 @@
             throw new Error('The task being edited is no longer available.');
         }
 
-        const button=editTaskForm.querySelector('[type="submit"]');
-        if(button.disabled)return;button.disabled=true;
+        const button = editTaskForm.querySelector('[type="submit"]');
+        if (pendingTaskOperations.has(task.id)) return;
+        const loading = window.MeroActionLoading.start(button, 'Saving changes...');
+        if (!loading) return;
+        pendingTaskOperations.add(task.id);
+        const restoreTaskActions = disableTaskActions(task.id, null);
         try {
             await MeroApi.post('tasks/save', {...task, category:window.MeroTaskCategorySelect.getValue(editTaskCategory)});
-            editTaskDialog.close();
             window.MeroToast.show('Task updated successfully.', 'success');
             MeroApi.emit('task:updated');
             await loadDashboardData();
+            editTaskDialog.close();
         } catch (failure) {
             showTaskFailure(failure);
         } finally {
-            button.disabled = false;
+            loading.finish();
+            restoreTaskActions();
+            pendingTaskOperations.delete(task.id);
         }
     });
 
