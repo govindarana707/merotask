@@ -97,4 +97,8 @@
     tabs.forEach((button)=>button.addEventListener('click',()=>{tab=button.dataset.tab;page=1;render();}));
     $('task-clear').addEventListener('click',()=>{filters.forEach(control=>control.value='');tab='all';page=1;render();filters[0].focus();});
     render();
+    MeroApi.on('tasks:imported',async(event)=>{
+        try{const response=await MeroApi.get('tasks/list');tasks.splice(0,tasks.length,...response.data.tasks);tab='all';page=1;render();notice(`Imported ${event.detail.imported} tasks; skipped ${event.detail.duplicates} newly detected duplicates.`);}
+        catch(failure){notice('Import completed. Reload the page to refresh your task list.');}
+    });
 })();

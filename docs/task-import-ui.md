@@ -1,5 +1,7 @@
 # Bulk task import preview
 
+Implemented: [bulk import backend](import-backend.md) supersedes the preview-only behavior below. The explicit sample remains non-persistent; uploaded files now receive real validation and confirmed task creation.
+
 Tasks has an Import Tasks button beside Add Task. The native modal supports local file picking or dropping, filename/size display, removal, replacement, cancellation and Escape. The preview accepts one nonempty file with a `.xlsx` or `.csv` extension up to 5 MB; extension/size checks alone do not establish format validity. Only name and size are retained in memory. No file content is read, parsed, uploaded, stored or transmitted.
 
 The static workbook at `public/assets/templates/merotask-task-import.xlsx` contains the Tasks sheet with eight required column headers in row 1, three fictional sample task rows and an Instructions sheet for monthly schedules. Replace the samples with one row per planned task occurrence. Keep the exact headers, use YYYY-MM-DD and optional 24-hour HH:MM Kathmandu time, and export only the Tasks sheet for CSV. The template can be downloaded without an application API or runtime spreadsheet dependency.

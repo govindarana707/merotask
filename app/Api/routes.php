@@ -8,6 +8,13 @@ use MeroTask\Support\ApiRouter;
 use MeroTask\Support\ApiSecurity;
 
 return static function (ApiRouter $router): void {
+    require_once dirname(__DIR__).'/Support/TaskImport.php';
+    $router->register('POST','task-import/preview',static function(ApiRequest $request):ApiResponse {
+        return ApiResponse::success((new \MeroTask\Support\TaskImport(require dirname(__DIR__,2).'/config/supabase.php',$request->user()))->preview($request->files['file']??[]));
+    });
+    $router->register('POST','task-import/confirm',static function(ApiRequest $request):ApiResponse {
+        return ApiResponse::success((new \MeroTask\Support\TaskImport(require dirname(__DIR__,2).'/config/supabase.php',$request->user()))->confirm($request->body));
+    });
     require_once dirname(__DIR__).'/Support/Reports.php';
     $router->register('POST','reports/generate',static function(ApiRequest $request):ApiResponse {
         $reports=new \MeroTask\Support\Reports(require dirname(__DIR__,2).'/config/supabase.php',$request->user());

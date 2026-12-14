@@ -11,6 +11,10 @@
     const previewStage = $('task-import-preview-stage');
     const title = $('task-import-title');
     let selected = null;
+    let batchId=null;
+    const confirm=$('task-import-confirm');
+    const sampleHtml=$('task-import-rows').innerHTML;
+    const sampleCounts=Object.fromEntries(['total','valid','duplicate','invalid'].map(key=>[key,$('task-import-count-'+key).textContent]));
 
     function sizeLabel(bytes) {
         return bytes < 1024 ? `${bytes} B` : bytes < 1024 * 1024 ? `${(bytes / 1024).toFixed(1)} KB` : `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
@@ -32,23 +36,57 @@
         else if (file.size > 5 * 1024 * 1024) message = 'Choose a file no larger than 5 MB.';
         if (message) { error.textContent = message + (selected ? ' Previous selection retained.' : ''); error.hidden = false; }
         else {
-            // Only metadata is retained; never read, parse, or send the File itself.
-            selected = {name:file.name, size:file.size};
+            selected = file;
+            batchId=null;
         }
         fileInput.value = '';
         updateFile();
     }
     function choose() { fileInput.click(); }
     function showSelection() {
+        batchId=null;confirm.disabled=true;
         selectStage.hidden = false; previewStage.hidden = true; title.textContent = 'Import Tasks';
         error.hidden = true; updateFile();
     }
-    function showPreview(example) {
+    async function showPreview(example) {
         if (!example && !selected) return;
-        selectStage.hidden = true; previewStage.hidden = false; title.textContent = 'Sample Import Preview';
-        $('task-import-preview-source').textContent = example ? 'Example preview only. No file was analyzed.' : `Selected file: ${selected.name} (${sizeLabel(selected.size)}). The rows below are fictional examples, not file contents.`;
+        if(example){
+            batchId=null;confirm.disabled=true;$('task-import-rows').innerHTML=sampleHtml;
+            Object.entries(sampleCounts).forEach(([key,value])=>$('task-import-count-'+key).textContent=value);
+            title.textContent='Sample Import Preview';$('task-import-preview-source').textContent='Example preview only. No file was analyzed.';$('task-import-caption').textContent='Sample rows - no file analyzed';
+        }else{
+            if(preview.disabled)return;preview.disabled=true;const file=selected;
+            try{
+                const data=new FormData();data.append('file',file);
+                const response=await MeroApi.post('task-import/preview',data);
+                if(selected!==file)return;
+                const result=response.data;batchId=result.batch_id;
+                Object.entries(result.counts).forEach(([key,value])=>$('task-import-count-'+key).textContent=String(value));
+                $('task-import-rows').replaceChildren(...result.rows.map(row=>{
+                    const tr=document.createElement('tr');
+                    const values=[row.number,row.title+' ('+(row.category||'Uncategorized')+')',row.due_date,row.status[0].toUpperCase()+row.status.slice(1),row.message];
+                    values.forEach((value,index)=>{
+                        const td=document.createElement('td');td.dataset.label=['Row','Task','Due date','Status','Validation message'][index];
+                        if(index===1){const strong=document.createElement('strong');strong.textContent=row.title;const small=document.createElement('small');small.textContent=row.category||'Uncategorized';td.append(strong,small);}
+                        else if(index===3){const badge=document.createElement('span');badge.className='status-badge status-badge--'+{valid:'completed',duplicate:'pending',invalid:'overdue'}[row.status];badge.textContent=value;td.append(badge);}
+                        else td.textContent=String(value);tr.append(td);
+                    });return tr;
+                }));
+                confirm.disabled=result.counts.valid===0;confirm.textContent=`Import Valid Tasks (${result.counts.valid})`;
+                title.textContent='Import Preview';$('task-import-preview-source').textContent=`Validated ${file.name} in ${result.timezone}. Review each rejected row before importing.`;$('task-import-caption').textContent='Server-validated file rows';
+            }catch(failure){error.textContent=failure.message;error.hidden=false;return;}
+            finally{preview.disabled=!selected;}
+        }
+        selectStage.hidden = true; previewStage.hidden = false;
         dialog.scrollTop = 0; title.focus();
     }
+    confirm.addEventListener('click',async()=>{
+        if(confirm.disabled||!batchId)return;confirm.disabled=true;
+        try{
+            const response=await MeroApi.post('task-import/confirm',{batch_id:batchId});
+            dialog.close();MeroApi.emit('tasks:imported',response.data);if(response.data.imported>0)MeroApi.emit('task:created');
+        }catch(failure){$('task-import-preview-source').textContent=failure.message;confirm.disabled=false;}
+    });
     opener.addEventListener('click', () => { selected = null; showSelection(); dialog.showModal(); title.focus(); });
     dialog.querySelectorAll('[data-import-cancel]').forEach((button) => button.addEventListener('click', () => dialog.close()));
     dialog.addEventListener('close', () => { selected = null; fileInput.value = ''; showSelection(); opener.focus(); });

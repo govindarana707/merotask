@@ -1,6 +1,6 @@
 # MeroTask
 
-A lightweight personal task manager built with Core PHP, Supabase/PostgreSQL, HTML, CSS, and vanilla JavaScript. Authentication, the dashboard, categories, task management, loyalty points, recurring tasks the reward shop and saved PDF reports are connected; import and settings are next.
+A lightweight personal task manager built with Core PHP, Supabase/PostgreSQL, HTML, CSS, and vanilla JavaScript. Authentication, the dashboard, categories, task management, loyalty points, recurring tasks the reward shop and saved PDF reports and bulk task import are connected; settings is next.
 
 Development now follows the owner's [functionality-first strategy](docs/development-strategy.md): connect and verify one real feature at a time, beginning with login/registration/logout. Non-blocking foundation cleanup is deferred. The earlier verification report remains a historical record.
 
@@ -26,7 +26,7 @@ The dashboard reads user-owned Supabase tasks; see [live dashboard](docs/dashboa
 
 Tasks (`index.php?page=tasks`) has its own static fixture, combined filters, views, pagination and temporary add/edit/delete/completion controls. Counts are derived from that fixture and changes do not propagate to the Dashboard or Loyalty Points. See `docs/tasks-ui.md`.
 
-Tasks also includes a bulk import dialog with a downloadable Excel template, local file selection and an explicitly fictional validation preview. No spreadsheet is parsed, uploaded or imported. See `docs/task-import-ui.md`.
+Tasks imports XLSX/UTF-8 CSV through server validation and a transactional confirmation step. Duplicate and invalid rows are explained and never overwrite saved tasks. See [bulk import](docs/import-backend.md).
 
 The Loyalty Points page and task reward/penalty settings are connected. See [loyalty backend](docs/loyalty-backend.md) for owner-approved rules, transaction guarantees and on-use overdue settlement.
 

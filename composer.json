@@ -6,7 +6,11 @@
         "php": "^8.1",
         "ext-curl": "*",
         "ext-dom": "*",
+        "ext-gd": "*",
         "ext-mbstring": "*",
+        "ext-phar": "*",
+        "ext-simplexml": "*",
+        "ext-zlib": "*",
         "dompdf/dompdf": "3.1.6"
     },
     "config": {

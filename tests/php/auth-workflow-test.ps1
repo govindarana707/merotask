@@ -160,6 +160,27 @@ try {
     Assert-Auth ($page.Content -match 'Workflow Test') 'Verified account page failed.'
     Assert-Auth ($page.Content -match 'Workflow Today' -and $page.Content -match 'Workflow Overdue' -and $page.Content -notmatch 'NATIJA development') 'Dashboard did not use owned database records.'
     Assert-Auth ($page.Content -match 'Workflow Renamed') 'Dashboard category join failed.'
+    $csvPath="$root/.runtime/workflow-import.csv"
+    $csvRows=@('Task Name,Description (optional),Category,Due Date,Due Time (optional),Priority,LP Reward,LP Penalty',
+        "Workflow Imported,Imported description,Workflow Renamed,$utcToday,,Medium,5,1",
+        " workflow imported ,Duplicate name,Workflow Renamed,$utcToday,,Medium,5,1",
+        "Invalid Date,,Workflow Renamed,2026-02-30,,Medium,0,0",
+        "Formula,,Workflow Renamed,$utcToday,,Medium,=SUM(A1),0")
+    [IO.File]::WriteAllText($csvPath,($csvRows -join "`n"))
+    $importPreview=Invoke-RestMethod "$base/api.php?route=task-import/preview" -Method Post -Form @{file=Get-Item $csvPath} -Headers $headers -WebSession $browser
+    Assert-Auth ($importPreview.data.counts.valid -eq 1 -and $importPreview.data.counts.duplicate -eq 1 -and $importPreview.data.counts.invalid -eq 2) 'Import preview row counts failed.'
+    $importBody=@{batch_id=$importPreview.data.batch_id}|ConvertTo-Json
+    $crossImport=Invoke-WebRequest "$base/api.php?route=task-import/confirm" -Method Post -ContentType application/json -Body $importBody -Headers $otherHeaders -WebSession $otherBrowser -SkipHttpErrorCheck
+    Assert-Auth ($crossImport.StatusCode -eq 422) 'Cross-user batch confirmation accepted.'
+    $imported=Invoke-RestMethod "$base/api.php?route=task-import/confirm" -Method Post -ContentType application/json -Body $importBody -Headers $headers -WebSession $browser
+    $importRetry=Invoke-RestMethod "$base/api.php?route=task-import/confirm" -Method Post -ContentType application/json -Body $importBody -Headers $headers -WebSession $browser
+    Assert-Auth ($imported.data.imported -eq 1 -and $importRetry.data.imported -eq 1) 'Import confirmation or idempotent receipt failed.'
+    $savedImports=Invoke-RestMethod "$base/api.php?route=tasks/list" -WebSession $browser
+    $importedTask=@($savedImports.data.tasks|Where-Object title -eq 'Workflow Imported')
+    Assert-Auth ($importedTask.Count -eq 1 -and $importedTask[0].status -eq 'pending') 'Import duplicated tasks or wrong initial status.'
+    $secondPreview=Invoke-RestMethod "$base/api.php?route=task-import/preview" -Method Post -Form @{file=Get-Item $csvPath} -Headers $headers -WebSession $browser
+    Assert-Auth ($secondPreview.data.counts.valid -eq 0 -and $secondPreview.data.counts.duplicate -eq 2) 'Existing-task import duplicate detection failed.'
+    $null=Invoke-RestMethod "$base/api.php?route=tasks/delete" -Method Post -ContentType application/json -Body (@{id=$importedTask[0].id;revision=$importedTask[0].revision}|ConvertTo-Json) -Headers $headers -WebSession $browser
     foreach($reportType in @('daily','weekly','monthly','loyalty','recurring','custom')) {
         $reportDate=if($reportType -in @('monthly','loyalty','recurring')){$utcToday.Substring(0,7)}else{$utcToday}
         $reportBody=@{type=$reportType;date=$reportDate;start=$utcToday;end=$utcToday;title='Workflow '+$reportType;request_id=[guid]::NewGuid().ToString()}|ConvertTo-Json
@@ -178,8 +199,12 @@ try {
     $otherReports=Invoke-WebRequest "$base/index.php?page=reports" -WebSession $otherBrowser
     Assert-Auth ($otherReports.Content -notmatch 'Workflow daily') 'Cross-user report listing exposed.'
     $null = Invoke-RestMethod "$base/api.php?route=auth/logout" -Method Post -ContentType application/json -Body '{}' -Headers $otherHeaders -WebSession $otherBrowser
+    [IO.File]::WriteAllText($csvPath,($csvRows[0]+"`n"+"Revalidation Candidate,,Workflow Renamed,$utcToday,,Medium,0,0"))
+    $revalidation=Invoke-RestMethod "$base/api.php?route=task-import/preview" -Method Post -Form @{file=Get-Item $csvPath} -Headers $headers -WebSession $browser
     $deleted = Invoke-RestMethod "$base/api.php?route=categories/delete" -Method Post -ContentType application/json -Body (@{id=$categoryId}|ConvertTo-Json) -Headers $headers -WebSession $browser
     Assert-Auth ($deleted.data.categories.Count -eq 0) 'Category delete failed.'
+    $changedImport=Invoke-WebRequest "$base/api.php?route=task-import/confirm" -Method Post -ContentType application/json -Body (@{batch_id=$revalidation.data.batch_id}|ConvertTo-Json) -Headers $headers -WebSession $browser -SkipHttpErrorCheck
+    Assert-Auth ($changedImport.StatusCode -eq 409) 'Import did not revalidate category ownership before commit.'
     $page = Invoke-WebRequest "$base/index.php?page=dashboard" -WebSession $browser
     Assert-Auth ($page.Content -match 'Workflow Today' -and $page.Content -match 'Uncategorized') 'Category deletion lost tasks.'
     $cleanupSql = "select set_config('request.jwt.claim.sub',(select id::text from auth.users where email='$email'),false); delete from public.tasks where user_id in (select id from auth.users where email='$email');"

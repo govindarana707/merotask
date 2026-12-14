@@ -62,6 +62,14 @@ try {
     $reports=new \MeroTask\Support\Reports($client,$user);
     $report=$reports->generate(['type'=>'daily','date'=>$today,'request_id'=>'30000000-0000-4000-8000-000000000001']);
     if($reports->find($report['id'])['snapshot']['metrics'][0][1]!==0)throw new RuntimeException();
+    $batch=\MeroTask\Support\Uuid::generate();
+    $import=['p_batch'=>$batch,'p_timezone'=>'Asia/Kathmandu','p_rows'=>[['title'=>'Disposable Hosted Import','description'=>'','category_id'=>null,
+        'due_date'=>$today,'due_time'=>'','priority'=>'medium','completion_reward'=>0,'failure_penalty'=>0]]];
+    $token=$_SESSION['_merotask_tokens']->accessToken();
+    $imported=$client->request('POST','/rest/v1/rpc/import_tasks',$import,$token)->data;
+    $retried=$client->request('POST','/rest/v1/rpc/import_tasks',$import,$token)->data;
+    if(($imported['imported']??null)!==1||($retried['imported']??null)!==1||count($tasks->all())!==1)throw new RuntimeException();
+    foreach($tasks->all() as $task)$tasks->delete(['id'=>$task['id'],'revision'=>$task['revision']]);
     $out = $auth->logout();
     if (!$out['remote_revoked']) throw new RuntimeException();
     echo "Hosted Auth/refresh, tasks, recurring catch-up and shop redemption/retry/use passed. Task/routine fixtures removed; disposable Auth and reward/ledger history retained.\n";
