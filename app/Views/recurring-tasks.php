@@ -1,8 +1,10 @@
 <?php
 
 $pageTitle = 'Recurring Tasks · MeroTask';
-$pageScripts = ['js/category-select.js', 'js/toast-notifications.js', 'js/recurring-tasks.js'];
-$pageStyles = ['css/recurring-tasks.css', 'css/category-select.css', 'css/toast-notifications.css'];
+$actionLoadingScriptVersion = filemtime(dirname(__DIR__, 2) . '/public/assets/js/action-loading.js');
+$actionLoadingStyleVersion = filemtime(dirname(__DIR__, 2) . '/public/assets/css/action-loading.css');
+$pageScripts = ["js/action-loading.js?v={$actionLoadingScriptVersion}", 'js/category-select.js', 'js/toast-notifications.js', 'js/recurring-tasks.js'];
+$pageStyles = ['css/recurring-tasks.css', 'css/category-select.css', 'css/toast-notifications.css', "css/action-loading.css?v={$actionLoadingStyleVersion}"];
 $weekdays = [
     1 => 'Monday',
     2 => 'Tuesday',
