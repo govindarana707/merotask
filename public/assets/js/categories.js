@@ -63,6 +63,21 @@
     let editingIndex = null;
     let pendingDeleteIndex = null;
     let selectedIcon = iconChoices[0]?.getAttribute('data-icon-choice') ?? '';
+    const pendingCategoryOperations = new Set();
+
+    function lockDialogControls(dialog, activeButton) {
+        const controls = [...dialog.querySelectorAll('button, input')]
+            .filter((control) => control !== activeButton);
+        const previousStates = new Map(controls.map((control) => [control, control.disabled]));
+        controls.forEach((control) => { control.disabled = true; });
+        return () => previousStates.forEach((disabled, control) => {
+            if (control.isConnected) control.disabled = disabled;
+        });
+    }
+
+    function hasPendingDialogAction(dialog) {
+        return dialog.querySelector('[data-action-loading="true"]') !== null;
+    }
 
     function normalizeName(value) {
         return value.trim().replace(/\s+/g, ' ');
@@ -285,6 +300,9 @@
         if (!Number.isInteger(index) || index < 0 || index >= categories.length) {
             return;
         }
+        if (pendingCategoryOperations.has(categories[index].id)) {
+            return;
+        }
 
         if (actionButton.getAttribute('data-category-action') === 'edit') {
             openEditor(index);
@@ -330,23 +348,34 @@
             return;
         }
 
-        if (submitButton.disabled) return;
         const creating = editingIndex === null;
-        submitButton.disabled = true;
+        const categoryId = creating ? null : categories[editingIndex]?.id;
+        if (categoryId && pendingCategoryOperations.has(categoryId)) return;
+        const loading = window.MeroActionLoading.start(
+            submitButton,
+            creating ? 'Adding category...' : 'Saving changes...'
+        );
+        if (!loading) return;
+        const restoreDialogControls = lockDialogControls(categoryDialog, submitButton);
+        if (categoryId) pendingCategoryOperations.add(categoryId);
         try {
             const result = await MeroApi.post('categories/save', {name, icon:selectedIcon,
                 id: editingIndex === null ? null : categories[editingIndex].id});
             categories = result.data.categories;
-            categoryDialog.close();
             renderCategories();
             feedback.textContent = `${name} saved.`;
             window.MeroToast.show(creating ? 'Category added successfully.' : 'Category updated successfully.', 'success');
             MeroApi.emit('category:updated');
+            categoryDialog.close();
             focusCategoryAction(Math.max(0, categories.findIndex(item => item.name === name)));
         } catch (error) {
             setNameError(error.message);
             showCategoryFailure(error, 'save');
-        } finally { submitButton.disabled = false; }
+        } finally {
+            loading.finish();
+            restoreDialogControls();
+            if (categoryId) pendingCategoryOperations.delete(categoryId);
+        }
     });
 
     confirmDeleteButton.addEventListener('click', async () => {
@@ -361,17 +390,21 @@
         }
 
         const focusIndex = Math.min(pendingDeleteIndex, categories.length - 2);
-        if (confirmDeleteButton.disabled) return;
-        confirmDeleteButton.disabled = true;
+        if (pendingCategoryOperations.has(removedCategory.id)) return;
+        const loading = window.MeroActionLoading.start(confirmDeleteButton, 'Deleting category...');
+        if (!loading) return;
+        const restoreDialogControls = lockDialogControls(deleteDialog, confirmDeleteButton);
+        pendingCategoryOperations.add(removedCategory.id);
         try {
         const result = await MeroApi.post('categories/delete', {id:removedCategory.id});
         categories = result.data.categories;
         pendingDeleteIndex = null;
-        deleteDialog.close();
         renderCategories();
         feedback.textContent = `${removedCategory.name} deleted. Its tasks are now uncategorized.`;
         window.MeroToast.show('Category deleted successfully.', 'success');
         MeroApi.emit('category:updated');
+
+        deleteDialog.close();
 
         if (categories.length === 0) {
             addButton?.focus();
@@ -382,7 +415,11 @@
             feedback.textContent = error.message;
             showCategoryFailure(error, 'delete');
         }
-        finally { confirmDeleteButton.disabled = false; }
+        finally {
+            loading.finish();
+            restoreDialogControls();
+            pendingCategoryOperations.delete(removedCategory.id);
+        }
     });
 
     categoryDialog.addEventListener('close', () => {
@@ -398,6 +435,7 @@
         dialog.addEventListener('keydown', (event) => {
             if (event.key === 'Escape') {
                 event.preventDefault();
+                if (hasPendingDialogAction(dialog)) return;
                 dialog.close();
             }
         });

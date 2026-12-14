@@ -118,7 +118,7 @@ for (const outcome of ['success', 'failure']) {
 test('pages load the reusable helper only when integrated and Recurring Tasks maps all five actions', () => {
     assert.match(recurringView, /js\/action-loading\.js\?v=/);
     assert.match(recurringView, /css\/action-loading\.css\?v=/);
-    for (const page of ['categories', 'shop', 'loyalty-points', 'reports', 'settings']) {
+    for (const page of ['shop', 'loyalty-points', 'reports', 'settings']) {
         const file = path.join(root, `app/Views/${page}.php`);
         if (fs.existsSync(file)) {
             assert.doesNotMatch(fs.readFileSync(file, 'utf8'), /action-loading\.(?:js|css)/);

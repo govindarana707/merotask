@@ -3,8 +3,11 @@
 <?php
 
 $pageTitle = 'Categories · MeroTask';
-$pageScripts = ['js/categories.js'];
-$pageStyles = ['css/categories.css'];
+$categoryScriptVersion = filemtime(dirname(__DIR__, 2) . '/public/assets/js/categories.js');
+$actionLoadingScriptVersion = filemtime(dirname(__DIR__, 2) . '/public/assets/js/action-loading.js');
+$actionLoadingStyleVersion = filemtime(dirname(__DIR__, 2) . '/public/assets/css/action-loading.css');
+$pageScripts = ["js/action-loading.js?v={$actionLoadingScriptVersion}", 'js/categories.js?v=' . $categoryScriptVersion];
+$pageStyles = ['css/categories.css', "css/action-loading.css?v={$actionLoadingStyleVersion}"];
 $categoryIconLabels = [
     'book-open' => 'Book',
     'dumbbell' => 'Dumbbell',
