@@ -5,10 +5,10 @@
     const list = $('management-list'), template = $('management-row-template');
     const filters = ['task-search','task-category-filter','task-priority-filter','task-date-filter'].map($);
     const tabs = [...document.querySelectorAll('[data-tab]')];
-    const form = $('add-task-form'), dialog = $('add-task-dialog'), deleteDialog = $('management-delete');
+    const form = $('add-task-form'), dialog = $('add-task-dialog');
     const selector = form.querySelector('[data-category-select]'), category = window.MeroTaskCategorySelect;
     const error = $('task-form-error');
-    let tab = 'all', page = 1, nextId = 1, editing = null, deleting = null;
+    let tab = 'all', page = 1, nextId = 1, editing = null, deletePending = false;
     const size = 4;
     function showTaskFailure(failure) {
         if (failure?.errors && Object.keys(failure.errors).length > 0) return;
@@ -106,12 +106,41 @@
         } catch(failure) {showTaskFailure(failure);}
         render(task.id);
     });
-    list.addEventListener('click',(event)=>{ const button=event.target.closest('[data-action]'); if(!button)return; const task=tasks.find(t=>t.id===button.closest('tr').dataset.id); if(button.dataset.action==='edit')openForm(task); else {deleting=task; $('management-delete-copy').textContent=`Remove “${task.title}” permanently?`;deleteDialog.showModal();} });
-    deleteDialog.querySelector('[data-cancel-delete]').addEventListener('click',()=>deleteDialog.close());
-    deleteDialog.querySelector('[data-confirm-delete]').addEventListener('click',async (event)=>{
-        if(event.target.disabled)return;event.target.disabled=true;
-        try {const result=await MeroApi.post('tasks/delete',{id:deleting.id,revision:deleting.revision});tasks.splice(0,tasks.length,...result.data.tasks);deleteDialog.close();render();window.MeroToast.show('Task deleted successfully.','success');MeroApi.emit('task:deleted');$('management-add').focus();}
-        catch(failure){showTaskFailure(failure);}finally{event.target.disabled=false;}
+    list.addEventListener('click', async (event) => {
+        const button = event.target.closest('[data-action]');
+        if (!button) return;
+        const task = tasks.find((item) => item.id === button.closest('tr').dataset.id);
+        if (button.dataset.action === 'edit') {
+            openForm(task);
+            return;
+        }
+        if (deletePending) return;
+        deletePending = true;
+        try {
+            const confirmation = await window.MeroConfirm.confirm({
+                title: 'Delete Task?',
+                text: 'Are you sure you want to delete this task? This action cannot be undone.',
+                confirmButtonText: 'Yes, delete it',
+            });
+            if (!confirmation.isConfirmed) return;
+            button.disabled = true;
+            try {
+                const result = await MeroApi.post('tasks/delete', {id:task.id,revision:task.revision});
+                tasks.splice(0, tasks.length, ...result.data.tasks);
+                render();
+                window.MeroToast.show('Task deleted successfully.', 'success');
+                MeroApi.emit('task:deleted');
+                $('management-add').focus();
+            } catch (failure) {
+                showTaskFailure(failure);
+            } finally {
+                button.disabled = false;
+            }
+        } catch (failure) {
+            showTaskFailure(failure);
+        } finally {
+            deletePending = false;
+        }
     });
     filters.forEach((control)=>control.addEventListener(control===filters[0]?'input':'change',()=>{page=1;render();}));
     tabs.forEach((button)=>button.addEventListener('click',()=>{tab=button.dataset.tab;page=1;render();}));

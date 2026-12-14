@@ -13,8 +13,10 @@ $count = static fn (string $key): int => count(array_filter($tasks, static fn ($
 $tabs = ['all'=>'All Tasks', 'today'=>'Today', 'upcoming'=>'Upcoming', 'completed'=>'Completed', 'overdue'=>'Overdue'];
 $pageTitle = 'Tasks - MeroTask';
 $tasksScriptVersion = filemtime(dirname(__DIR__, 2) . '/public/assets/js/tasks.js');
-$pageStyles = ['css/category-select.css', 'css/tasks.css', 'css/task-import.css', 'css/toast-notifications.css'];
-$pageScripts = ['js/category-select.js', 'js/toast-notifications.js', 'js/tasks.js?v=' . $tasksScriptVersion, 'js/task-import.js'];
+$sweetAlertVersion = '11.26.27';
+$sweetAlertAssets = 'vendor/sweetalert2/' . $sweetAlertVersion . '/dist/';
+$pageStyles = ['css/category-select.css', 'css/tasks.css', 'css/task-import.css', 'css/toast-notifications.css', $sweetAlertAssets . 'sweetalert2.min.css'];
+$pageScripts = ['js/category-select.js', 'js/toast-notifications.js', $sweetAlertAssets . 'sweetalert2.all.min.js', 'js/confirmation-dialog.js', 'js/tasks.js?v=' . $tasksScriptVersion, 'js/task-import.js'];
 ?>
 <!doctype html>
 <html lang="en">
@@ -45,7 +47,6 @@ $pageScripts = ['js/category-select.js', 'js/toast-notifications.js', 'js/tasks.
     </section>
 </main>
 <?php include __DIR__ . '/partials/app-footer.php'; include __DIR__ . '/partials/add-task-dialog.php'; include __DIR__ . '/partials/task-import-dialog.php'; ?>
-<dialog class="task-dialog" id="management-delete" aria-labelledby="management-delete-title"><div class="task-dialog__header"><h2 class="task-dialog__title" id="management-delete-title">Delete task?</h2></div><div class="task-dialog__body"><p id="management-delete-copy"></p><div class="management-actions"><button class="button button--neutral" type="button" data-cancel-delete autofocus>Cancel</button><button class="button button--neutral management-penalty" type="button" data-confirm-delete>Delete task</button></div></div></dialog>
 <template id="management-row-template"><?php $task = $tasks[0] ?? ['id'=>'','title'=>'','category'=>'Uncategorized','due_date'=>$date,'status'=>'pending','priority'=>'medium','completion_reward'=>0,'failure_penalty'=>0]; include __DIR__ . '/partials/management-task-row.php'; ?></template>
 <script type="application/json" id="management-seed"><?= json_encode(['tasks'=>$tasks,'today'=>$date], JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_THROW_ON_ERROR) ?></script>
 </body>
