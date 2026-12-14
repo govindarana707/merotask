@@ -145,7 +145,12 @@ final class SessionSecurity
                 throw new RuntimeException('Unable to enforce API session settings.');
             }
             // Engine warnings can include session file paths/IDs; the API emits only a fixed error.
-            if (!@session_start()) { throw new RuntimeException('Unable to start the API session.'); }
+            $sessionStarted = hrtime(true);
+            try {
+                if (!@session_start()) { throw new RuntimeException('Unable to start the API session.'); }
+            } finally {
+                Performance::record('session', (hrtime(true) - $sessionStarted) / 1e6, 'Session open and lock wait');
+            }
         } else {
             $actual = session_get_cookie_params();
             if (session_name() !== $name || ini_get('session.use_strict_mode') !== '1'

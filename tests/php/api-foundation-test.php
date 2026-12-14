@@ -20,11 +20,13 @@ function assert_api(bool $condition, string $message): void
 
 $router = new ApiRouter();
 $handlerCalled = false;
+$sessionClosedInHandler = false;
 $router->register(
     'POST',
     'probe',
-    static function (ApiRequest $request) use (&$handlerCalled): ApiResponse {
+    static function (ApiRequest $request) use (&$handlerCalled, &$sessionClosedInHandler): ApiResponse {
         $handlerCalled = true;
+        $sessionClosedInHandler = session_status() === PHP_SESSION_NONE;
 
         return ApiResponse::success(['accepted' => true]);
     },
@@ -49,6 +51,7 @@ $token = ApiSecurity::csrfToken();
 $success = $router->dispatch(new ApiRequest('POST', 'probe', [], [], ['x-csrf-token' => $token]));
 assert_api($success->status() === 200, 'A mutation with a valid CSRF token did not succeed.');
 assert_api($success->payload()['data']['accepted'] === true, 'The success response data was not preserved.');
+assert_api($sessionClosedInHandler, 'The session lock remained open while the API handler ran.');
 
 try {
     $router->dispatch(new ApiRequest('GET', 'private'));

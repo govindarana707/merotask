@@ -299,6 +299,13 @@ final class ApiRouter
             ApiSecurity::verifyCsrfToken(is_string($csrfToken) ? $csrfToken : null);
         }
 
+        // Authentication and CSRF have consumed all session state needed by the
+        // router. Keep the verified values available in memory, but let concurrent
+        // requests proceed while a handler performs slow upstream work.
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_write_close();
+        }
+
         $response = ($definition['handler'])($request);
 
         if (!$response instanceof ApiResponse) {

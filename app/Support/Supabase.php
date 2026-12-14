@@ -7,6 +7,8 @@ namespace MeroTask\Support;
 use JsonException;
 use RuntimeException;
 
+require_once __DIR__ . '/Performance.php';
+
 final class SupabaseException extends RuntimeException
 {
     public function __construct(public readonly string $errorCode, public readonly ?int $httpStatus = null)
@@ -106,6 +108,16 @@ final class SupabaseCurlTransport implements SupabaseTransport
         try {
             curl_setopt_array($handle, $options);
             $body = curl_exec($handle);
+            $nameLookup = (float) curl_getinfo($handle, CURLINFO_NAMELOOKUP_TIME);
+            $connect = (float) curl_getinfo($handle, CURLINFO_CONNECT_TIME);
+            $appConnect = (float) curl_getinfo($handle, CURLINFO_APPCONNECT_TIME);
+            $startTransfer = (float) curl_getinfo($handle, CURLINFO_STARTTRANSFER_TIME);
+            $total = (float) curl_getinfo($handle, CURLINFO_TOTAL_TIME);
+            Performance::record('dns', $nameLookup * 1000);
+            Performance::record('tcp', max(0, $connect - $nameLookup) * 1000);
+            Performance::record('tls', max(0, $appConnect - $connect) * 1000);
+            Performance::record('upstream-ttfb', max(0, $startTransfer - $appConnect) * 1000);
+            Performance::record('upstream-transfer', max(0, $total - $startTransfer) * 1000);
             return [
                 'body' => $body,
                 'status' => (int) curl_getinfo($handle, CURLINFO_HTTP_CODE),
@@ -146,12 +158,17 @@ final class SupabaseHttpClient
         #[\SensitiveParameter] ?string $accessToken = null,
         array $query = []
     ): SupabaseResponse {
+        $started = hrtime(true);
         try {
             return $this->perform($method, $path, $body, $accessToken, $query);
         } catch (SupabaseException $exception) {
             // Only locally defined codes and numeric status; never upstream text, URL, headers or bodies.
             error_log(sprintf('MeroTask Supabase: %s (HTTP %d).', $exception->errorCode, $exception->httpStatus ?? 0));
             throw $exception;
+        } finally {
+            // Only the validated literal API path; query values, headers and bodies are excluded.
+            $label = preg_match('~\A/(?:[A-Za-z0-9_.-]+/)*[A-Za-z0-9_.-]*\z~D', $path) ? $path : 'invalid';
+            Performance::record('supabase', (hrtime(true) - $started) / 1e6, $label);
         }
     }
 

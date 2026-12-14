@@ -13,6 +13,8 @@ set_exception_handler(static function (Throwable $error): void {
 date_default_timezone_set('UTC');
 
 $projectRoot = dirname(__DIR__);
+require_once $projectRoot . '/app/Support/Performance.php';
+\MeroTask\Support\Performance::start();
 
 require_once $projectRoot . DIRECTORY_SEPARATOR . 'app' . DIRECTORY_SEPARATOR . 'Support' . DIRECTORY_SEPARATOR . 'Timezone.php';
 require_once $projectRoot . DIRECTORY_SEPARATOR . 'app' . DIRECTORY_SEPARATOR . 'Views' . DIRECTORY_SEPARATOR . 'helpers.php';

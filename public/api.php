@@ -7,6 +7,8 @@ ini_set('display_errors', '0');
 ini_set('log_errors', '1');
 
 $projectRoot = dirname(__DIR__);
+require_once $projectRoot . '/app/Support/Performance.php';
+\MeroTask\Support\Performance::start();
 
 require_once $projectRoot . DIRECTORY_SEPARATOR . 'app' . DIRECTORY_SEPARATOR . 'Views' . DIRECTORY_SEPARATOR . 'helpers.php';
 require_once $projectRoot . DIRECTORY_SEPARATOR . 'app' . DIRECTORY_SEPARATOR . 'Support' . DIRECTORY_SEPARATOR . 'Api.php';
