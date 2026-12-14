@@ -6,8 +6,8 @@
     const dateElement = document.getElementById('nepal-date');
     const clockElement = document.getElementById('nepal-clock');
     const greetingElement = document.getElementById('greeting-text');
-    const noticeElement = document.getElementById('demo-notice');
     const addTaskForm = document.getElementById('add-task-form');
+    const addTaskDialog = document.getElementById('add-task-dialog');
     const addTaskCategory = document.getElementById('add-task-category-selector');
     const editTaskDialog = document.getElementById('edit-task-dialog');
     const editTaskForm = document.getElementById('edit-task-form');
@@ -23,7 +23,6 @@
     let hourFormatter;
     let activeDate;
     let clockTimer;
-    let noticeTimeout;
 
     const authFlash = document.querySelector('[data-auth-toast-flash]');
     if (authFlash) {
@@ -110,13 +109,15 @@
         }
     }
 
-    function showDemoNotice(message) {
-        noticeElement.textContent = message;
-        noticeElement.classList.add('is-visible');
-        window.clearTimeout(noticeTimeout);
-        noticeTimeout = window.setTimeout(() => {
-            noticeElement.classList.remove('is-visible');
-        }, 5000);
+    function showTaskFailure(failure) {
+        const status = Number(failure?.status || 0);
+        const networkOrServerError = status === 0 || status >= 500
+            || ['NETWORK_ERROR', 'REQUEST_TIMEOUT', 'INVALID_RESPONSE', 'UNEXPECTED_RESPONSE'].includes(failure?.code);
+        window.MeroToast.show(
+            networkOrServerError ? 'Network or server error.'
+                : (failure?.message ? `Task operation failed: ${failure.message}` : 'Task operation failed.'),
+            'error'
+        );
     }
 
     async function loadDashboardData() {
@@ -167,6 +168,7 @@
         } catch (error) {
             const current = document.getElementById('dashboard-data');
             if (current) {
+                window.MeroToast.show('Dashboard data could not be loaded.', 'error');
                 window.MeroUi.renderLoadError(
                     current,
                     error && typeof error.message === 'string'
@@ -233,8 +235,19 @@
         const button = addTaskForm.querySelector('[type="submit"]');
         if (button.disabled) return;
         button.disabled = true;
-        try {await MeroApi.post('tasks/save',Object.fromEntries(new FormData(addTaskForm)));MeroApi.emit('task:created');window.location.reload();}
-        catch(error){showDemoNotice(error.message);button.disabled=false;}
+        try {
+            await MeroApi.post('tasks/save', Object.fromEntries(new FormData(addTaskForm)));
+            addTaskDialog.close();
+            addTaskForm.reset();
+            window.MeroTaskCategorySelect.setValue(addTaskCategory, '');
+            window.MeroToast.show('Task created successfully.', 'success');
+            MeroApi.emit('task:created');
+            await loadDashboardData();
+        } catch (failure) {
+            showTaskFailure(failure);
+        } finally {
+            button.disabled = false;
+        }
     });
 
     document.addEventListener('click', async (event) => {
@@ -304,8 +317,16 @@
                     await MeroApi.post(action === 'delete' ? 'tasks/delete' : 'tasks/status', {
                         id:task.id,revision:task.revision,status:{start:'in_progress',complete:'completed',reopen:'pending'}[action]
                     });
-                    MeroApi.emit('task:updated');window.location.reload();
-                } catch(error){showDemoNotice(error.message);demoAction.disabled=false;}
+                    const successMessage = action === 'delete' ? 'Task deleted successfully.'
+                        : action === 'complete' ? 'Task completed successfully.'
+                            : action === 'reopen' ? 'Task reopened successfully.' : 'Task updated successfully.';
+                    window.MeroToast.show(successMessage, 'success');
+                    MeroApi.emit(action === 'delete' ? 'task:deleted' : 'task:updated');
+                    await loadDashboardData();
+                } catch (failure) {
+                    showTaskFailure(failure);
+                    demoAction.disabled = false;
+                }
             }
 
             const dropdown = demoAction.closest('.dropdown');
@@ -333,8 +354,17 @@
 
         const button=editTaskForm.querySelector('[type="submit"]');
         if(button.disabled)return;button.disabled=true;
-        try {await MeroApi.post('tasks/save',{...task,category:window.MeroTaskCategorySelect.getValue(editTaskCategory)});MeroApi.emit('task:updated');window.location.reload();}
-        catch(error){showDemoNotice(error.message);button.disabled=false;}
+        try {
+            await MeroApi.post('tasks/save', {...task, category:window.MeroTaskCategorySelect.getValue(editTaskCategory)});
+            editTaskDialog.close();
+            window.MeroToast.show('Task updated successfully.', 'success');
+            MeroApi.emit('task:updated');
+            await loadDashboardData();
+        } catch (failure) {
+            showTaskFailure(failure);
+        } finally {
+            button.disabled = false;
+        }
     });
 
     document.addEventListener('keydown', (event) => {

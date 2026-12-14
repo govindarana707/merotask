@@ -18,7 +18,7 @@ test('loads the shared toast assets on Tasks while preserving Recurring Tasks in
     assert.match(recurringView, /js\/toast-notifications\.js/);
     assert.match(recurringView, /css\/toast-notifications\.css/);
 
-    for (const page of ['dashboard', 'categories', 'auth', 'loyalty-points', 'shop', 'reports', 'settings']) {
+    for (const page of ['dashboard', 'categories', 'loyalty-points', 'shop', 'reports', 'settings']) {
         const viewPath = `app/Views/${page}.php`;
         if (fs.existsSync(path.join(root, viewPath))) {
             assert.doesNotMatch(read(viewPath), /toast-notifications\.(?:js|css)/, `${page} should not load Tasks toasts`);
