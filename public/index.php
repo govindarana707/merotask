@@ -31,9 +31,10 @@ if (in_array($_GET['page'] ?? '', ['login', 'register'], true)) {
 }
 
 require_once $projectRoot . '/app/Support/Api.php';
+$supabaseClient = require $projectRoot . '/config/supabase.php';
 header('Cache-Control: no-store');
 try {
-    $currentUser = \MeroTask\Support\ApiSecurity::requireAuthenticatedUser();
+    $currentUser = \MeroTask\Support\ApiSecurity::requireAuthenticatedUser($supabaseClient);
 } catch (\MeroTask\Support\ApiException $error) {
     if ($error->status() === 401) {
         header('Location: ' . app_url('index.php?page=login'));
@@ -48,23 +49,39 @@ try {
     exit;
 }
 
-require_once $projectRoot.'/app/Support/UserSettings.php';
-try {
-    $userTimezone=(new \MeroTask\Support\UserSettings(require $projectRoot.'/config/supabase.php',$currentUser))->get()['timezone'];
-} catch(Throwable) {
-    http_response_code(503);echo 'Unable to load account preferences. Please try again.';exit;
+$features = require $projectRoot . '/config/features.php';
+$applicationDataEnabled = $features['application_data'];
+$automaticSyncEnabled = $applicationDataEnabled && $features['automatic_sync'];
+// Preferences affect the clock even while business features are inactive. Read once per
+// verified user's PHP session, rather than paying for a remote query on every page.
+$preferences = $_SESSION['_merotask_preferences'] ?? null;
+if (!is_array($preferences) || ($preferences['user_id'] ?? null) !== $currentUser->id) {
+    require_once $projectRoot . '/app/Support/UserSettings.php';
+    try {
+        $settings = (new \MeroTask\Support\UserSettings($supabaseClient, $currentUser))->get();
+        $preferences = ['user_id' => $currentUser->id, 'timezone' => $settings['timezone']];
+        $_SESSION['_merotask_preferences'] = $preferences;
+    } catch (Throwable) {
+        http_response_code(503); echo 'Unable to load account preferences. Please try again.'; exit;
+    }
 }
+$userTimezone = $preferences['timezone'];
+// Auth refresh/rotation and preferences are now saved. Rendering and data reads must
+// not hold the exclusive PHP session lock against other tabs or AJAX requests.
+session_write_close();
 $nepalTimezone = new DateTimeZone($userTimezone);
 $utcNow = new DateTimeImmutable('now', new DateTimeZone('UTC'));
 $nepalNow = $utcNow->setTimezone($nepalTimezone);
 $today = $nepalNow->setTime(0, 0);
-$demoCategories = require $projectRoot . DIRECTORY_SEPARATOR . 'app' . DIRECTORY_SEPARATOR . 'Data' . DIRECTORY_SEPARATOR . 'demo_categories.php';
+$demoCategories = [];
 $categoryNames = array_column($demoCategories, 'name');
 $categoryIconsByName = array_column($demoCategories, 'icon', 'name');
 $categoryIconsByName['Uncategorized'] = 'layers';
 require_once $projectRoot . '/app/Support/Categories.php';
-try {
-    $demoCategories = (new \MeroTask\Support\Categories(require $projectRoot . '/config/supabase.php', $currentUser))->all();
+$page = $_GET['page'] ?? 'dashboard';
+$needsCategories = in_array($page, ['dashboard', 'tasks', 'categories', 'recurring-tasks'], true);
+if ($applicationDataEnabled && $needsCategories) try {
+    $demoCategories = (new \MeroTask\Support\Categories($supabaseClient, $currentUser))->all();
     $categoryNames = array_column($demoCategories, 'name');
     $categoryIconsByName = array_column($demoCategories, 'icon', 'name') + $categoryIconsByName;
 } catch (Throwable) {
@@ -74,8 +91,14 @@ try {
 }
 
 require_once $projectRoot.'/app/Support/Loyalty.php';
-try {
-    $loyaltyData=(new \MeroTask\Support\Loyalty(require $projectRoot.'/config/supabase.php',$currentUser))->snapshot();
+$loyaltyData = ['balance'=>0, 'earned'=>0, 'deducted'=>0, 'count'=>0, 'transactions'=>[]];
+if ($applicationDataEnabled) try {
+    $loyalty = new \MeroTask\Support\Loyalty($supabaseClient,$currentUser);
+    if ($page === 'loyalty-points') {
+        $loyaltyData = $loyalty->snapshot();
+    } else {
+        $loyaltyData['balance'] = $loyalty->balance();
+    }
 } catch (Throwable) {
     http_response_code(503);
     echo 'Unable to load your points. Please try again.';
@@ -90,8 +113,9 @@ if (($_GET['page'] ?? '') === 'settings') {
 
 if (($_GET['page'] ?? '') === 'tasks') {
     require_once $projectRoot . '/app/Support/Tasks.php';
-    try {
-        $tasks = (new \MeroTask\Support\Tasks(require $projectRoot . '/config/supabase.php',$currentUser))->all();
+    $tasks = [];
+    if ($applicationDataEnabled) try {
+        $tasks = (new \MeroTask\Support\Tasks($supabaseClient,$currentUser))->all();
     } catch (Throwable) {
         http_response_code(503);
         echo 'Unable to load your tasks. Please try again.';
@@ -104,7 +128,8 @@ if (($_GET['page'] ?? '') === 'tasks') {
 
 if (($_GET['page'] ?? '') === 'reports') {
     require_once $projectRoot.'/app/Support/Reports.php';
-    try{$reportData=(new \MeroTask\Support\Reports(require $projectRoot.'/config/supabase.php',$currentUser))->all();}
+    $reportData = [];
+    if ($applicationDataEnabled) try{$reportData=(new \MeroTask\Support\Reports($supabaseClient,$currentUser))->all();}
     catch(Throwable){http_response_code(503);echo 'Unable to load reports. Please try again.';exit;}
     $activeNav = 'reports';
     require $projectRoot . '/app/Views/reports.php';
@@ -119,7 +144,8 @@ if (($_GET['page'] ?? '') === 'loyalty-points') {
 
 if (($_GET['page'] ?? '') === 'shop') {
     require_once $projectRoot.'/app/Support/Shop.php';
-    try {$shopData=(new \MeroTask\Support\Shop(require $projectRoot.'/config/supabase.php',$currentUser))->snapshot();}
+    $shopData = ['rewards'=>[], 'redemptions'=>[]];
+    if ($applicationDataEnabled) try {$shopData=(new \MeroTask\Support\Shop($supabaseClient,$currentUser))->snapshot();}
     catch(Throwable){http_response_code(503);echo 'Unable to load rewards. Please try again.';exit;}
     $activeNav = 'shop';
     require $projectRoot . DIRECTORY_SEPARATOR . 'app' . DIRECTORY_SEPARATOR . 'Views' . DIRECTORY_SEPARATOR . 'shop.php';
@@ -135,15 +161,17 @@ if (($_GET['page'] ?? '') === 'categories') {
 if (($_GET['page'] ?? '') === 'recurring-tasks') {
     $activeNav = 'recurring-tasks';
     require_once $projectRoot.'/app/Support/Recurring.php';
-    try {$recurringTasks=(new \MeroTask\Support\Recurring(require $projectRoot.'/config/supabase.php',$currentUser))->all();}
+    $recurringTasks = [];
+    if ($applicationDataEnabled) try {$recurringTasks=(new \MeroTask\Support\Recurring($supabaseClient,$currentUser))->all();}
     catch(Throwable){http_response_code(503);echo 'Unable to load routines. Please try again.';exit;}
     require $projectRoot . DIRECTORY_SEPARATOR . 'app' . DIRECTORY_SEPARATOR . 'Views' . DIRECTORY_SEPARATOR . 'recurring-tasks.php';
     exit;
 }
 
 require_once $projectRoot . '/app/Support/Tasks.php';
-try {
-    $tasks = (new \MeroTask\Support\Tasks(require $projectRoot . '/config/supabase.php', $currentUser))->all();
+$tasks = [];
+if ($applicationDataEnabled) try {
+    $tasks = (new \MeroTask\Support\Tasks($supabaseClient, $currentUser))->all();
 } catch (Throwable) {
     http_response_code(503);
     echo 'Unable to load your tasks. Please try again.';

@@ -207,6 +207,46 @@ try {
     Assert-Auth ($changedImport.StatusCode -eq 409) 'Import did not revalidate category ownership before commit.'
     $page = Invoke-WebRequest "$base/index.php?page=dashboard" -WebSession $browser
     Assert-Auth ($page.Content -match 'Workflow Today' -and $page.Content -match 'Uncategorized') 'Category deletion lost tasks.'
+
+    $navigationSamples = @{}
+    $remoteUserChecks = 0
+    $automaticSyncStayedOff = $true
+    foreach ($pageName in @('dashboard','tasks','categories','shop','reports','loyalty-points','recurring-tasks','settings')) {
+        $samples = @()
+        for ($run = 1; $run -le 6; $run++) {
+            $timer = [System.Diagnostics.Stopwatch]::StartNew()
+            $response = Invoke-WebRequest "$base/index.php?page=$pageName" -WebSession $browser
+            $timer.Stop()
+            Assert-Auth ($response.StatusCode -eq 200 -and $response.Content -notmatch 'Fatal error|Unable to load') "Authenticated $pageName page failed."
+            $timing = [string]::Join(', ', @($response.Headers['Server-Timing']))
+            $phpMatch = [regex]::Match($timing, '(?:^|,)\s*php;dur=([0-9.]+)')
+            $phpMs = if ($phpMatch.Success) { [double]$phpMatch.Groups[1].Value } else { [double]::NaN }
+            $supabaseMs = 0.0
+            foreach ($match in [regex]::Matches($timing, 'supabase;dur=([0-9.]+)')) { $supabaseMs += [double]$match.Groups[1].Value }
+            $sessionMatch = [regex]::Match($timing, 'session;dur=([0-9.]+)')
+            $sessionMs = if ($sessionMatch.Success) { [double]$sessionMatch.Groups[1].Value } else { [double]::NaN }
+            if ($timing -match '/auth/v1/user') { $remoteUserChecks++ }
+            if ($response.Content -notmatch '<meta name="automatic-sync-enabled" content="false">') { $automaticSyncStayedOff = $false }
+            $samples += [pscustomobject]@{ Run=$run; TotalMs=$timer.Elapsed.TotalMilliseconds; PhpMs=$phpMs; SupabaseMs=$supabaseMs; SessionMs=$sessionMs; ServerTiming=$timing }
+        }
+        $warmSamples = @($samples | Select-Object -Skip 1 | Sort-Object TotalMs)
+        $middle = $warmSamples[[int][math]::Floor($warmSamples.Count / 2)]
+        $navigationSamples[$pageName] = [pscustomobject]@{
+            WarmMinMs = [math]::Round($warmSamples[0].TotalMs, 1)
+            WarmMedianMs = [math]::Round($middle.TotalMs, 1)
+            WarmMaxMs = [math]::Round($warmSamples[-1].TotalMs, 1)
+            WarmMedianPhpMs = if ([double]::IsNaN($middle.PhpMs)) { $null } else { [math]::Round($middle.PhpMs, 1) }
+            WarmMedianSupabaseMs = [math]::Round($middle.SupabaseMs, 1)
+            WarmMedianSessionMs = if ([double]::IsNaN($middle.SessionMs)) { $null } else { [math]::Round($middle.SessionMs, 1) }
+        }
+    }
+    $navigationSamples.GetEnumerator() | Sort-Object Name | ForEach-Object {
+        Write-Output ("Authenticated page {0}: five warm requests min/median/max {1}/{2}/{3} ms; median PHP {4} ms, Supabase calls {5} ms, session open {6} ms" -f $_.Name,$_.Value.WarmMinMs,$_.Value.WarmMedianMs,$_.Value.WarmMaxMs,$_.Value.WarmMedianPhpMs,$_.Value.WarmMedianSupabaseMs,$_.Value.WarmMedianSessionMs)
+    }
+    Assert-Auth ($remoteUserChecks -eq 0) 'Warm authenticated navigation repeated remote Supabase user verification.'
+    Assert-Auth $automaticSyncStayedOff 'A page opted into automatic recurring or loyalty synchronization.'
+    Write-Output 'Warm navigation verification: 48 authenticated page requests (40 warm samples), 0 remote user checks; automatic sync opt-in stayed false. This HTTP client does not execute page JavaScript.'
+
     $cleanupSql = "select set_config('request.jwt.claim.sub',(select id::text from auth.users where email='$email'),false); delete from public.tasks where user_id in (select id from auth.users where email='$email');"
     $cleanupOutput = $cleanupSql | docker exec -i supabase_db_merotask-local psql -U postgres -d postgres -v ON_ERROR_STOP=1 -q 2>&1
     Assert-Auth ($LASTEXITCODE -eq 0) 'Local dashboard fixture cleanup failed.'

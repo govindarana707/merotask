@@ -6,6 +6,29 @@ require_once __DIR__.'/Api.php';
 final class Loyalty
 {
     public function __construct(private readonly SupabaseHttpClient $client,private readonly AuthenticatedUser $user) {}
+
+    /** Read the current balance without transferring history columns used only by the ledger page. */
+    public function balance(): int
+    {
+        $tokens=$_SESSION['_merotask_tokens']??null;
+        if (!$tokens instanceof SessionTokens) throw ApiSecurity::authenticationRequired();
+        $balance=0;$offset=0;
+        try {
+            do {
+                $rows=$this->client->request('GET','/rest/v1/loyalty_transactions',accessToken:$tokens->accessToken(),query:[
+                    'select'=>'points','user_id'=>'eq.'.$this->user->id,'order'=>'id.asc','offset'=>$offset,'limit'=>1000
+                ])->data;
+                if (!is_array($rows)||!array_is_list($rows)) throw new SupabaseException('INVALID_RESPONSE');
+                foreach($rows as $row) {
+                    if (!is_array($row) || !is_numeric($row['points'] ?? null)) throw new SupabaseException('INVALID_RESPONSE');
+                    $balance+=(int)$row['points'];
+                }
+                $offset+=count($rows);
+            } while(count($rows)===1000);
+        } catch (SupabaseException) {throw new ApiException('Unable to load loyalty points. Please try again.','LOYALTY_UNAVAILABLE',503);}
+        return $balance;
+    }
+
     public function snapshot(bool $sync = false): array
     {
         $tokens=$_SESSION['_merotask_tokens']??null;
