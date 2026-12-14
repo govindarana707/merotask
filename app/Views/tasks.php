@@ -12,8 +12,8 @@ $matches = static fn (array $task, string $key): bool => match ($key) {
 $count = static fn (string $key): int => count(array_filter($tasks, static fn ($task) => $matches($task, $key)));
 $tabs = ['all'=>'All Tasks', 'today'=>'Today', 'upcoming'=>'Upcoming', 'completed'=>'Completed', 'overdue'=>'Overdue'];
 $pageTitle = 'Tasks - MeroTask';
-$pageStyles = ['css/category-select.css', 'css/tasks.css', 'css/task-import.css'];
-$pageScripts = ['js/category-select.js', 'js/tasks.js', 'js/task-import.js'];
+$pageStyles = ['css/category-select.css', 'css/tasks.css', 'css/task-import.css', 'css/toast-notifications.css'];
+$pageScripts = ['js/category-select.js', 'js/toast-notifications.js', 'js/tasks.js', 'js/task-import.js'];
 ?>
 <!doctype html>
 <html lang="en">
