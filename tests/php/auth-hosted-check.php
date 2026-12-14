@@ -1,0 +1,34 @@
+<?php
+declare(strict_types=1);
+
+// Explicit opt-in: creates one disposable hosted Auth account, without sending email.
+if (PHP_SAPI !== 'cli' || ($argv[1] ?? '') !== '--create-test-account') exit(1);
+require_once dirname(__DIR__, 2) . '/app/Views/helpers.php';
+require_once dirname(__DIR__, 2) . '/app/Support/Auth.php';
+
+putenv('MEROTASK_ENV=hosted');
+$client = require dirname(__DIR__, 2) . '/config/supabase.php';
+$settings = $client->request('GET', '/auth/v1/settings')->data;
+if (($settings['mailer_autoconfirm'] ?? false) !== true) {
+    fwrite(STDERR, "Hosted auto-confirm is not enabled; no account created.\n");
+    exit(1);
+}
+$auth = new \MeroTask\Support\Auth($client);
+$password = bin2hex(random_bytes(24)) . '!Aa9';
+$input = ['email' => 'merotask-workflow-' . bin2hex(random_bytes(12)) . '@example.com',
+    'password' => $password, 'password_confirmation' => $password, 'full_name' => 'Disposable Workflow Test'];
+try {
+    $signup = $auth->submit($input, true);
+    if (($signup['authenticated'] ?? false) !== true) throw new RuntimeException();
+    $id = \MeroTask\Support\ApiSecurity::requireAuthenticatedUser($client)->id;
+    $out = $auth->logout();
+    if (!$out['remote_revoked']) throw new RuntimeException();
+    $login = $auth->submit($input, false);
+    if (!$login['authenticated'] || \MeroTask\Support\ApiSecurity::requireAuthenticatedUser($client)->id !== $id) throw new RuntimeException();
+    $out = $auth->logout();
+    if (!$out['remote_revoked']) throw new RuntimeException();
+    echo "Hosted registration, verified identity, password login and remote logout passed. Disposable Auth account retained; no application data created.\n";
+} catch (Throwable) {
+    fwrite(STDERR, "Hosted Auth workflow failed; no credentials or provider details displayed.\n");
+    exit(1);
+}

@@ -37,21 +37,21 @@
             <button
                 class="profile-trigger"
                 type="button"
-                aria-label="Profile menu for Govinda"
+                aria-label="Profile menu for <?= e($currentUser->displayName ?? 'Member') ?>"
                 aria-haspopup="true"
                 aria-expanded="false"
                 aria-controls="profile-menu"
                 data-dropdown-trigger
             >
-                <span class="profile-trigger__avatar" aria-hidden="true">G</span>
-                <span class="profile-trigger__name">Govinda</span>
+                <span class="profile-trigger__avatar" aria-hidden="true"><?= e(strtoupper(substr($currentUser->displayName ?? 'M', 0, 1))) ?></span>
+                <span class="profile-trigger__name"><?= e($currentUser->displayName ?? 'Member') ?></span>
                 <?= svg_icon('chevron-down', 'icon profile-trigger__caret') ?>
             </button>
             <div class="dropdown-panel dropdown-panel--right" id="profile-menu" hidden>
-                <p class="dropdown-panel__label">Demo account</p>
+                <p class="dropdown-panel__label">Your account</p>
                 <button class="dropdown-item" type="button" data-demo-action="profile page">Profile</button>
                 <a class="dropdown-item" href="<?= e(app_url('index.php?page=settings')) ?>"<?= $activeNav === 'settings' ? ' aria-current="page"' : '' ?>>Settings</a>
-                <button class="dropdown-item" type="button" data-demo-action="sign out">Sign out</button>
+                <button class="dropdown-item" type="button" data-logout>Sign out</button>
             </div>
         </div>
     </div>

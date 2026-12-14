@@ -46,6 +46,8 @@ Validation errors use HTTP 422 and field-name keys whose values are arrays of me
 
 ## Security and identity
 
+Login/register/logout now use public (authentication-exempt), CSRF-protected POST handlers under `auth/`. Application pages require the verified session. See [authentication](authentication.md); earlier foundation-only scope statements below are historical.
+
 The CSRF endpoint uses a dedicated project/environment session with strict cookie-only IDs, HttpOnly, SameSite=Lax and base-path cookie scope. Hosted session operations require HTTPS/Secure cookies; explicit loopback development mode permits HTTP. Private storage, expiry, regeneration and rotation are described in [security foundation](security-foundation.md). Mutations require the header token; body-only tokens and browser cross-site mutations are rejected.
 
 No login/register flow is implemented. Protected routes require a server-held token verified through Supabase Auth and expose the validated UUID via `$request->user()->id`. Bare integer/UUID session identities, client owner fields and editable metadata never authenticate a request. Authentication failures return 401; temporary verification failures return generic 503. Future handlers still require ownership checks and RLS. Do not register public business routes or put credentials/tokens/trusted balances in client code. Token objects redact JSON/debug output, and unexpected failures use fixed error output/log messages.

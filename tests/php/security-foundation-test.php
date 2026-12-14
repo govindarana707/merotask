@@ -58,7 +58,10 @@ try {
     $localSettings = SessionSecurity::cookieSettings();
     security_assert(!$localSettings['secure'] && $localSettings['httponly'] && $localSettings['samesite'] === 'Lax' && $localSettings['domain'] === '', 'Development cookie settings incorrect.');
     putenv('MEROTASK_ENV=hosted');
-    security_assert(SessionSecurity::cookieSettings()['secure'], 'Hosted cookies are not Secure.');
+    security_assert(!SessionSecurity::cookieSettings()['secure'], 'Loopback development cookies are incorrect.');
+    putenv('APP_ENV=production');
+    security_assert(SessionSecurity::cookieSettings()['secure'], 'Production cookies are not Secure.');
+    putenv('APP_ENV=development');
     putenv('MEROTASK_ENV=local');
     $_SERVER['HTTPS'] = 'on';
     security_assert(SessionSecurity::cookieSettings()['secure'], 'HTTPS development cookie is not Secure.');

@@ -2,6 +2,8 @@
 
 ## Trust boundary and scope
 
+Current implementation: [authentication](authentication.md) supersedes the historical Phase 1.5 scope below. Login/register/logout are implemented, application pages require authentication, and expiring tokens refresh server-side. Explicit loopback `APP_ENV=development` permits HTTP browser sessions with either backend; production requires HTTPS. Metadata names are displayed only and never used for authorization.
+
 Phase 1.5 adds security primitives, not login/register/recovery/refresh/logout endpoints. Static pages remain public fictional previews; only GET CSRF is registered. No real user records, application tables or migrations are introduced.
 
 `AuthenticatedUser` has a private constructor. Its factory checks RFC UUID versions 1–8 (excluding nil/max and invalid variants), expiry, issuer, audience, role and session-ID claims, then verifies the access token through the configured Supabase Auth `GET /auth/v1/user`. The response UUID must match the token subject; anonymous users are excluded. JWT decoding is a rejection check, never proof of authentication. Supabase verifies signatures; PHP normalizes IDs to lowercase UUID text.

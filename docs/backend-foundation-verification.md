@@ -1,6 +1,6 @@
 # Backend foundation verification — Phase 1.6
 
-Historical report: the owner's subsequent [functionality-first decision](development-strategy.md) supersedes the broad readiness gate below. Optional Edge Runtime, advisor and CLI wrapper issues are deferred. The private-root exposure has since been contained; revocation of the exposed CLI token is the remaining essential blocker before functional Auth work.
+Historical report: the owner's subsequent [functionality-first decision](development-strategy.md) supersedes the broad readiness gate below. Optional Edge Runtime, advisor and CLI wrapper issues are deferred. The private-root exposure has since been contained; the owner accepts pending CLI token rotation as a temporary risk and has deferred it to pre-production; it does not block Auth development.
 
 **Decision: BLOCKED — do not begin Phase 2 until the critical HTTP exposure is contained and verified.**
 

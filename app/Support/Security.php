@@ -22,7 +22,7 @@ final class Uuid
 
 final class AuthenticatedUser implements JsonSerializable
 {
-    private function __construct(public readonly string $id, public readonly int $expiresAt)
+    private function __construct(public readonly string $id, public readonly int $expiresAt, public readonly string $displayName = 'Member')
     {
     }
 
@@ -59,7 +59,8 @@ final class AuthenticatedUser implements JsonSerializable
             || ($user['role'] ?? null) !== 'authenticated' || ($user['is_anonymous'] ?? false) !== false) {
             throw ApiSecurity::authenticationRequired();
         }
-        return new self(strtolower($user['id']), $claims['exp']);
+        $name = $user['user_metadata']['full_name'] ?? 'Member';
+        return new self(strtolower($user['id']), $claims['exp'], is_string($name) && trim($name) !== '' ? substr(trim($name), 0, 120) : 'Member');
     }
 
     public function jsonSerialize(): array
@@ -100,7 +101,7 @@ final class SessionSecurity
         $values = Environment::read(dirname(__DIR__, 2) . ($mode === 'local' ? '/.env.local' : '/.env'));
         $appEnvironment = getenv('APP_ENV') === false ? ($values['APP_ENV'] ?? 'production') : getenv('APP_ENV');
         $https = in_array(strtolower((string) ($_SERVER['HTTPS'] ?? '')), ['on', '1'], true);
-        $localDevelopment = $mode === 'local' && $appEnvironment === 'development'
+        $localDevelopment = $appEnvironment === 'development'
             && (PHP_SAPI === 'cli' || in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1'], true));
         if ($mode === 'local' && !$localDevelopment) {
             throw new RuntimeException('Local sessions require loopback development mode.');
@@ -232,7 +233,7 @@ final class ApiSecurity
         }
     }
 
-    /** Future Auth callbacks call this only with the server-received token pair. No login route exists. */
+    /** Accept only the server-received token pair after an Auth exchange. */
     public static function establishSession(
         SupabaseHttpClient $client,
         #[\SensitiveParameter] string $accessToken,
@@ -262,8 +263,27 @@ final class ApiSecurity
     {
         SessionSecurity::start();
         $tokens = $_SESSION['_merotask_tokens'] ?? null;
-        if (!$tokens instanceof SessionTokens || $tokens->expiresAt <= time()) { throw self::authenticationRequired(); }
+        if (!$tokens instanceof SessionTokens) { throw self::authenticationRequired(); }
         $client ??= require dirname(__DIR__, 2) . '/config/supabase.php';
+        if ($tokens->expiresAt <= time() + 30) {
+            try {
+                $response = $client->request('POST', '/auth/v1/token', ['refresh_token' => $tokens->refreshToken()], query: ['grant_type' => 'refresh_token']);
+                $pair = $response->data;
+                if (!is_array($pair) || !is_string($pair['access_token'] ?? null) || !is_string($pair['refresh_token'] ?? null)) {
+                    throw new SupabaseException('INVALID_RESPONSE');
+                }
+                $user = self::verifyUser($client, $pair['access_token']);
+                $_SESSION['_merotask_tokens'] = new SessionTokens($pair['access_token'], $pair['refresh_token'], $user->expiresAt);
+                return $user;
+            } catch (SupabaseException $error) {
+                if (in_array($error->httpStatus, [400, 401, 403], true)) {
+                    unset($_SESSION['_merotask_tokens']);
+                    SessionSecurity::regenerate();
+                    throw self::authenticationRequired();
+                }
+                throw new ApiException('Account service is temporarily unavailable.', 'AUTH_VERIFICATION_UNAVAILABLE', 503);
+            }
+        }
         try {
             return self::verifyUser($client, $tokens->accessToken());
         } catch (ApiException $exception) {

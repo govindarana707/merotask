@@ -74,6 +74,14 @@
             return;
         }
 
+        const logout = target.closest('[data-logout]');
+        if (logout) {
+            if (logout.disabled) return;
+            logout.disabled = true;
+            MeroApi.post('auth/logout', {}).then(result => window.location.assign(result.data.redirect))
+                .catch(error => { MeroUi.showToast(error.message); logout.disabled = false; });
+            return;
+        }
         const demoAction = target.closest('[data-demo-action]');
 
         if (demoAction) {

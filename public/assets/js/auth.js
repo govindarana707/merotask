@@ -22,7 +22,7 @@
         return !message;
     };
     const fields = [...form.querySelectorAll('input[required]')];
-    form.addEventListener('submit', (event) => {
+    form.addEventListener('submit', async (event) => {
         event.preventDefault();
         feedback.hidden = true;
         const invalid = fields.filter(input => !validate(input));
@@ -30,9 +30,25 @@
             invalid[0].focus();
             return;
         }
-        showFeedback(register
-            ? 'UI preview only. Registration is not connected; no account was created.'
-            : 'UI preview only. Authentication is not connected; you have not been logged in.');
+        const button = form.querySelector('[type="submit"]');
+        if (button.disabled) return;
+        button.disabled = true;
+        try {
+            const result = await MeroApi.post('auth/' + (register ? 'register' : 'login'), {
+                email: document.getElementById('email').value,
+                password: password.value,
+                full_name: document.getElementById('full-name')?.value,
+                password_confirmation: confirmation?.value
+            });
+            password.value = '';
+            if (confirmation) confirmation.value = '';
+            if (result.data.redirect) window.location.assign(result.data.redirect);
+            else showFeedback(result.message);
+        } catch (error) {
+            showFeedback(error.message || 'Unable to connect. Please try again.');
+        } finally {
+            button.disabled = false;
+        }
     });
     fields.forEach(input => input.addEventListener('input', () => {
         feedback.hidden = true;

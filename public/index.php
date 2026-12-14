@@ -20,6 +20,24 @@ if (in_array($_GET['page'] ?? '', ['login', 'register'], true)) {
     exit;
 }
 
+require_once $projectRoot . '/app/Support/Api.php';
+header('Cache-Control: no-store');
+try {
+    $currentUser = \MeroTask\Support\ApiSecurity::requireAuthenticatedUser();
+} catch (\MeroTask\Support\ApiException $error) {
+    if ($error->status() === 401) {
+        header('Location: ' . app_url('index.php?page=login'));
+    } else {
+        http_response_code($error->status());
+        echo e($error->getMessage());
+    }
+    exit;
+} catch (Throwable) {
+    http_response_code(503);
+    echo 'Account service is temporarily unavailable.';
+    exit;
+}
+
 $nepalTimezone = new DateTimeZone('Asia/Kathmandu');
 $utcNow = new DateTimeImmutable('now', new DateTimeZone('UTC'));
 $nepalNow = $utcNow->setTimezone($nepalTimezone);

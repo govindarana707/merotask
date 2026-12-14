@@ -39,9 +39,11 @@ try {
     Assert-Http ($bad.StatusCode -eq 400 -and ($bad.Content | ConvertFrom-Json).code -eq 'INVALID_JSON') 'Malformed JSON response contract failed.'
     $missing = Invoke-WebRequest -Uri "$url`?route=missing" -SkipHttpErrorCheck
     Assert-Http ($missing.StatusCode -eq 404 -and ($missing.Content | ConvertFrom-Json).code -eq 'API_NOT_FOUND') 'Unknown-route contract failed.'
-    foreach ($page in @('home', 'dashboard', 'login', 'register')) {
+    foreach ($page in @('home', 'login', 'register')) {
         Assert-Http ((Invoke-WebRequest -Uri "http://127.0.0.1:$port/index.php?page=$page").StatusCode -eq 200) 'Static preview changed.'
     }
+    $protected = Invoke-WebRequest -Uri "http://127.0.0.1:$port/index.php?page=dashboard" -MaximumRedirection 0 -SkipHttpErrorCheck -ErrorAction SilentlyContinue
+    Assert-Http ($protected.StatusCode -eq 302) 'Signed-out application page was not protected.'
     Stop-Process -Id $server.Id; $server.WaitForExit(); $server = $null
     $server = Start-TestServer 'hosted' 'production'
     $blocked = Invoke-WebRequest -Uri "$url`?route=csrf" -Headers @{ 'X-Forwarded-Proto' = 'https' } -SkipHttpErrorCheck
