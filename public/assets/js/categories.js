@@ -193,6 +193,7 @@
         categoryList.replaceChildren(...categories.map(createCategoryRow));
         categoryCount.textContent = String(categories.length);
         emptyState.hidden = categories.length > 0;
+        document.dispatchEvent(new CustomEvent('categories:rendered',{detail:{categories}}));
     }
 
     function focusCategoryAction(index) {

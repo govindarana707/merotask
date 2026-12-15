@@ -6,7 +6,7 @@ $pageTitle = 'Categories · MeroTask';
 $categoryScriptVersion = filemtime(dirname(__DIR__, 2) . '/public/assets/js/categories.js');
 $actionLoadingScriptVersion = filemtime(dirname(__DIR__, 2) . '/public/assets/js/action-loading.js');
 $actionLoadingStyleVersion = filemtime(dirname(__DIR__, 2) . '/public/assets/css/action-loading.css');
-$pageScripts = ["js/action-loading.js?v={$actionLoadingScriptVersion}", 'js/categories.js?v=' . $categoryScriptVersion];
+$pageScripts = ["js/action-loading.js?v={$actionLoadingScriptVersion}", 'js/categories.js?v=' . $categoryScriptVersion, 'js/subcategories.js'];
 $pageStyles = ['css/categories.css', "css/action-loading.css?v={$actionLoadingStyleVersion}"];
 $categoryIconLabels = [
     'book-open' => 'Book',
@@ -29,7 +29,7 @@ include __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'docu
         <section class="categories-heading" aria-labelledby="page-title">
             <div class="categories-heading__copy">
                 <h1 class="page-title" id="page-title">Categories</h1>
-                <p class="categories-heading__description">Manage your task categories.</p>
+                <p class="categories-heading__description">Manage categories and their subcategories.</p>
             </div>
             <button class="button button--primary categories-add-button" type="button" data-open-category-dialog>
                 <?= svg_icon('plus') ?><span>Add Category</span>
@@ -42,6 +42,15 @@ include __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'docu
         </p>
         <p class="categories-feedback" role="status" aria-live="polite" data-category-feedback></p>
 
+    <?php
+    $subcategories=[];$subcategoriesUnavailable=false;
+    if ($applicationDataEnabled) {
+        require_once dirname(__DIR__).'/Support/Subcategories.php';
+        try {$subcategories=(new \MeroTask\Support\Subcategories($supabaseClient,$currentUser))->all();}
+        catch (Throwable) {$subcategoriesUnavailable=true;}
+    }
+    ?>
+    <?php if ($subcategoriesUnavailable): ?><p class="categories-preview-note" role="status">Subcategories are unavailable. The database migration may still be pending. Reload after it is applied.</p><?php endif; ?>
         <section class="categories-panel" aria-labelledby="category-list-heading">
             <h2 class="visually-hidden" id="category-list-heading">Task categories</h2>
             <div class="categories-table-wrap">
@@ -153,5 +162,18 @@ include __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'docu
         <template data-category-icon-template="trash"><?= svg_icon('trash') ?></template>
     </div>
     <script type="application/json" data-category-seed><?= json_encode($demoCategories, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT | JSON_THROW_ON_ERROR) ?></script>
+    <dialog class="task-dialog category-dialog" id="subcategory-dialog" aria-labelledby="subcategory-dialog-title">
+        <header class="task-dialog__header"><h2 class="task-dialog__title" id="subcategory-dialog-title">Add Subcategory</h2><button class="button button--neutral" type="button" data-subcategory-cancel>Cancel</button></header>
+        <form class="task-dialog__body" id="subcategory-form">
+            <p class="subcategory-parent" id="subcategory-parent"></p>
+            <div class="add-task-form__field"><label for="subcategory-name">Subcategory name</label><input class="add-task-form__control" id="subcategory-name" name="name" required maxlength="60" aria-describedby="subcategory-error"><p class="category-field-error" id="subcategory-error" role="alert" hidden></p></div>
+            <div class="category-form-actions"><button class="button button--primary" type="submit">Save Changes</button></div>
+        </form>
+    </dialog>
+    <dialog class="task-dialog category-delete-dialog" id="subcategory-delete-dialog" aria-labelledby="subcategory-delete-title">
+        <header class="task-dialog__header"><h2 class="task-dialog__title" id="subcategory-delete-title">Delete subcategory?</h2></header>
+        <div class="task-dialog__body"><p id="subcategory-delete-copy"></p><div class="category-form-actions"><button class="button button--neutral" type="button" data-subcategory-cancel>Cancel</button><button class="button button--danger" type="button" id="subcategory-delete-confirm">Delete Subcategory</button></div></div>
+    </dialog>
+    <script type="application/json" data-subcategory-seed><?= json_encode(['available'=>!$subcategoriesUnavailable && $applicationDataEnabled,'items'=>$subcategories],JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_AMP|JSON_HEX_QUOT|JSON_THROW_ON_ERROR) ?></script>
 </body>
 </html>

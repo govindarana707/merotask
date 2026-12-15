@@ -17,6 +17,7 @@ final class Categories
             return $this->client->request($method, '/rest/v1/categories', $body, $tokens->accessToken(),
                 ['user_id' => 'eq.' . $this->user->id] + $query)->data;
         } catch (SupabaseException $error) {
+            if (in_array($error->httpStatus,[400,409],true) && $method === 'DELETE') throw new ApiException('Delete the subcategories under this category first.','CATEGORY_IN_USE',409);
             if ($error->httpStatus === 409) throw new ApiException('A category with this name already exists.', 'CATEGORY_CONFLICT', 409);
             throw new ApiException('Unable to update categories. Please try again.', 'CATEGORY_UNAVAILABLE', 503);
         }

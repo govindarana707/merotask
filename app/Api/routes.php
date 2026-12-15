@@ -50,6 +50,13 @@ return static function (ApiRouter $router, ?SupabaseHttpClient $supabase = null)
     $features = require dirname(__DIR__, 2) . '/config/features.php';
     if (!$features['application_data']) return;
 
+    foreach (['save','delete'] as $operation) {
+        $router->register('POST','subcategories/'.$operation,static function (ApiRequest $request) use ($operation,$client): ApiResponse {
+            require_once dirname(__DIR__).'/Support/Subcategories.php';
+            $service=new \MeroTask\Support\Subcategories($client(),$request->user());
+            return ApiResponse::success($operation==='save' ? ['subcategory'=>$service->save($request->body)] : $service->delete($request->body));
+        });
+    }
     $router->register('GET', 'dashboard/data', static function (ApiRequest $request) use ($client): ApiResponse {
         require_once dirname(__DIR__) . '/Support/Tasks.php';
         require_once dirname(__DIR__) . '/Support/Categories.php';
