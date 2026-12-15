@@ -40,6 +40,20 @@ function setup(options = {}) {
     return {element,requests,events,loadingLabels,toasts, focus:()=>focused, select(files){const input=element('task-import-file'); input.files=files; input.dispatchEvent(new Event('change'));}, drop(files){const event=new Event('drop',{cancelable:true}); Object.defineProperty(event,'dataTransfer',{value:{files}}); element('task-import-drop').dispatchEvent(event);}};
 }
 
+test('preview displays subcategory text, blanks and relationship errors without HTML injection', async () => {
+    const {element,select}=setup({post:async()=>({data:{batch_id:'subcategories',timezone:'Asia/Kathmandu',counts:{total:3,valid:2,duplicate:0,invalid:1},rows:[
+        {number:2,title:'Reading',category:'Study',subcategory:'Reading <notes>',due_date:'2027-01-04',status:'valid',message:'Ready to import.'},
+        {number:3,title:'Blank',category:'Study',subcategory:'',due_date:'2027-01-04',status:'valid',message:'Ready to import.'},
+        {number:4,title:'Invalid',category:'Personal',subcategory:'Foreign',due_date:'2027-01-04',status:'invalid',message:'Subcategory must exist under the selected category in your account.'},
+    ]}})});
+    select([{name:'subcategories.csv',size:100}]);element('task-import-preview').click();await new Promise(setImmediate);
+    const rows=element('task-import-rows').children;
+    assert.equal(rows[0].children[1].children[1].textContent,'Study / Reading <notes>');
+    assert.equal(rows[1].children[1].children[1].textContent,'Study');
+    assert.match(rows[2].children[4].textContent,/Subcategory must exist/);
+    assert.equal(element('task-import-confirm').disabled,false);
+});
+
 test('file selection validates metadata and uploads only on explicit preview', async () => {
     const {element,select,drop,requests,events,loadingLabels,toasts} = setup();
     const preview=element('task-import-preview');

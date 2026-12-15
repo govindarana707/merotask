@@ -91,7 +91,7 @@
                         const values=[row.number,row.title+' ('+(row.category||'Uncategorized')+')',row.due_date,row.status[0].toUpperCase()+row.status.slice(1),row.message];
                         values.forEach((value,index)=>{
                             const td=document.createElement('td');td.dataset.label=['Row','Task','Due date','Status','Validation message'][index];
-                            if(index===1){const strong=document.createElement('strong');strong.textContent=row.title;const small=document.createElement('small');small.textContent=row.category||'Uncategorized';td.append(strong,small);}
+                            if(index===1){const strong=document.createElement('strong');strong.textContent=row.title;const small=document.createElement('small');small.textContent=(row.category||'Uncategorized')+(row.subcategory?' / '+row.subcategory:'');td.append(strong,small);}
                             else if(index===3){const badge=document.createElement('span');badge.className='status-badge status-badge--'+{valid:'completed',duplicate:'pending',invalid:'overdue'}[row.status];badge.textContent=value;td.append(badge);}
                             else td.textContent=String(value);tr.append(td);
                         });return tr;

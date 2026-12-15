@@ -6,6 +6,7 @@ require_once __DIR__.'/Api.php';
 final class ImportFile
 {
     public const HEADERS=['Task Name','Description (optional)','Category','Due Date','Due Time (optional)','Priority','LP Reward','LP Penalty'];
+    public const SUBCATEGORY_HEADERS=[...self::HEADERS,'Subcategory'];
     private static function xml(string $value):\SimpleXMLElement
     {
         if(strlen($value)>8*1024*1024||preg_match('/<!DOCTYPE|<!ENTITY/i',$value))throw ApiException::validation(['file'=>'Unsupported or oversized workbook XML.']);
@@ -47,7 +48,7 @@ final class ImportFile
                 }
                 $sheet=self::xml($zip[$target]->getContent());$rows=[];
                 foreach($sheet->xpath('//*[local-name()="sheetData"]/*[local-name()="row"]') as $row) {
-                    $cells=array_fill(0,8,'');$formula=false;
+                    $cells=array_fill(0,9,'');$formula=false;
                     foreach($row->xpath('./*[local-name()="c"]') as $cell) {
                         if(preg_match('/\A([A-Z]+)\d+\z/D',(string)$cell['r'],$match)!==1)throw new \RuntimeException();
                         $column=0;foreach(str_split($match[1]) as $letter)$column=$column*26+ord($letter)-64;$column--;
@@ -73,7 +74,15 @@ final class ImportFile
         if(!$rows)throw ApiException::validation(['file'=>'The spreadsheet is empty.']);
         $first=array_shift($rows);if($first['formula'])throw ApiException::validation(['file'=>'Formula headers are not supported.']);
         $header=$first['cells'];$header[0]=preg_replace('/\A\xEF\xBB\xBF/','',(string)($header[0]??''));
-        if($header!==self::HEADERS)throw ApiException::validation(['file'=>'Column headers must match the eight columns in the supplied template.']);
+        $legacy=$header===self::HEADERS||($extension==='xlsx'&&$header===[...self::HEADERS,'']);
+        if(!$legacy&&$header!==self::SUBCATEGORY_HEADERS)throw ApiException::validation(['file'=>'Use the supplied column headers, with optional Subcategory after LP Penalty. Existing eight-column files are supported.']);
+        if($legacy&&$extension==='xlsx')foreach($rows as &$row) {
+            if($row['cells'][8]!=='')throw ApiException::validation(['file'=>'A Subcategory header is required for values in column I.']);
+            array_pop($row['cells']);
+        }unset($row);
+        if($legacy&&$extension==='csv')foreach($rows as $row) {
+            if(count($row['cells'])>8)throw ApiException::validation(['file'=>'Use the Subcategory header for a ninth CSV column.']);
+        }
         return $rows;
     }
 }

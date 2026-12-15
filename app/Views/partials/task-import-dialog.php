@@ -1,8 +1,8 @@
 <?php
 $sampleImportRows = [
-    ['2', 'Review algorithms', 'Study', '2027-01-04', 'Valid', 'Ready in sample preview.'],
+    ['2', 'Review algorithms', 'Study / Reading', '2027-01-04', 'Valid', 'Ready in sample preview.'],
     ['3', 'Morning walk', 'Health & Fitness', '2027-01-05', 'Valid', 'Ready in sample preview.'],
-    ['4', 'Review algorithms', 'Study', '2027-01-04', 'Duplicate', 'Matches sample row 2.'],
+    ['4', 'Review algorithms', 'Study / Reading', '2027-01-04', 'Duplicate', 'Matches sample row 2.'],
     ['5', 'Plan weekly budget', 'Finance', '2027-01-08', 'Valid', 'Ready in sample preview.'],
     ['6', 'Read a chapter', 'Unknown category', '2027-01-10', 'Invalid', 'Category must exist.'],
     ['7', 'Organize desk', 'Household', '2027-01-32', 'Invalid', 'Invalid date; LP penalty must be non-negative.'],
@@ -15,7 +15,7 @@ $importStatusClasses = ['Valid' => 'completed', 'Duplicate' => 'pending', 'Inval
     <div class="task-dialog__body task-import-body">
         <p class="task-import-notice" id="task-import-notice"><?= svg_icon('info') ?><span>Upload your spreadsheet to validate rows. Import only valid, non-duplicate tasks after reviewing the results. Existing tasks are never overwritten.</span></p>
         <section id="task-import-select-stage" aria-label="Select import file">
-            <div class="task-import-template"><div><strong>1. Prepare your schedule</strong><p>Use the Excel template to plan daily tasks for a month. Sample rows and instructions are included.</p></div><a class="button button--outline" href="<?= e(asset_url('templates/merotask-task-import.xlsx')) ?>" download="merotask-task-import.xlsx"><?= svg_icon('download') ?>Download Excel Template</a></div>
+            <div class="task-import-template"><div><strong>1. Prepare your schedule</strong><p>Use the Excel template to plan daily tasks. Subcategory is optional and must belong to the selected category. Existing eight-column files are supported.</p></div><a class="button button--outline" href="<?= e(asset_url('templates/merotask-task-import.xlsx')) ?>" download="merotask-task-import.xlsx"><?= svg_icon('download') ?>Download Excel Template</a></div>
             <h3>2. Choose your spreadsheet</h3>
             <div class="task-import-drop" id="task-import-drop">
                 <span class="task-import-file-icon"><?= svg_icon('file') ?></span><strong>Drag and drop a file here</strong><p>Excel (.xlsx) or CSV (.csv), up to 5 MB</p>
