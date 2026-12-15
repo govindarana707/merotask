@@ -74,7 +74,7 @@ Implemented API endpoints:
 | `GET api.php?route=csrf` | Create/reuse a session CSRF token for same-origin requests. |
 | `GET api.php?route=dashboard/data` | Return the authenticated Dashboard's current tasks, categories, live points balance, configured timezone, and server-rendered data fragment. |
 
-The Dashboard shell is server-rendered and its authenticated read-only data request uses this endpoint. Protected data continues to come from the verified session and owner-scoped Supabase queries; the shell uses loading states until current values arrive.
+The Dashboard shell is server-rendered. Before each data load, it awaits the existing CSRF-protected `POST recurring/sync` endpoint to materialize scheduled occurrences through today in the user's configured timezone (default `Asia/Kathmandu`). The generator's cursor, row lock and unique occurrence constraint make refreshes and repeated logins safe. The clock reloads the page at the local day boundary, repeating this sequence for the next day. The authenticated `GET dashboard/data` remains read-only and returns regular tasks and generated occurrences together. Protected data continues to come from the verified session and owner-scoped Supabase queries; the shell uses loading states until current values arrive.
 
 Reports also remains a UI-only preview. Its server-rendered fixtures, local filters and temporary sample records use no report API, persistence or mutation events. PDF generation, protected storage/downloads and user-confirmed native file sharing remain future work; see `reports-ui.md`.
 

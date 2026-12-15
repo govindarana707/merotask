@@ -143,6 +143,8 @@
         if (!container) return;
         container.setAttribute('aria-busy', 'true');
         try {
+            // Materialize due occurrences before reading tasks, including after the clock's daily reload.
+            await MeroApi.post('recurring/sync', {});
             const response = await MeroApi.get('dashboard/data');
             const data = response.data;
             if (!data || typeof data.html !== 'string' || !Array.isArray(data.tasks)
