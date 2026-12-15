@@ -49,7 +49,7 @@
             </button>
             <div class="dropdown-panel dropdown-panel--right" id="profile-menu" hidden>
                 <p class="dropdown-panel__label">Your account</p>
-                <button class="dropdown-item" type="button" data-demo-action="profile page">Profile</button>
+                <a class="dropdown-item" href="<?= e(app_url('index.php?page=profile')) ?>">Profile</a>
                 <a class="dropdown-item" href="<?= e(app_url('index.php?page=settings')) ?>"<?= $activeNav === 'settings' ? ' aria-current="page"' : '' ?>>Settings</a>
                 <button class="dropdown-item" type="button" data-logout>Sign out</button>
             </div>

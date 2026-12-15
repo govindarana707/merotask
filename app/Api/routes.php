@@ -38,6 +38,14 @@ return static function (ApiRouter $router, ?SupabaseHttpClient $supabase = null)
         false
     );
 
+    $router->register('POST', 'profile/save', static function (ApiRequest $request) use ($client): ApiResponse {
+        require_once dirname(__DIR__).'/Support/Profile.php';
+        return ApiResponse::success((new \MeroTask\Support\Profile($client(), $request->user()))->save($request->body), 'Profile saved.');
+    });
+    $router->register('POST', 'profile/password', static function (ApiRequest $request) use ($client): ApiResponse {
+        require_once dirname(__DIR__).'/Support/Profile.php';
+        return ApiResponse::success((new \MeroTask\Support\Profile($client(), $request->user()))->password($request->body), 'Password changed.');
+    });
     // Keep application data routes behind the feature flag without removing their implementations.
     $features = require dirname(__DIR__, 2) . '/config/features.php';
     if (!$features['application_data']) return;

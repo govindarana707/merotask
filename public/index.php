@@ -108,6 +108,7 @@ if ($applicationDataEnabled && $needsCategories && !$dashboardDataLoading) try {
     exit;
 }
 
+if ($page === 'profile') { require $projectRoot . '/app/Views/profile.php'; exit; }
 require_once $projectRoot.'/app/Support/Loyalty.php';
 $loyaltyData = ['balance'=>0, 'earned'=>0, 'deducted'=>0, 'count'=>0, 'transactions'=>[]];
 if ($applicationDataEnabled && !$dashboardDataLoading) try {
