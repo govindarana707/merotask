@@ -17,6 +17,12 @@
         include __DIR__ . DIRECTORY_SEPARATOR . 'category-select.php';
         ?>
 
+        <?php if (($activeNav ?? '') === 'tasks'): ?>
+        <div class="add-task-form__field">
+            <label for="add-task-subcategory">Subcategory <span>(optional)</span></label>
+            <select class="add-task-form__control" id="add-task-subcategory" name="subcategory_id" disabled><option value="">No subcategory</option></select>
+        </div>
+        <?php endif; ?>
         <div class="add-task-form__field">
             <label for="add-task-description">Description <span>(optional)</span></label>
             <textarea class="add-task-form__control" id="add-task-description" name="description" rows="3"></textarea>

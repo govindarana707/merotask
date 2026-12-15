@@ -58,8 +58,21 @@ final class Tasks
             }
             if ($body['category_id'] === null) throw ApiException::validation(['category'=>'Choose one of your saved categories.']);
         }
-        if (($input['id'] ?? null) !== null) {
-            $task=$this->existing($input);
+        $task=($input['id']??null)!==null ? $this->existing($input) : null;
+        // Older callers omit subcategory_id. Preserve it on same-parent edits, clear on parent changes.
+        $subcategory=array_key_exists('subcategory_id',$input) ? $input['subcategory_id']
+            : (($task['category_id']??null)===$body['category_id'] ? ($task['subcategory_id']??null) : null);
+        if ($subcategory==='') $subcategory=null;
+        $body['subcategory_id']=null;
+        if ($subcategory!==null) {
+            if (!Uuid::isValid($subcategory)||$body['category_id']===null) throw ApiException::validation(['subcategory_id'=>'Choose a subcategory belonging to the selected category.']);
+            require_once __DIR__.'/Subcategories.php';
+            foreach ((new Subcategories($this->client,$this->user))->all() as $child) {
+                if ($child['id']===$subcategory && $child['category_id']===$body['category_id']) $body['subcategory_id']=$child['id'];
+            }
+            if ($body['subcategory_id']===null) throw ApiException::validation(['subcategory_id'=>'Choose one of your subcategories under the selected category.']);
+        }
+        if ($task!==null) {
             $body['revision']=$task['revision']+1;
             $this->mutate('PATCH',$body,['id'=>'eq.'.$task['id'],'revision'=>'eq.'.$task['revision']]);
         } else {
@@ -98,13 +111,14 @@ final class Tasks
         $offset = 0;
         do {
             $batch = $this->client->request('GET', '/rest/v1/tasks', accessToken: $tokens->accessToken(), query: [
-                'select' => 'id,title,description,due_date,due_at,due_timezone,source_routine_id,scheduled_date,recurrence_label,status,created_at,first_started_at,completed_at,category_id,priority,completion_reward,failure_penalty,revision,categories(name,icon)',
+                'select' => 'id,title,description,due_date,due_at,due_timezone,source_routine_id,scheduled_date,recurrence_label,status,created_at,first_started_at,completed_at,category_id,subcategory_id,priority,completion_reward,failure_penalty,revision,categories(name,icon),subcategories(name)',
                 'user_id' => 'eq.' . $this->user->id, 'order' => 'created_at.asc,id.asc', 'limit' => 1000, 'offset' => $offset,
             ])->data;
             if (!is_array($batch) || !array_is_list($batch)) throw new SupabaseException('INVALID_RESPONSE');
             foreach ($batch as $task) {
                 if (!is_array($task) || !Uuid::isValid($task['id'] ?? null)) throw new SupabaseException('INVALID_RESPONSE');
                 $task['category'] = $task['categories']['name'] ?? 'Uncategorized';
+                $task['subcategory'] = $task['subcategories']['name'] ?? null;
                 $task['recurrence'] = $task['recurrence_label'];
                 $task['history'] = [['from' => null, 'to' => 'pending', 'changed_at' => $task['created_at']]];
                 if ($task['first_started_at'] !== null) $task['history'][] = ['from' => 'pending', 'to' => 'in_progress', 'changed_at' => $task['first_started_at']];

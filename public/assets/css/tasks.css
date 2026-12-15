@@ -8,7 +8,7 @@
 .management-summary .summary-card__icon { background:var(--color-primary-soft); color:var(--color-primary); }
 .management-summary .summary-card--pending .summary-card__icon { background:var(--color-pending-bg); color:var(--color-pending); }
 .management-summary .summary-card--overdue .summary-card__icon { background:var(--color-danger-bg); color:var(--color-danger); }
-.management-filters { display:grid; grid-template-columns:2fr repeat(3,minmax(0,1fr)); gap:var(--space-4); }
+.management-filters { display:grid; grid-template-columns:2fr repeat(4,minmax(0,1fr)); gap:var(--space-4); }
 .management-filters .add-task-form__control { min-width:0; }
 .management-filters #task-clear { justify-self:start; }
 .management-tabs { display:flex; flex-wrap:wrap; gap:var(--space-4); border-bottom:1px solid var(--color-border); }

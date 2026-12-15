@@ -1,13 +1,28 @@
 (() => {
     'use strict';
     const $ = (id) => document.getElementById(id);
-    const { tasks, today } = JSON.parse($('management-seed').textContent);
+    const { tasks, today, categories, subcategories } = JSON.parse($('management-seed').textContent);
     const list = $('management-list'), template = $('management-row-template');
-    const filters = ['task-search','task-category-filter','task-priority-filter','task-date-filter'].map($);
+    const filters = ['task-search','task-category-filter','task-priority-filter','task-date-filter','task-subcategory-filter'].map($);
     const tabs = [...document.querySelectorAll('[data-tab]')];
     const form = $('add-task-form'), dialog = $('add-task-dialog');
     const selector = form.querySelector('[data-category-select]'), category = window.MeroTaskCategorySelect;
     const error = $('task-form-error');
+    const subcategorySelect = $('add-task-subcategory');
+    function setSubcategoryOptions(control, categoryName, placeholder, selected = '') {
+        const parent = categories.find(item => item.name === categoryName);
+        const children = parent ? subcategories.filter(item => item.category_id === parent.id) : [];
+        control.replaceChildren(new Option(placeholder, ''), ...children.map(item => new Option(item.name, item.id)));
+        control.disabled = children.length === 0;
+        control.value = children.some(item => item.id === selected) ? selected : '';
+    }
+    function resetSubcategoryFilter() {
+        setSubcategoryOptions($('task-subcategory-filter'), $('task-category-filter').value, 'All Subcategories');
+    }
+    selector.querySelector('[data-category-value]').addEventListener('change', () => {
+        setSubcategoryOptions(subcategorySelect, category.getValue(selector), 'No subcategory');
+    });
+    $('task-category-filter').addEventListener('change', resetSubcategoryFilter);
     let tab = 'all', page = 1, nextId = 1, editing = null, deleteConfirmationPending = false;
     const pendingTaskOperations = new Set();
     const size = 4;
@@ -44,7 +59,7 @@
         const checkbox = row.querySelector('[data-complete]');
         checkbox.checked = task.status === 'completed'; checkbox.setAttribute('aria-label',`Toggle completion: ${task.title}`);
         row.querySelector('[data-icon]').replaceChildren(category.createIcon(task.category));
-        set('title',task.title); set('category',task.category); set('date',dateLabel(task.due_date));
+        set('title',task.title); set('category',task.subcategory ? task.category + ' / ' + task.subcategory : task.category); set('date',dateLabel(task.due_date));
         row.querySelector('[data-date]').dateTime = task.due_date;
         set('priority',task.priority[0].toUpperCase()+task.priority.slice(1)); row.querySelector('[data-priority]').className = `status-badge priority--${task.priority}`;
         set('reward',`+${task.completion_reward} LP`); set('penalty',`−${task.failure_penalty} LP`);
@@ -54,8 +69,8 @@
         return row;
     }
     function render(focusId, focusAction) {
-        const [search,cat,priority,date] = filters.map((input) => input.value);
-        const filtered = tasks.filter((t) => matches(t,tab) && t.title.toLowerCase().includes(search.trim().toLowerCase()) && (!cat || t.category === cat) && (!priority || t.priority === priority) && (!date || (date === 'today' ? t.due_date === today : date === 'past' ? t.due_date < today : t.due_date > today)));
+        const [search,cat,priority,date,sub] = filters.map((input) => input.value);
+        const filtered = tasks.filter((t) => matches(t,tab) && t.title.toLowerCase().includes(search.trim().toLowerCase()) && (!cat || t.category === cat) && (!sub || t.subcategory_id === sub) && (!priority || t.priority === priority) && (!date || (date === 'today' ? t.due_date === today : date === 'past' ? t.due_date < today : t.due_date > today)));
         const pages = Math.max(1,Math.ceil(filtered.length/size)); page = Math.min(page,pages);
         const visible = filtered.slice((page-1)*size,page*size);
         list.replaceChildren(...visible.map(rowFor));
@@ -77,7 +92,9 @@
         $('add-task-title').textContent = task ? 'Edit Task' : 'Add Task';
         form.querySelector('[type="submit"]').textContent = task ? 'Save Changes' : 'Save task';
         for (const [name,value] of Object.entries({title:task?.title||'',description:task?.description||'',due_date:task?.due_date||today,priority:task?.priority||'medium',completion_reward:task?.completion_reward??0,failure_penalty:task?.failure_penalty??0})) form.elements.namedItem(name).value=value;
-        category.setValue(selector,task?.category||'Uncategorized'); dialog.showModal(); form.elements.title.focus();
+        category.setValue(selector,task?.category||'Uncategorized');
+        setSubcategoryOptions(subcategorySelect,task?.category||'Uncategorized','No subcategory',task?.subcategory_id||'');
+        dialog.showModal(); form.elements.title.focus();
     }
     $('management-add').addEventListener('click',()=>openForm());
     dialog.querySelector('[data-close-dialog]').addEventListener('click',()=>dialog.close());
@@ -102,7 +119,7 @@
         try {
             const result = await MeroApi.post('tasks/save', {...fields,id:editing?.id??null,revision:editing?.revision});
             tasks.splice(0,tasks.length,...result.data.tasks);
-            if (!editing) {tab='all';page=1;filters.forEach(control=>control.value='');}
+            if (!editing) {tab='all';page=1;filters.forEach(control=>control.value='');resetSubcategoryFilter();}
             dialog.close(); render();
             window.MeroToast.show(creating ? 'Task added successfully.' : 'Task updated successfully.', 'success');
             MeroApi.emit('task:updated');
@@ -196,7 +213,7 @@
     });
     filters.forEach((control)=>control.addEventListener(control===filters[0]?'input':'change',()=>{page=1;render();}));
     tabs.forEach((button)=>button.addEventListener('click',()=>{tab=button.dataset.tab;page=1;render();}));
-    $('task-clear').addEventListener('click',()=>{filters.forEach(control=>control.value='');tab='all';page=1;render();filters[0].focus();});
+    $('task-clear').addEventListener('click',()=>{filters.forEach(control=>control.value='');resetSubcategoryFilter();tab='all';page=1;render();filters[0].focus();});
     render();
     let importRefresh = Promise.resolve();
     MeroApi.on('tasks:imported',()=>{

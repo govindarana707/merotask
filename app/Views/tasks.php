@@ -1,4 +1,10 @@
 <?php
+$taskSubcategories=[];
+if ($applicationDataEnabled) {
+    require_once dirname(__DIR__).'/Support/Subcategories.php';
+    try {$taskSubcategories=(new \MeroTask\Support\Subcategories($supabaseClient,$currentUser))->all();}
+    catch (Throwable) {http_response_code(503);echo 'Unable to load task subcategories. Please try again.';return;}
+}
 $date = $today->format('Y-m-d');
 $matches = static fn (array $task, string $key): bool => match ($key) {
     'today' => $task['due_date'] === $date,
@@ -37,6 +43,7 @@ $pageScripts = ["js/action-loading.js?v={$actionLoadingScriptVersion}", 'js/cate
     <section class="management-filters" aria-label="Task filters">
         <input class="add-task-form__control" type="search" id="task-search" aria-label="Search tasks" placeholder="Search tasks...">
         <select class="add-task-form__control" id="task-category-filter" aria-label="Filter by category"><option value="">All Categories</option><?php foreach ($demoCategories as $category): ?><option><?= e($category['name']) ?></option><?php endforeach; ?></select>
+        <select class="add-task-form__control" id="task-subcategory-filter" aria-label="Filter by subcategory" disabled><option value="">All Subcategories</option></select>
         <select class="add-task-form__control" id="task-priority-filter" aria-label="Filter by priority"><option value="">All Priorities</option><?php foreach (['high','medium','low'] as $priority): ?><option value="<?= e($priority) ?>"><?= e(ucfirst($priority)) ?></option><?php endforeach; ?></select>
         <select class="add-task-form__control" id="task-date-filter" aria-label="Filter by date"><option value="">All Dates</option><option value="today">Today</option><option value="past">Past dates</option><option value="future">Future dates</option></select>
         <button class="button button--neutral" type="button" id="task-clear" hidden>Clear filters</button>
@@ -51,6 +58,6 @@ $pageScripts = ["js/action-loading.js?v={$actionLoadingScriptVersion}", 'js/cate
 </main>
 <?php include __DIR__ . '/partials/app-footer.php'; include __DIR__ . '/partials/add-task-dialog.php'; include __DIR__ . '/partials/task-import-dialog.php'; ?>
 <template id="management-row-template"><?php $task = $tasks[0] ?? ['id'=>'','title'=>'','category'=>'Uncategorized','due_date'=>$date,'status'=>'pending','priority'=>'medium','completion_reward'=>0,'failure_penalty'=>0]; include __DIR__ . '/partials/management-task-row.php'; ?></template>
-<script type="application/json" id="management-seed"><?= json_encode(['tasks'=>$tasks,'today'=>$date], JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_THROW_ON_ERROR) ?></script>
+<script type="application/json" id="management-seed"><?= json_encode(['tasks'=>$tasks,'today'=>$today->format('Y-m-d'),'categories'=>$demoCategories,'subcategories'=>$taskSubcategories], JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_THROW_ON_ERROR) ?></script>
 </body>
 </html>
