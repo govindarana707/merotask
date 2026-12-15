@@ -1,0 +1,24 @@
+.profile-page { max-width:800px; display:grid; align-content:start; gap:var(--space-5); }
+.profile-summary { display:flex; align-items:center; gap:var(--space-5); padding:var(--space-2) 0; min-width:0; }
+.profile-summary h2,.profile-security h2 { margin:0; font-size:var(--font-size-section); font-weight:var(--font-weight-semibold); overflow-wrap:anywhere; }
+.profile-summary p,.profile-security p { margin:var(--space-2) 0 0; color:var(--color-muted); }
+.profile-page .settings-fields { max-width:none; }
+.profile-page #profile-error:empty { display:none; }
+.profile-page .settings-form-footer .button { width:auto; flex:none; }
+.profile-readonly-field,.profile-password-field { position:relative; }
+.profile-readonly-field > .icon { position:absolute; left:var(--space-4); top:50%; transform:translateY(-50%); color:var(--color-muted); pointer-events:none; }
+.profile-readonly-field input { padding-left:38px; background:var(--color-bg); color:var(--color-muted); }
+.profile-security { display:flex; align-items:center; justify-content:space-between; gap:var(--space-5); }
+.profile-security > .button { flex-shrink:0; }
+.profile-password-dialog { width:min(560px,calc(100% - 32px)); max-height:calc(100dvh - 32px); overflow-y:auto; }
+.profile-password-dialog .task-dialog__body > p { margin:0; color:var(--color-muted); }
+.profile-password-field input { padding-right:48px; }
+.profile-password-toggle { position:absolute; right:var(--space-1); top:50%; transform:translateY(-50%); display:grid; place-items:center; width:40px; height:34px; border:0; border-radius:var(--radius-control); background:transparent; color:var(--color-muted); cursor:pointer; }
+.profile-password-toggle:hover { background:var(--color-bg); color:var(--color-primary); }
+.profile-password-toggle:focus-visible { outline:var(--focus-ring); }
+@media(max-width:767px) {
+ .profile-security { align-items:flex-start; flex-direction:column; gap:var(--space-4); }
+ .profile-password-dialog .button,.profile-password-dialog input { min-height:40px; }
+ .profile-password-dialog .task-dialog__header,.profile-password-dialog .task-dialog__body { padding:var(--space-5); }
+ .profile-password-dialog .settings-form-footer { gap:var(--space-2); }
+}
