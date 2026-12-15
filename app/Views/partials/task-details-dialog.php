@@ -15,7 +15,7 @@
             <span class="task-dialog__due"><?= e(task_due_context($task['due_date'], $today)) ?></span>
             <span class="task-category-preview" data-task-category-id="<?= e($task['id']) ?>">
                 <span class="task-category-preview__icon" data-task-category-icon><?= svg_icon($categoryIconsByName[$task['category']]) ?></span>
-                <span data-task-category-name><?= e($task['category']) ?></span>
+                <span data-task-category-name><?= e($task['category'] . (!empty($task['subcategory']) ? ' / ' . $task['subcategory'] : '')) ?></span>
             </span>
         </div>
 

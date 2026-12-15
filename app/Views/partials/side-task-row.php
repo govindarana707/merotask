@@ -8,7 +8,7 @@ $dialogId = 'task-details-' . $task['id'];
         </button>
         <p class="task-category-preview task-category-preview--side" data-task-category-id="<?= e($task['id']) ?>">
             <span class="task-category-preview__icon" data-task-category-icon><?= svg_icon($categoryIconsByName[$task['category']]) ?></span>
-            <span data-task-category-name><?= e($task['category']) ?></span>
+            <span data-task-category-name><?= e($task['category'] . (!empty($task['subcategory']) ? ' / ' . $task['subcategory'] : '')) ?></span>
         </p>
         <p class="side-task-row__date">
             <?= svg_icon('calendar') ?>

@@ -23,9 +23,9 @@ final class Categories
         }
     }
 
-    public function all(): array
+    public function all(bool $withSubcategories = false): array
     {
-        $rows = $this->request('GET', query: ['select' => 'id,name,icon','order' => 'name.asc','limit' => 1000]);
+        $rows = $this->request('GET', query: ['select' => $withSubcategories ? 'id,name,icon,subcategories(id,name)' : 'id,name,icon','order' => 'name.asc','limit' => 1000]);
         if (!is_array($rows) || !array_is_list($rows)) throw new ApiException('Unable to load categories.', 'CATEGORY_UNAVAILABLE', 503);
         return $rows;
     }

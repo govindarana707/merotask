@@ -13,6 +13,20 @@
     const editTaskForm = document.getElementById('edit-task-form');
     const editTaskCategory = document.getElementById('edit-task-category-selector');
     const editTaskTitle = document.querySelector('[data-edit-task-title]');
+    const addTaskSubcategory = document.getElementById('add-task-subcategory');
+    const editTaskSubcategory = document.getElementById('edit-task-subcategory');
+    let dashboardCategories = [];
+    function setSubcategoryOptions(control, selector, selected = '') {
+        if (!control || !selector) return;
+        const name = window.MeroTaskCategorySelect.getValue(selector);
+        const children = dashboardCategories.find(category => category.name === name)?.subcategories || [];
+        control.replaceChildren(new Option('No subcategory', ''), ...children.map(child => new Option(child.name, child.id)));
+        control.disabled = children.length === 0;
+        control.value = children.some(child => child.id === selected) ? selected : '';
+    }
+    [[addTaskCategory, addTaskSubcategory], [editTaskCategory, editTaskSubcategory]].forEach(([selector, control]) => {
+        selector?.querySelector('[data-category-value]')?.addEventListener('change', () => setSubcategoryOptions(control, selector));
+    });
     const taskPreviewData = document.getElementById('task-preview-data');
     const tasks = new Map(
         taskPreviewData ? JSON.parse(taskPreviewData.textContent).map((task) => [task.id, task]) : [],
@@ -159,9 +173,12 @@
                 throw new Error('Dashboard data could not be displayed. Please try again.');
             }
 
+            dashboardCategories = data.categories;
             [addTaskCategory, editTaskCategory].forEach((selector) => {
                 if (selector) window.MeroTaskCategorySelect.setOptions(selector, data.categories);
             });
+            setSubcategoryOptions(addTaskSubcategory, addTaskCategory, addTaskSubcategory?.value);
+            setSubcategoryOptions(editTaskSubcategory, editTaskCategory, editTaskSubcategory?.value);
             tasks.clear();
             data.tasks.forEach((task) => {
                 if (task && typeof task.id === 'string') tasks.set(task.id, task);
@@ -215,7 +232,7 @@
             }
 
             icon.replaceChildren(window.MeroTaskCategorySelect.createIcon(task.category));
-            name.textContent = task.category;
+            name.textContent = task.subcategory ? task.category + ' / ' + task.subcategory : task.category;
         });
     }
 
@@ -238,6 +255,7 @@
         editTaskForm.elements.task_id.value = task.id;
         editTaskTitle.textContent = task.title;
         window.MeroTaskCategorySelect.setValue(editTaskCategory, task.category);
+        setSubcategoryOptions(editTaskSubcategory, editTaskCategory, task.subcategory_id || '');
         editTaskDialog.showModal();
         editTaskCategory.querySelector('[data-category-trigger]').focus();
     }
@@ -266,6 +284,7 @@
             addTaskDialog.close();
             addTaskForm.reset();
             window.MeroTaskCategorySelect.setValue(addTaskCategory, '');
+            setSubcategoryOptions(addTaskSubcategory, addTaskCategory);
         } catch (failure) {
             showTaskFailure(failure);
         } finally {
@@ -434,7 +453,7 @@
         pendingTaskOperations.add(task.id);
         const restoreTaskActions = disableTaskActions(task.id, null);
         try {
-            await MeroApi.post('tasks/save', {...task, category:window.MeroTaskCategorySelect.getValue(editTaskCategory)});
+            await MeroApi.post('tasks/save', {...task, category:window.MeroTaskCategorySelect.getValue(editTaskCategory), subcategory_id:editTaskSubcategory.value});
             window.MeroToast.show('Task updated successfully.', 'success');
             MeroApi.emit('task:updated');
             await loadDashboardData();

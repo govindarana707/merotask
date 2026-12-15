@@ -13,7 +13,7 @@ $dialogId = 'task-details-' . $task['id'];
             <?php endif; ?>
             <span class="task-category-preview" data-task-category-id="<?= e($task['id']) ?>">
                 <span class="task-category-preview__icon" data-task-category-icon><?= svg_icon($categoryIconsByName[$task['category']]) ?></span>
-                <span data-task-category-name><?= e($task['category']) ?></span>
+                <span data-task-category-name><?= e($task['category'] . (!empty($task['subcategory']) ? ' / ' . $task['subcategory'] : '')) ?></span>
             </span>
         </div>
         <?php $taskContext = task_time_context($task); ?>

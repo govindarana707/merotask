@@ -17,7 +17,7 @@
         include __DIR__ . DIRECTORY_SEPARATOR . 'category-select.php';
         ?>
 
-        <?php if (($activeNav ?? '') === 'tasks'): ?>
+        <?php if (in_array($activeNav ?? '', ['tasks','dashboard'], true)): ?>
         <div class="add-task-form__field">
             <label for="add-task-subcategory">Subcategory <span>(optional)</span></label>
             <select class="add-task-form__control" id="add-task-subcategory" name="subcategory_id" disabled><option value="">No subcategory</option></select>

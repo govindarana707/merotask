@@ -71,7 +71,7 @@ return static function (ApiRouter $router, ?SupabaseHttpClient $supabase = null)
             && in_array($preferences['timezone'] ?? null, \MeroTask\Support\UserSettings::TIMEZONES, true);
         try {
             $tasks = (new \MeroTask\Support\Tasks($supabaseClient, $user))->all();
-            $categories = (new \MeroTask\Support\Categories($supabaseClient, $user))->all();
+            $categories = (new \MeroTask\Support\Categories($supabaseClient, $user))->all(true);
             $balance = (new \MeroTask\Support\Loyalty($supabaseClient, $user))->balance();
             $timezone = $timezoneCached
                 ? $preferences['timezone']
