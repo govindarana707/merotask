@@ -25,7 +25,7 @@ final class Recurring
 
     private function rows():array
     {
-        $rows=$this->request('GET','/rest/v1/routines',query:['select'=>'id,config,active,cursor_date,generated_count,revision,category_id,categories(name)',
+        $rows=$this->request('GET','/rest/v1/routines',query:['select'=>'id,config,active,cursor_date,generated_count,revision,category_id,subcategory_id,categories(name),subcategories(name)',
             'user_id'=>'eq.'.$this->user->id,'order'=>'created_at.asc','limit'=>1000]);
         if(!is_array($rows)||!array_is_list($rows))throw new ApiException('Unable to load routines.','ROUTINE_UNAVAILABLE',503);
         return $rows;
@@ -35,7 +35,7 @@ final class Recurring
     {
         return array_map(function(array $row):array {
             $config=Schedule::validate($row['config']);
-            return $config+['id'=>$row['id'],'category'=>$row['categories']['name']??'Uncategorized','active'=>$row['active'],
+            return $config+['id'=>$row['id'],'category'=>$row['categories']['name']??'Uncategorized','subcategory_id'=>$row['subcategory_id']??null,'subcategory'=>$row['subcategories']['name']??null,'active'=>$row['active'],
                 'revision'=>$row['revision'],'generated_count'=>$row['generated_count'],'cursor_date'=>$row['cursor_date'],
                 'nextOccurrence'=>$row['active']?Schedule::next($config,$row['cursor_date'],$this->today,$row['generated_count']):''];
         },$this->rows());
@@ -76,9 +76,23 @@ final class Recurring
             foreach((new Categories($this->client,$this->user))->all() as $row)if($row['name']===$category)$categoryId=$row['id'];
             if($categoryId===null)throw ApiException::validation(['category'=>'Choose one of your categories.']);
         }
-        $body=['config'=>$config,'category_id'=>$categoryId,'active'=>$input['active']];
-        if(($input['id']??null)!==null) {
-            $row=$this->existing($input);$this->sync();
+        $row=($input['id']??null)!==null ? $this->existing($input) : null;
+        $subcategory=array_key_exists('subcategory_id',$input) ? $input['subcategory_id']
+            : (($row['category_id']??null)===$categoryId ? ($row['subcategory_id']??null) : null);
+        if ($subcategory==='') $subcategory=null;
+        if ($subcategory!==null) {
+            if (!Uuid::isValid($subcategory)||$categoryId===null) throw ApiException::validation(['subcategory_id'=>'Choose a subcategory belonging to the selected category.']);
+            require_once __DIR__.'/Subcategories.php';
+            $valid=false;
+            foreach ((new Subcategories($this->client,$this->user))->all() as $child) {
+                if ($child['id']===$subcategory && $child['category_id']===$categoryId) $valid=true;
+            }
+            if (!$valid) throw ApiException::validation(['subcategory_id'=>'Choose one of your subcategories under the selected category.']);
+        }
+        $body=['config'=>$config,'category_id'=>$categoryId,'subcategory_id'=>$subcategory,'active'=>$input['active']];
+        if($row!==null) {
+            // Materialize through today with the original template before applying future changes.
+            $this->sync();
             $body['revision']=$row['revision']+1;$body['cursor_date']=$this->today;
             $result=$this->request('PATCH','/rest/v1/routines',$body,['user_id'=>'eq.'.$this->user->id,'id'=>'eq.'.$row['id'],'revision'=>'eq.'.$row['revision']]);
         } else {

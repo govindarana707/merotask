@@ -831,3 +831,11 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+.recurring-page .recurring-toolbar { flex-wrap:wrap; }
+.recurring-page .recurring-category-filter { flex:0 1 180px; min-width:0; }
+.recurring-category-filter select { width:100%; min-width:0; }
+@media(max-width:767px) {
+  .recurring-page .recurring-category-filter { flex:1 1 160px; }
+  .recurring-category-filter select { min-height:40px; }
+}

@@ -16,6 +16,25 @@
     const submitButton = document.querySelector('[data-save-routine]');
     const searchInput = document.querySelector('[data-routine-search]');
     const statusFilter = document.querySelector('[data-status-filter]');
+    const { categories, subcategories } = JSON.parse(document.getElementById('routine-subcategory-data').textContent);
+    const subcategorySelect = document.getElementById('routine-subcategory');
+    const categoryFilter = document.querySelector('[data-routine-category-filter]');
+    const subcategoryFilter = document.querySelector('[data-routine-subcategory-filter]');
+    function setSubcategoryOptions(control, categoryName, placeholder, selected = '') {
+        const parent = categories.find(item => item.name === categoryName);
+        const children = parent ? subcategories.filter(item => item.category_id === parent.id) : [];
+        control.replaceChildren(new Option(placeholder, ''), ...children.map(item => new Option(item.name, item.id)));
+        control.disabled = children.length === 0;
+        control.value = children.some(item => item.id === selected) ? selected : '';
+    }
+    categorySelector.querySelector('[data-category-value]').addEventListener('change', () => {
+        setSubcategoryOptions(subcategorySelect, window.MeroTaskCategorySelect.getValue(categorySelector), 'No subcategory');
+    });
+    categoryFilter.addEventListener('change', () => {
+        setSubcategoryOptions(subcategoryFilter, categoryFilter.value, 'All Subcategories');
+        renderRoutines();
+    });
+    subcategoryFilter.addEventListener('change', renderRoutines);
     const emptyState = document.querySelector('[data-routine-empty]');
     const filterEmptyState = document.querySelector('[data-filter-empty]');
     const weekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -190,7 +209,7 @@
         const taskCopy = element('div', 'recurring-table__task-copy');
         taskCopy.append(
             element('h3', 'recurring-table__task-name', routine.name),
-            element('p', 'recurring-table__category', routine.category)
+            element('p', 'recurring-table__category', routine.subcategory ? routine.category + ' / ' + routine.subcategory : routine.category)
         );
         taskContent.append(categoryIcon, taskCopy);
         taskCell.append(taskContent);
@@ -280,6 +299,8 @@
             const statusMatches = status === 'all' || (status === 'active') === routine.active;
             return (activeFrequency === 'all' || routine.frequency === activeFrequency)
                 && statusMatches
+                && (!categoryFilter.value || routine.category === categoryFilter.value)
+                && (!subcategoryFilter.value || routine.subcategory_id === subcategoryFilter.value)
                 && `${routine.name} ${routine.category}`.toLocaleLowerCase().includes(query);
         });
         list.replaceChildren(...visible.map(createRoutineRow));
@@ -348,6 +369,7 @@
         form.reset();
         form.elements.routine_id.value = '';
         window.MeroTaskCategorySelect.setValue(categorySelector, 'Uncategorized');
+        setSubcategoryOptions(subcategorySelect, 'Uncategorized', 'No subcategory');
         form.elements.frequency.value = 'daily';
         form.elements.startDate.value = new Intl.DateTimeFormat('en-CA', {
             timeZone: document.querySelector('meta[name="user-timezone"]').content,
@@ -371,6 +393,7 @@
             form.elements.name.value = routine.name;
             form.elements.description.value = routine.description;
             window.MeroTaskCategorySelect.setValue(categorySelector, routine.category);
+            setSubcategoryOptions(subcategorySelect, routine.category, 'No subcategory', routine.subcategory_id || '');
             form.elements.priority.value = routine.priority.toLocaleLowerCase();
             form.elements.frequency.value = routine.frequency;
             form.elements.monthDay.value = String(routine.monthDay);
@@ -401,6 +424,7 @@
             name: form.elements.name.value.trim(),
             description: form.elements.description.value.trim(),
             category: form.elements.category.value,
+            subcategory_id: subcategorySelect.value,
             priority: form.elements.priority.value,
             frequency: form.elements.frequency.value,
             weekdays: [...form.querySelectorAll('input[name="weekdays"]:checked')].map((input) => Number(input.value)),

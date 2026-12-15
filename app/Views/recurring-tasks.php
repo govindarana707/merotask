@@ -1,5 +1,11 @@
 <?php
 
+$routineSubcategories=[];
+if ($applicationDataEnabled) {
+    require_once dirname(__DIR__).'/Support/Subcategories.php';
+    try {$routineSubcategories=(new \MeroTask\Support\Subcategories($supabaseClient,$currentUser))->all();}
+    catch (Throwable) {http_response_code(503);echo 'Unable to load routine subcategories. Please try again.';return;}
+}
 $pageTitle = 'Recurring Tasks · MeroTask';
 $actionLoadingScriptVersion = filemtime(dirname(__DIR__, 2) . '/public/assets/js/action-loading.js');
 $actionLoadingStyleVersion = filemtime(dirname(__DIR__, 2) . '/public/assets/css/action-loading.css');
@@ -77,6 +83,8 @@ include __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'docu
                     </svg>
                     <input type="search" placeholder="Search routines..." autocomplete="off" data-routine-search>
                 </label>
+                <label class="recurring-category-filter"><span class="visually-hidden">Filter by category</span><select class="add-task-form__control" data-routine-category-filter><option value="">All Categories</option><?php foreach ($demoCategories as $category): ?><option><?= e($category['name']) ?></option><?php endforeach; ?></select></label>
+                <label class="recurring-category-filter"><span class="visually-hidden">Filter by subcategory</span><select class="add-task-form__control" data-routine-subcategory-filter disabled><option value="">All Subcategories</option></select></label>
                 <label class="recurring-status-filter">
                     <span class="visually-hidden">Filter by status</span>
                     <select data-status-filter>
@@ -151,6 +159,10 @@ include __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'docu
             $categorySelectValue = '';
             include __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'category-select.php';
             ?>
+            <div class="add-task-form__field">
+                <label for="routine-subcategory">Subcategory <span>(optional)</span></label>
+                <select class="add-task-form__control" id="routine-subcategory" name="subcategory_id" disabled><option value="">No subcategory</option></select>
+            </div>
             <div class="add-task-form__field">
                 <label for="routine-priority">Priority</label>
                 <select class="add-task-form__control" id="routine-priority" name="priority" required>
@@ -269,6 +281,7 @@ include __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'docu
     <?php foreach ($recurringIconNames as $iconName): ?>
         <template data-routine-icon="<?= e($iconName) ?>"><?= svg_icon($iconName) ?></template>
     <?php endforeach; ?>
+    <script type="application/json" id="routine-subcategory-data"><?= json_encode(['categories'=>$demoCategories,'subcategories'=>$routineSubcategories],JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_THROW_ON_ERROR) ?></script>
     <script type="application/json" id="routine-preview-data"><?= json_encode($recurringTasks, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR) ?></script>
 </body>
 </html>
