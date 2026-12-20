@@ -20,6 +20,9 @@ $dialogId = 'task-details-' . $task['id'];
         <?php if ($taskContext !== null): ?>
             <p class="task-table__context"><?= svg_icon('clock') ?><span><?= e($taskContext) ?></span></p>
         <?php endif; ?>
+        <?php if ($task['status'] === 'suspended'): ?>
+            <p class="task-table__context">No LP penalty applies.</p>
+        <?php endif; ?>
     </td>
     <td class="task-table__status" data-column="status">
         <?php include __DIR__ . DIRECTORY_SEPARATOR . 'status-badge.php'; ?>
@@ -57,7 +60,7 @@ $dialogId = 'task-details-' . $task['id'];
                 <?php elseif ($task['status'] === 'in_progress'): ?>
                     <button class="dropdown-item" type="button" data-open-task-edit="<?= e($task['id']) ?>">Edit</button>
                     <button class="dropdown-item" type="button" data-demo-action="complete" data-task-title="<?= e($task['title']) ?>">Mark completed</button>
-                <?php else: ?>
+                <?php elseif ($task['status'] === 'completed'): ?>
                     <button class="dropdown-item" type="button" data-demo-action="reopen" data-task-title="<?= e($task['title']) ?>">Reopen task</button>
                 <?php endif; ?>
                 <button class="dropdown-item dropdown-item--danger" type="button" data-demo-action="delete" data-task-title="<?= e($task['title']) ?>">Delete</button>

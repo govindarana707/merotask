@@ -1,20 +1,21 @@
 <div id="dashboard-data" aria-busy="false">
+        <?php $todayProgressTaskCount ??= count(array_filter($todayTasks,static fn($task)=>$task['status']!=='suspended')); ?>
         <?php include __DIR__.'/dashboard-break-mode.php'; ?>
         <section class="overview-grid" aria-label="Today's progress and summary">
             <article class="progress-card">
                 <h2 class="overview-title">Today's Progress</h2>
-                <?php if ($todayTaskCount > 0): ?>
+                <?php if ($todayProgressTaskCount > 0): ?>
                     <div class="progress-card__readout">
                         <p class="progress-card__percent"><?= e($progressPercent) ?>%</p>
                         <div class="progress-card__meter">
-                            <p class="progress-card__completed"><?= e($completedTodayCount) ?> of <?= e($todayTaskCount) ?> completed</p>
+                            <p class="progress-card__completed"><?= e($completedTodayCount) ?> of <?= e($todayProgressTaskCount) ?> completed</p>
                             <progress class="progress-track" value="<?= e($progressPercent) ?>" max="100" aria-label="Today's task completion" aria-valuetext="<?= e($progressPercent . '% complete') ?>"><?= e($progressPercent) ?>%</progress>
                         </div>
                     </div>
                 <?php else: ?>
                     <?php
-                    $emptyTitle = 'Nothing due today';
-                    $emptyMessage = 'You have some breathing room. Your upcoming tasks are below.';
+                    $emptyTitle = $todayTaskCount > 0 ? 'No active tasks due today' : 'Nothing due today';
+                    $emptyMessage = $todayTaskCount > 0 ? 'Suspended habits are excluded from progress. No LP penalty applies.' : 'You have some breathing room. Your upcoming tasks are below.';
                     include __DIR__ . DIRECTORY_SEPARATOR . 'empty-state.php';
                     ?>
                 <?php endif; ?>

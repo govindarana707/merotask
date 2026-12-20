@@ -846,6 +846,11 @@ a:focus-visible {
   white-space: nowrap;
 }
 
+.status-badge--suspended {
+  background: var(--color-bg);
+  color: var(--color-muted);
+}
+
 .status-badge--pending {
   background: var(--color-pending-bg);
   color: var(--color-pending);

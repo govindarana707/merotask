@@ -265,6 +265,7 @@
         if (pendingTaskOperations.has(task.id)) {
             return;
         }
+        if (task.status === 'suspended') return;
 
         const dropdown = opener.closest('.dropdown');
 
@@ -392,6 +393,7 @@
 
             const task = tasks.get(demoAction.closest('[data-task-id]')?.dataset.taskId);
             if (!task) return;
+            if (task.status === 'suspended' && action !== 'delete') return;
             if (action === 'delete') {
                 if (taskDeletePending || pendingTaskOperations.has(task.id)) return;
                 taskDeletePending = true;

@@ -212,9 +212,9 @@ $categoryIconsByName['Uncategorized'] = 'layers';
 
 $todayTasks = array_values(array_filter(
     $tasks,
-    static fn (array $task): bool => !in_array($task['status'],['missed','suspended'],true) && $task['due_date'] === $today->format('Y-m-d')
+    static fn (array $task): bool => $task['status'] !== 'missed' && $task['due_date'] === $today->format('Y-m-d')
 ));
-$statusOrder = ['in_progress' => 0, 'pending' => 1, 'completed' => 2];
+$statusOrder = ['in_progress' => 0, 'pending' => 1, 'completed' => 2, 'suspended' => 3];
 usort($todayTasks, static fn (array $first, array $second): int => $statusOrder[$first['status']] <=> $statusOrder[$second['status']]);
 
 $overdueTasks = array_values(array_filter(
@@ -228,11 +228,12 @@ $upcomingTasks = $upcomingResult['tasks'];
 $upcomingTaskCount = $upcomingResult['count'];
 
 $todayTaskCount = count($todayTasks);
+$todayProgressTaskCount = count(array_filter($todayTasks, static fn ($task): bool => $task['status'] !== 'suspended'));
 $completedTodayCount = count(array_filter(
     $todayTasks,
     static fn (array $task): bool => $task['status'] === 'completed'
 ));
-$progressPercent = $todayTaskCount === 0 ? 0 : (int) round($completedTodayCount / $todayTaskCount * 100);
+$progressPercent = $todayProgressTaskCount === 0 ? 0 : (int) round($completedTodayCount / $todayProgressTaskCount * 100);
 
 $summaryCards = [
     [
