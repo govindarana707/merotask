@@ -24,9 +24,15 @@
         if(!snapshot.periods.length)history.append(element('p',ready?'No breaks recorded yet.':'Break history will be available when Break Mode is enabled.','settings-hint'));
         snapshot.periods.forEach(period=>{
             const state=status(period),row=element('div','','settings-operation'),copy=element('div');
-            const end=period.resumed_at||period.ends_at;
-            copy.append(element('strong',state),element('small',format(period.starts_at,period.timezone)+' — '+(end?format(end,period.timezone):'Until manual resume')+' ('+period.timezone+')'));
-            if(period.reason)copy.append(element('p',period.reason,'break-reason'));
+            copy.append(element('strong',state),element('p','Reason: '+(period.reason||'Not provided'),'break-reason'));
+            const dates=element('dl','','break-history-dates');
+            const actual=period.resumed_at||(state==='Expired'?period.ends_at:null);
+            [['Start',format(period.starts_at,period.timezone)],
+                ['Scheduled resume',period.ends_at?format(period.ends_at,period.timezone):'Until manually resumed'],
+                ['Actual resume',actual?format(actual,period.timezone):state==='Cancelled'?'Not resumed (cancelled)':'Not resumed yet']].forEach(([label,value])=>{
+                const group=element('div');group.append(element('dt',label),element('dd',value));dates.append(group);
+            });
+            copy.append(dates,element('small',period.timezone));
             if(period.cancelled_at)copy.append(element('small','Cancelled '+format(period.cancelled_at,period.timezone)));
             row.append(copy);
             if(ready&&['Active','Scheduled'].includes(state)){

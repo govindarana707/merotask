@@ -45,9 +45,14 @@
 .settings-dedication { display:flex; gap:var(--space-3); align-items:center; padding-top:var(--space-4); border-top:1px solid var(--color-border); color:var(--color-muted); }
 .break-history-title { margin:var(--space-6) 0 var(--space-3); font-size:var(--font-size-section); font-weight:var(--font-weight-semibold); }
 .break-reason { margin:var(--space-2) 0 0; white-space:pre-wrap; overflow-wrap:anywhere; }
+.break-history-dates { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--space-3) var(--space-5); margin:var(--space-3) 0 0; font-size:var(--font-size-meta); }
+.break-history-dates dt { color:var(--color-muted); }
+.break-history-dates dd { margin:var(--space-1) 0 0; }
+#break-history .settings-operation > div { min-width:0; flex:1; overflow-wrap:anywhere; }
 #break-mode .settings-operation { align-items:flex-start; }
 #break-mode .settings-operation small { overflow-wrap:anywhere; }
 @media(max-width:767px) {
+  .break-history-dates { grid-template-columns:minmax(0,1fr); }
   .settings-layout { grid-template-columns:minmax(0,1fr); gap:var(--space-4); }
   .settings-navigation { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .settings-navigation button { min-width:0; }

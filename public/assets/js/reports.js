@@ -132,6 +132,7 @@
         byId('preview-title').textContent = report.title;
         byId('preview-period').textContent = `Reporting period: ${report.period}`;
         byId('preview-generated').textContent = `Generated: ${timestampText(report.generated,report.timezone)} (${report.timezone})`;
+        byId('preview-note').textContent = sample.note || '';
         byId('preview-metrics').replaceChildren(...sample.metrics.map(([label, value]) => {
             const group = document.createElement('div');
             const dt = document.createElement('dt'); dt.textContent = label;

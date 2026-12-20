@@ -48,7 +48,7 @@ final class Loyalty
             $all=[];$offset=0;
             do {
                 $rows=$this->client->request('GET','/rest/v1/loyalty_transactions',accessToken:$tokens->accessToken(),query:[
-                    'select'=>'id,task_name,kind,points,created_at','user_id'=>'eq.'.$this->user->id,'order'=>'id.asc','offset'=>$offset,'limit'=>1000
+                    'select'=>'id,task_id,task_name,kind,points,created_at','user_id'=>'eq.'.$this->user->id,'order'=>'id.asc','offset'=>$offset,'limit'=>1000
                 ])->data;
                 if (!is_array($rows)||!array_is_list($rows)) throw new SupabaseException('INVALID_RESPONSE');
                 array_push($all,...$rows);$offset+=count($rows);
