@@ -23,7 +23,7 @@ function page({confirm=async()=>({isConfirmed:true}),resume=async()=>({data:{}})
         querySelector:s=>s==='meta[name="user-timezone"]'?{content:'Asia/Kathmandu'}:s==='meta[name="user-timezone-resolved"]'?{content:period?'true':'false'}:null,
         addEventListener:(name,handler)=>{listeners[name]=handler;},importNode:node=>node,
     },window:{
-        setInterval:callback=>{state.tick=callback;return 1;},location:{reload(){}},MeroConfirm:{confirm},
+        setInterval:callback=>{state.tick=callback;return 1;},location:{reload(){state.reloaded=true;}},MeroConfirm:{confirm},
         MeroActionLoading:{start:()=>{button.disabled=true;return{finish(){button.disabled=false;state.finished++;}};}},
         MeroToast:{show:(message,type)=>toasts.push({message,type})},MeroUi:{renderLoadError(){throw Error('Unexpected read error');}},
     },MeroApi:{
@@ -54,9 +54,17 @@ test('failed resume retains status, shows an error and permits retry',async()=>{
     assert.equal(current.toasts[0].type,'error');assert.equal(current.events.length,0);assert.equal(current.button.disabled,false);
     fail=false;await current.click();assert.equal(current.state.loads,1);
 });
-test('existing clock switches scheduled/active/expired notices without network requests',()=>{
+test('existing clock refreshes once at automatic expiry without polling',async()=>{
     const current=page({period:{start:'2026-12-21T07:00:00Z',end:'2026-12-21T08:00:00Z'}});
     assert.equal(current.state.heading.textContent,'Upcoming scheduled break');assert.equal(current.button.hidden,true);
     current.setNow('2026-12-21T07:00:00Z');current.state.tick();assert.equal(current.state.heading.textContent,'Break Mode is active');assert.equal(current.button.hidden,false);
-    current.setNow('2026-12-21T08:00:00Z');current.state.tick();assert.equal(current.state.notice.hidden,true);assert.equal(current.calls.length,0);
+    assert.equal(current.calls.length,0);
+    current.setNow('2026-12-21T08:00:00Z');current.state.tick();assert.equal(current.state.notice.hidden,true);
+    await settle();assert.deepEqual(current.calls.map(call=>call.route),['recurring/sync','dashboard/data']);
+    current.state.tick();await settle();assert.equal(current.calls.length,2);
+});
+test('midnight expiry uses the existing daily reload without a duplicate sync',()=>{
+    const current=page({period:{start:'2026-12-21T01:00:00Z',end:'2026-12-21T18:15:00Z'}});
+    current.setNow('2026-12-21T18:15:00Z');current.state.tick();
+    assert.equal(current.state.reloaded,true);assert.equal(current.calls.length,0);
 });

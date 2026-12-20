@@ -44,11 +44,16 @@ try{
         suspended_assert(str_contains($xpath->query('//*[@id="today-heading"]')->item(0)->textContent,'(3)'),'Visible task count incorrect.');
         suspended_assert(!str_contains($xpath->query('//*[@id="today-tasks"]')->item(0)->textContent,'Old missed habit'),'Missed habit leaked into Today.');
     };
-    $check($data);$breaks->resume(['id'=>$active['id']]);$check($read());
+    $check($data);$breaks->resume(['id'=>$active['id']]);$resumed=$read();
+    $restored=array_values(array_filter($resumed['tasks'],fn($task)=>$task['id']===$paused['id']))[0];
+    suspended_assert($restored['status']==='pending'&&str_contains($resumed['html'],'1 of 3 completed')&&str_contains($resumed['html'],'33%'),'Same-day resume did not restore task/progress.');
+    $document=new DOMDocument();@$document->loadHTML($resumed['html']);$xpath=new DOMXPath($document);
+    suspended_assert($xpath->query('//*[@id="task-'.$paused['id'].'"]//*[@data-demo-action="start"]')->length>0,'Restored Start action missing.');
     suspended_assert($loyalty->snapshot()['transactions']===$ledger,'Rendering/resume changed LP transactions.');
+    $breaks->create(['mode'=>'immediate']);
     foreach($tasks->all() as $task)if($task['status']!=='suspended')$tasks->delete(['id'=>$task['id'],'revision'=>$task['revision']]);
     $html=$read()['html'];suspended_assert(str_contains($html,'No active tasks due today')&&str_contains($html,'Today suspended habit')&&!str_contains($html,'0 of 0 completed'),'Suspended-only empty progress state incorrect.');
 }finally{
     if($user!==null){foreach($breaks->snapshot()['periods'] as $period)$breaks->resume(['id'=>$period['id']]);foreach($tasks->all() as $task)$tasks->delete(['id'=>$task['id'],'revision'=>$task['revision']]);$auth->logout();}
 }
-echo "Suspended Dashboard passed: visible during/after break, neutral status and no-penalty copy, unavailable actions, independent row/progress counts, Missed/Overdue behavior, unchanged LP and no added reads.\n";
+echo "Suspended Dashboard passed: visible during break, same-day restoration/actions after resume, independent progress counts, Missed/Overdue behavior, unchanged LP and no added reads.\n";

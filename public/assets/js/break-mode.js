@@ -82,7 +82,7 @@
     root.addEventListener('click',async event=>{
         const button=event.target.closest('[data-resume-break]');if(!button||busy||!ready)return;
         const scheduled=button.dataset.breakState==='Scheduled';
-        if(await confirm({title:scheduled?'Cancel Scheduled Break?':'Resume System?',text:'Covered dates stay suspended. Recurrence continues from the next eligible scheduled date.',confirmButtonText:scheduled?'Confirm':'Resume System'}))await mutate(button,scheduled?'Updating...':'Resuming...','breaks/resume',{id:button.dataset.resumeBreak});
+        if(await confirm({title:scheduled?'Cancel Scheduled Break?':'Resume System?',text:scheduled?'This scheduled break will be cancelled.':'Today’s habits with time remaining return to Pending. Expired and historical habits stay suspended.',confirmButtonText:scheduled?'Confirm':'Resume System'}))await mutate(button,scheduled?'Updating...':'Resuming...','breaks/resume',{id:button.dataset.resumeBreak});
     });
     [mode,start,indefinite].forEach(node=>node.addEventListener('change',fields));
     render();fields();window.setInterval(()=>{if(!busy&&document.visibilityState==='visible'){render();fields();}},30000);

@@ -116,14 +116,20 @@
         const periods=[...root.querySelectorAll('[data-break-period]')];
         if(!periods.length)return;
         const now=Date.now()+breakClockOffset;
+        let expiredBreak=false;
         periods.forEach(notice=>{
             const active=Date.parse(notice.dataset.breakStart)<=now;
             notice.hidden=Boolean(notice.dataset.breakEnd)&&Date.parse(notice.dataset.breakEnd)<=now;
+            if(notice.hidden&&!notice.dataset.expiryHandled&&!breakResumePending){
+                notice.dataset.expiryHandled='true';expiredBreak=true;
+            }
             notice.dataset.breakActive=String(active);
             notice.querySelector('[data-break-heading]').textContent=active?'Break Mode is active':'Upcoming scheduled break';
             notice.querySelector('[data-resume-system]').hidden=!active;
         });
         root.hidden=periods.every(notice=>notice.hidden);
+        // One normal sync/read at expiry; the existing clock does not poll the API.
+        if(expiredBreak)void loadDashboardData();
     }
 
     function updateClock() {
@@ -136,11 +142,11 @@
         clockElement.textContent = clockFormatter.format(now);
         clockElement.dateTime = now.toISOString();
         greetingElement.textContent = greetingFor(hour);
-        updateBreakNotices();
-
         if (currentDate !== activeDate) {
             window.location.reload();
+            return;
         }
+        updateBreakNotices();
     }
 
     function showTaskFailure(failure) {
@@ -326,7 +332,7 @@
             breakResumePending=true;
             let loading=null;
             try{
-                const confirmation=await window.MeroConfirm.confirm({title:'Resume System?',text:'Covered habit dates stay suspended. Recurrence continues from the next eligible scheduled date.',confirmButtonText:'Resume System',confirmButtonColor:'#166534'});
+                const confirmation=await window.MeroConfirm.confirm({title:'Resume System?',text:'Today’s habits with time remaining return to Pending. Expired and historical habits stay suspended.',confirmButtonText:'Resume System',confirmButtonColor:'#166534'});
                 if(!confirmation.isConfirmed)return;
                 loading=window.MeroActionLoading.start(resumeSystem,'Resuming...');
                 if(!loading)return;
