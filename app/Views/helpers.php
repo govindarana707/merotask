@@ -1,6 +1,7 @@
 <?php
 
 declare(strict_types=1);
+require_once dirname(__DIR__).'/Support/TaskLifecycle.php';
 
 function app_base_path(): string
 {
@@ -159,7 +160,7 @@ function format_task_due_date(string $dueDate): string
 
 function task_is_overdue(array $task,DateTimeImmutable $today):bool
 {
-    if($task['status']==='completed')return false;
+    if($task['status']==='completed'||\MeroTask\Support\TaskLifecycle::isMissed($task))return false;
     if(($task['due_at']??null)!==null)return new DateTimeImmutable($task['due_at'])<new DateTimeImmutable('now',new DateTimeZone('UTC'));
     $localToday=isset($task['due_timezone'])?(new DateTimeImmutable('now',new DateTimeZone($task['due_timezone'])))->format('Y-m-d'):$today->format('Y-m-d');
     return $task['due_date']<$localToday;
@@ -170,7 +171,7 @@ function dashboard_upcoming_tasks(array $tasks, DateTimeImmutable $today): array
 {
     $upcoming = array_values(array_filter(
         $tasks,
-        static fn (array $task): bool => $task['status'] !== 'completed' && $task['due_date'] > $today->format('Y-m-d')
+        static fn (array $task): bool => !\MeroTask\Support\TaskLifecycle::isMissed($task) && $task['status'] !== 'completed' && $task['due_date'] > $today->format('Y-m-d')
     ));
     usort($upcoming, static function (array $first, array $second): int {
         $dateOrder = strcmp($first['due_date'], $second['due_date']);

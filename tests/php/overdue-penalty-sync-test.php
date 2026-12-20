@@ -64,7 +64,8 @@ try {
         penalty_assert($dashboard['balance']===-10&&$loyalty->snapshot()['transactions']===$history,'Refresh duplicated penalties or changed history.');
     }
     $habit=array_values(array_filter($tasks->all(),fn($task)=>$task['source_routine_id']===$routine['id']&&$task['due_date']<$today));
-    $tasks->status(['id'=>$habit[0]['id'],'revision'=>$habit[0]['revision'],'status'=>'completed']);
+    try{$tasks->status(['id'=>$habit[0]['id'],'revision'=>$habit[0]['revision'],'status'=>'completed']);throw new RuntimeException('Missed habit completed late.');}
+    catch(ApiException $error){penalty_assert($error->errorCode()==='HABIT_MISSED','Expected missed habit rejection.');}
     $tasks->delete(['id'=>$habit[1]['id'],'revision'=>$habit[1]['revision']]);
     $request('POST','recurring/sync');penalty_assert($loyalty->snapshot()['transactions']===$history,'Completion/deletion reversed a penalty or rewarded late completion.');
     $tasks->save(['title'=>'Missed before ledger visit','due_date'=>$yesterday,'failure_penalty'=>4]);

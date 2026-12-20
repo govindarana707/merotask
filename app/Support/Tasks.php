@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace MeroTask\Support;
 
 require_once __DIR__ . '/Api.php';
+require_once __DIR__ . '/TaskLifecycle.php';
 
 final class Tasks
 {
@@ -16,7 +17,8 @@ final class Tasks
         try {
             $result = $this->client->request($method,'/rest/v1/tasks',$body,$tokens->accessToken(),['user_id'=>'eq.'.$this->user->id]+$query)->data;
             if (!is_array($result) || count($result) !== 1) throw new ApiException('Task changed or is unavailable. Reload and try again.','TASK_CONFLICT',409);
-        } catch (SupabaseException) {
+        } catch (SupabaseException $error) {
+            if ($error->httpStatus===400) throw new ApiException('Task is no longer actionable. Refresh and try again.','TASK_CONFLICT',409);
             throw new ApiException('Unable to save the task. Please try again.','TASK_UNAVAILABLE',503);
         }
     }
@@ -59,6 +61,7 @@ final class Tasks
             if ($body['category_id'] === null) throw ApiException::validation(['category'=>'Choose one of your saved categories.']);
         }
         $task=($input['id']??null)!==null ? $this->existing($input) : null;
+        if ($task!==null&&TaskLifecycle::isMissed($task)) throw new ApiException('Missed habits are kept in history and cannot be edited.','HABIT_MISSED',409);
         // Older callers omit subcategory_id. Preserve it on same-parent edits, clear on parent changes.
         $subcategory=array_key_exists('subcategory_id',$input) ? $input['subcategory_id']
             : (($task['category_id']??null)===$body['category_id'] ? ($task['subcategory_id']??null) : null);
@@ -86,6 +89,7 @@ final class Tasks
     {
         $task=$this->existing($input);
         $status=$input['status'] ?? null;
+        if (TaskLifecycle::isMissed($task)) throw new ApiException('This habit was missed and cannot be completed or reopened.','HABIT_MISSED',409);
         if (!in_array($status,['pending','in_progress','completed'],true)) throw ApiException::validation(['status'=>'Invalid task status.']);
         if ($task['status'] !== $status) {
             $now=gmdate('Y-m-d\TH:i:s\Z');
@@ -123,6 +127,10 @@ final class Tasks
                 $task['history'] = [['from' => null, 'to' => 'pending', 'changed_at' => $task['created_at']]];
                 if ($task['first_started_at'] !== null) $task['history'][] = ['from' => 'pending', 'to' => 'in_progress', 'changed_at' => $task['first_started_at']];
                 if ($task['completed_at'] !== null) $task['history'][] = ['from' => null, 'to' => 'completed', 'changed_at' => $task['completed_at']];
+                if (TaskLifecycle::isMissed($task)) {
+                    $task['history'][]=['from'=>$task['first_started_at']===null?'pending':'in_progress','to'=>'missed','changed_at'=>TaskLifecycle::missedAt($task)];
+                    $task['status']='missed';
+                }
                 $tasks[] = $task;
             }
             $offset += count($batch);

@@ -49,21 +49,25 @@
             'error'
         );
     }
-    const overdue = (task) => task.status !== 'completed' && (task.due_at ? Date.parse(task.due_at)<Date.now() : task.due_date < new Intl.DateTimeFormat('en-CA',{timeZone:task.due_timezone||document.querySelector('meta[name="user-timezone"]').content,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()));
-    const matches = (task, key) => ({all:true,today:task.due_date === today,upcoming:task.status !== 'completed' && task.due_date > today,completed:task.status === 'completed',overdue:overdue(task),pending:task.status === 'pending' && !overdue(task)})[key];
+    const expired = (task) => task.status !== 'completed' && (task.due_at ? Date.parse(task.due_at)<Date.now() : task.due_date < new Intl.DateTimeFormat('en-CA',{timeZone:task.due_timezone||document.querySelector('meta[name="user-timezone"]').content,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()));
+    const missed = (task) => task.status === 'missed' || (Boolean(task.source_routine_id) && expired(task));
+    const overdue = (task) => !missed(task) && expired(task);
+    const matches = (task, key) => ({all:!missed(task),today:!missed(task)&&task.due_date === today,upcoming:!missed(task)&&task.status !== 'completed' && task.due_date > today,completed:task.status === 'completed',overdue:overdue(task),pending:!missed(task)&&task.status === 'pending' && !overdue(task),missed:missed(task)})[key];
     const dateLabel = (date) => new Intl.DateTimeFormat('en-US',{dateStyle:'medium',timeZone:'UTC'}).format(new Date(`${date}T00:00:00Z`));
     function rowFor(task) {
         const row = template.content.firstElementChild.cloneNode(true);
         row.dataset.id = task.id;
         const set = (key,value) => { row.querySelector(`[data-${key}]`).textContent = value; };
         const checkbox = row.querySelector('[data-complete]');
+        checkbox.disabled = missed(task);
+        row.querySelector('[data-action="edit"]').disabled = missed(task);
         checkbox.checked = task.status === 'completed'; checkbox.setAttribute('aria-label',`Toggle completion: ${task.title}`);
         row.querySelector('[data-icon]').replaceChildren(category.createIcon(task.category));
         set('title',task.title); set('category',task.subcategory ? task.category + ' / ' + task.subcategory : task.category); set('date',dateLabel(task.due_date));
         row.querySelector('[data-date]').dateTime = task.due_date;
         set('priority',task.priority[0].toUpperCase()+task.priority.slice(1)); row.querySelector('[data-priority]').className = `status-badge priority--${task.priority}`;
         set('reward',`+${task.completion_reward} LP`); set('penalty',`−${task.failure_penalty} LP`);
-        const status = overdue(task) ? 'overdue' : task.status;
+        const status = missed(task) ? 'missed' : overdue(task) ? 'overdue' : task.status;
         set('status',status[0].toUpperCase()+status.slice(1)); row.querySelector('[data-status]').className = `status-badge status-badge--${status}`;
         for (const action of ['edit','delete']) row.querySelector(`[data-action="${action}"]`).setAttribute('aria-label',`${action === 'edit' ? 'Edit' : 'Delete'} ${task.title}`);
         return row;
@@ -88,6 +92,7 @@
         if (focusId) { const row = [...list.children].find((item)=>item.dataset.id===focusId); (row?.querySelector(focusAction || '[data-complete]') || $('management-add')).focus(); }
     }
     function openForm(task) {
+        if (task && missed(task)) return;
         editing = task || null; form.reset(); error.hidden = true;
         $('add-task-title').textContent = task ? 'Edit Task' : 'Add Task';
         form.querySelector('[type="submit"]').textContent = task ? 'Save Changes' : 'Save task';
@@ -139,6 +144,7 @@
         const row = event.target.closest('tr');
         const task=tasks.find(t=>t.id===row.dataset.id);
         if (!task) return;
+        if (missed(task)) { event.target.checked = false; return; }
         const completing = event.target.checked;
         if (pendingTaskOperations.has(task.id)) {
             event.target.checked = task.status === 'completed';
