@@ -56,7 +56,7 @@ try {
 
 $features = require $projectRoot . '/config/features.php';
 $applicationDataEnabled = $features['application_data'];
-$automaticSyncEnabled = $applicationDataEnabled && $features['automatic_sync'];
+$automaticSyncEnabled = $applicationDataEnabled && ($features['automatic_sync'] || ($_GET['page'] ?? '') === 'loyalty-points');
 $logoutToastNotificationsEnabled = true;
 $page = $_GET['page'] ?? 'dashboard';
 $authFlashNotification = $page === 'dashboard'

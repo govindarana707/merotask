@@ -161,13 +161,19 @@ return static function (ApiRouter $router, ?SupabaseHttpClient $supabase = null)
     foreach(['list','save','toggle','delete','sync'] as $operation) {
         $router->register($operation==='list'?'GET':'POST','recurring/'.$operation,static function(ApiRequest $request)use($operation,$client):ApiResponse {
             $recurring=new \MeroTask\Support\Recurring($client(),$request->user());
-            if($operation==='sync')return ApiResponse::success(['generated'=>$recurring->sync()]);
+            if($operation==='sync') {
+                $generated=$recurring->sync();
+                // Catch up penalties only after due occurrences exist, before Dashboard reads the balance.
+                (new \MeroTask\Support\Loyalty($client(),$request->user()))->sync();
+                return ApiResponse::success(['generated'=>$generated]);
+            }
             return ApiResponse::success(['routines'=>$operation==='list'?$recurring->all():$recurring->$operation($request->body)]);
         });
     }
     require_once dirname(__DIR__).'/Support/Loyalty.php';
     $router->register('POST','loyalty/sync',static function(ApiRequest $request) use ($client):ApiResponse {
-        return ApiResponse::success((new \MeroTask\Support\Loyalty($client(),$request->user()))->snapshot(true));
+        $generated=(new \MeroTask\Support\Recurring($client(),$request->user()))->sync();
+        return ApiResponse::success((new \MeroTask\Support\Loyalty($client(),$request->user()))->snapshot(true)+['generated'=>$generated]);
     });
     require_once dirname(__DIR__) . '/Support/Tasks.php';
     foreach (['list','save','status','delete'] as $operation) {

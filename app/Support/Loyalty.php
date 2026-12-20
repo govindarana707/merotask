@@ -7,6 +7,16 @@ final class Loyalty
 {
     public function __construct(private readonly SupabaseHttpClient $client,private readonly AuthenticatedUser $user) {}
 
+    /** Settle each eligible overdue task once using the existing owner-scoped, idempotent RPC. */
+    public function sync(): void
+    {
+        $tokens=$_SESSION['_merotask_tokens']??null;
+        if (!$tokens instanceof SessionTokens) throw ApiSecurity::authenticationRequired();
+        try {
+            $this->client->request('POST','/rest/v1/rpc/sync_loyalty',new \stdClass(),$tokens->accessToken());
+        } catch (SupabaseException) {throw new ApiException('Unable to update loyalty points. Please try again.','LOYALTY_UNAVAILABLE',503);}
+    }
+
     /** Read the current balance without transferring history columns used only by the ledger page. */
     public function balance(): int
     {
@@ -34,7 +44,7 @@ final class Loyalty
         $tokens=$_SESSION['_merotask_tokens']??null;
         if (!$tokens instanceof SessionTokens) throw ApiSecurity::authenticationRequired();
         try {
-            if ($sync) $this->client->request('POST','/rest/v1/rpc/sync_loyalty',new \stdClass(),$tokens->accessToken());
+            if ($sync) $this->sync();
             $all=[];$offset=0;
             do {
                 $rows=$this->client->request('GET','/rest/v1/loyalty_transactions',accessToken:$tokens->accessToken(),query:[

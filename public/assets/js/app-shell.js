@@ -1,20 +1,19 @@
 (() => {
     'use strict';
     document.addEventListener('DOMContentLoaded', () => {
-        // Keep the implementation dormant until both data and automatic sync are activated.
+        // Dashboard owns its sync pipeline; the ledger opts into this shared, CSRF-protected flow.
         if (document.querySelector('meta[name="automatic-sync-enabled"]')?.content !== 'true') return;
         if (!document.querySelector('[data-loyalty-balance]')) return;
         let syncing=false;
         const sync=async()=>{
             if(syncing)return;syncing=true;
             try {
-                const recurring=await MeroApi.post('recurring/sync',{});
                 const result=await MeroApi.post('loyalty/sync',{});
                 document.querySelectorAll('[data-loyalty-balance]').forEach(node=>node.textContent=new Intl.NumberFormat().format(result.data.balance)+' LP');
                 const shop=document.querySelector('.reward-shop-page');
                 if(shop){shop.dataset.pointsBalance=String(result.data.balance);shop.querySelector('.shop-balance strong').textContent=new Intl.NumberFormat().format(result.data.balance)+' LP';}
                 const history=document.querySelector('[data-loyalty-history-count]');
-                if((history && Number(history.dataset.loyaltyHistoryCount)!==result.data.count) || recurring.data.generated>0) window.location.reload();
+                if((history && Number(history.dataset.loyaltyHistoryCount)!==result.data.count) || result.data.generated>0) window.location.reload();
             } catch(error){MeroUi.showToast(error.message);}
             finally{syncing=false;}
         };
