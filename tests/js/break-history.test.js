@@ -21,7 +21,7 @@ test('Settings preserves scheduled and actual resume dates for every break statu
         {...base,id:'scheduled',starts_at:'2026-12-21T00:00:00Z'},
         {...base,id:'cancelled',starts_at:'2026-12-21T00:00:00Z',cancelled_at:'2026-12-19T03:00:00Z'},
     ];
-    const ids=['break-mode','break-form','break-mode-start','break-start','break-resume','break-indefinite','break-error','break-history','break-seed','break-status','break-start-field'];
+    const ids=['break-mode','break-form','break-mode-start','break-start','break-resume','break-indefinite','break-error','break-history','break-seed','break-status','break-start-field','break-active-summary','break-active-button','break-active-reason','break-active-start','break-active-resume'];
     const nodes=new Map(ids.map(id=>[id,new Node()]));nodes.get('break-seed').textContent=JSON.stringify({periods,server_now:now});nodes.get('break-mode').dataset={enabled:'true',timezone:'Asia/Kathmandu'};
     nodes.get('break-mode-start').value='immediate';nodes.get('break-indefinite').checked=true;
     nodes.get('break-form').querySelector=()=>new Node('button');

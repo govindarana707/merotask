@@ -44,6 +44,9 @@
 .settings-facts dd { margin:0; text-align:right; }
 .settings-dedication { display:flex; gap:var(--space-3); align-items:center; padding-top:var(--space-4); border-top:1px solid var(--color-border); color:var(--color-muted); }
 .break-history-title { margin:var(--space-6) 0 var(--space-3); font-size:var(--font-size-section); font-weight:var(--font-weight-semibold); }
+.break-active-summary { margin:var(--space-4) 0; padding:var(--space-4); background:var(--color-primary-soft); border:1px solid var(--color-border); border-radius:var(--radius-control); overflow-wrap:anywhere; }
+.break-active-summary .break-history-dates { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.break-active-summary .button { margin-top:var(--space-4); }
 .break-reason { margin:var(--space-2) 0 0; white-space:pre-wrap; overflow-wrap:anywhere; }
 .break-history-dates { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--space-3) var(--space-5); margin:var(--space-3) 0 0; font-size:var(--font-size-meta); }
 .break-history-dates dt { color:var(--color-muted); }
@@ -53,6 +56,7 @@
 #break-mode .settings-operation small { overflow-wrap:anywhere; }
 @media(max-width:767px) {
   .break-history-dates { grid-template-columns:minmax(0,1fr); }
+  .break-active-summary .break-history-dates { grid-template-columns:minmax(0,1fr); }
   .settings-layout { grid-template-columns:minmax(0,1fr); gap:var(--space-4); }
   .settings-navigation { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .settings-navigation button { min-width:0; }

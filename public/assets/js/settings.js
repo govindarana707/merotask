@@ -67,7 +67,7 @@
                 if (previous && previous !== photo) URL.revokeObjectURL(previous);
             }
             baselines.set(form, snapshot(form));
-            feedback.textContent = 'Preview changes applied for this page only. Nothing was saved to an account.';
+            feedback.textContent = 'Changes apply to this page only and are not saved to your account.';
             update(form);
         });
         form.querySelector('[data-discard]').addEventListener('click', () => {
@@ -84,7 +84,7 @@
                 photoSequence++; photoInput.value = ''; photoError.hidden = true; showPhoto(baseline.photo);
                 initial.textContent = baseline.values.name.trim().charAt(0).toUpperCase() || 'G';
             }
-            feedback.textContent = 'Unsaved preview changes discarded.';
+            feedback.textContent = 'Changes discarded.';
             update(form);
         });
         update(form);
