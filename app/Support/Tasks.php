@@ -61,6 +61,7 @@ final class Tasks
             if ($body['category_id'] === null) throw ApiException::validation(['category'=>'Choose one of your saved categories.']);
         }
         $task=($input['id']??null)!==null ? $this->existing($input) : null;
+        if (($task['status']??null)==='suspended') throw new ApiException('Suspended habits are kept in history and cannot be edited.','HABIT_SUSPENDED',409);
         if ($task!==null&&TaskLifecycle::isMissed($task)) throw new ApiException('Missed habits are kept in history and cannot be edited.','HABIT_MISSED',409);
         // Older callers omit subcategory_id. Preserve it on same-parent edits, clear on parent changes.
         $subcategory=array_key_exists('subcategory_id',$input) ? $input['subcategory_id']
@@ -89,6 +90,7 @@ final class Tasks
     {
         $task=$this->existing($input);
         $status=$input['status'] ?? null;
+        if ($task['status']==='suspended') throw new ApiException('This habit was suspended during a break.','HABIT_SUSPENDED',409);
         if (TaskLifecycle::isMissed($task)) throw new ApiException('This habit was missed and cannot be completed or reopened.','HABIT_MISSED',409);
         if (!in_array($status,['pending','in_progress','completed'],true)) throw ApiException::validation(['status'=>'Invalid task status.']);
         if ($task['status'] !== $status) {
@@ -115,7 +117,7 @@ final class Tasks
         $offset = 0;
         do {
             $batch = $this->client->request('GET', '/rest/v1/tasks', accessToken: $tokens->accessToken(), query: [
-                'select' => 'id,title,description,due_date,due_at,due_timezone,source_routine_id,scheduled_date,recurrence_label,status,created_at,first_started_at,completed_at,category_id,subcategory_id,priority,completion_reward,failure_penalty,revision,categories(name,icon),subcategories(name)',
+                'select' => 'id,title,description,due_date,due_at,due_timezone,source_routine_id,scheduled_date,recurrence_label,status,created_at,first_started_at,completed_at,category_id,subcategory_id,break_id,priority,completion_reward,failure_penalty,revision,categories(name,icon),subcategories(name),break_periods(starts_at)',
                 'user_id' => 'eq.' . $this->user->id, 'order' => 'created_at.asc,id.asc', 'limit' => 1000, 'offset' => $offset,
             ])->data;
             if (!is_array($batch) || !array_is_list($batch)) throw new SupabaseException('INVALID_RESPONSE');
@@ -127,6 +129,11 @@ final class Tasks
                 $task['history'] = [['from' => null, 'to' => 'pending', 'changed_at' => $task['created_at']]];
                 if ($task['first_started_at'] !== null) $task['history'][] = ['from' => 'pending', 'to' => 'in_progress', 'changed_at' => $task['first_started_at']];
                 if ($task['completed_at'] !== null) $task['history'][] = ['from' => null, 'to' => 'completed', 'changed_at' => $task['completed_at']];
+                if ($task['status']==='suspended') {
+                    $at=new \DateTimeImmutable($task['break_periods']['starts_at']??$task['created_at']);
+                    foreach(['created_at','first_started_at'] as $field)if(!empty($task[$field])&&new \DateTimeImmutable($task[$field])>$at)$at=new \DateTimeImmutable($task[$field]);
+                    $task['history'][]=['from'=>$task['first_started_at']===null?'pending':'in_progress','to'=>'suspended','changed_at'=>$at->format('Y-m-d\TH:i:s.uP')];
+                }
                 if (TaskLifecycle::isMissed($task)) {
                     $task['history'][]=['from'=>$task['first_started_at']===null?'pending':'in_progress','to'=>'missed','changed_at'=>TaskLifecycle::missedAt($task)];
                     $task['status']='missed';

@@ -50,6 +50,15 @@ return static function (ApiRouter $router, ?SupabaseHttpClient $supabase = null)
     $features = require dirname(__DIR__, 2) . '/config/features.php';
     if (!$features['application_data']) return;
 
+    foreach(['create','resume'] as $operation){
+        $router->register('POST','breaks/'.$operation,static function(ApiRequest $request)use($operation,$client,$features):ApiResponse{
+            if(empty($features['break_mode']))throw new \MeroTask\Support\ApiException('Break Mode is not available yet.','BREAK_UNAVAILABLE',503);
+            require_once dirname(__DIR__).'/Support/BreakPeriods.php';
+            $service=new \MeroTask\Support\BreakPeriods($client(),$request->user());
+            return ApiResponse::success($service->$operation($request->body),'Break updated.');
+        });
+    }
+
     foreach (['save','delete'] as $operation) {
         $router->register('POST','subcategories/'.$operation,static function (ApiRequest $request) use ($operation,$client): ApiResponse {
             require_once dirname(__DIR__).'/Support/Subcategories.php';
@@ -106,7 +115,7 @@ return static function (ApiRouter $router, ?SupabaseHttpClient $supabase = null)
             ->setTimezone(new \DateTimeZone($timezone))->setTime(0, 0);
         $todayTasks = array_values(array_filter(
             $tasks,
-            static fn (array $task): bool => $task['status'] !== 'missed' && $task['due_date'] === $today->format('Y-m-d')
+            static fn (array $task): bool => !in_array($task['status'],['missed','suspended'],true) && $task['due_date'] === $today->format('Y-m-d')
         ));
         $statusOrder = ['in_progress' => 0, 'pending' => 1, 'completed' => 2];
         usort($todayTasks, static fn (array $first, array $second): int => $statusOrder[$first['status']] <=> $statusOrder[$second['status']]);

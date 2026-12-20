@@ -43,6 +43,10 @@
 .settings-facts dt { color:var(--color-muted); }
 .settings-facts dd { margin:0; text-align:right; }
 .settings-dedication { display:flex; gap:var(--space-3); align-items:center; padding-top:var(--space-4); border-top:1px solid var(--color-border); color:var(--color-muted); }
+.break-history-title { margin:var(--space-6) 0 var(--space-3); font-size:var(--font-size-section); font-weight:var(--font-weight-semibold); }
+.break-reason { margin:var(--space-2) 0 0; white-space:pre-wrap; overflow-wrap:anywhere; }
+#break-mode .settings-operation { align-items:flex-start; }
+#break-mode .settings-operation small { overflow-wrap:anywhere; }
 @media(max-width:767px) {
   .settings-layout { grid-template-columns:minmax(0,1fr); gap:var(--space-4); }
   .settings-navigation { grid-template-columns:repeat(2,minmax(0,1fr)); }

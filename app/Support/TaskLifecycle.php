@@ -7,7 +7,7 @@ final class TaskLifecycle
     public static function isMissed(array $task, ?\DateTimeImmutable $now=null): bool
     {
         if (($task['status']??null)==='missed') return true;
-        if (empty($task['source_routine_id'])||($task['status']??null)==='completed') return false;
+        if (empty($task['source_routine_id'])||in_array($task['status']??null,['completed','suspended'],true)) return false;
         $now??=new \DateTimeImmutable('now',new \DateTimeZone('UTC'));
         if (($task['due_at']??null)!==null) return new \DateTimeImmutable($task['due_at'])<$now;
         return $task['due_date']<$now->setTimezone(new \DateTimeZone($task['due_timezone']??'Asia/Kathmandu'))->format('Y-m-d');

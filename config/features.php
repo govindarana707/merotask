@@ -5,4 +5,5 @@ declare(strict_types=1);
 return [
     'application_data' => true,
     'automatic_sync' => false,
+    'break_mode' => true,
 ];

@@ -7,17 +7,18 @@ if ($applicationDataEnabled) {
 }
 $date = $today->format('Y-m-d');
 $matches = static fn (array $task, string $key): bool => match ($key) {
-    'today' => $task['status'] !== 'missed' && $task['due_date'] === $date,
-    'upcoming' => !in_array($task['status'],['completed','missed'],true) && $task['due_date'] > $date,
+    'today' => !in_array($task['status'],['missed','suspended'],true) && $task['due_date'] === $date,
+    'upcoming' => !in_array($task['status'],['completed','missed','suspended'],true) && $task['due_date'] > $date,
     'overdue' => task_is_overdue($task,$today),
     'completed' => $task['status'] === 'completed',
     'pending' => $task['status'] === 'pending' && $task['due_date'] >= $date,
     'in_progress' => $task['status'] === 'in_progress',
     'missed' => $task['status'] === 'missed',
-    default => $task['status'] !== 'missed',
+    'suspended' => $task['status'] === 'suspended',
+    default => !in_array($task['status'],['missed','suspended'],true),
 };
 $count = static fn (string $key): int => count(array_filter($tasks, static fn ($task) => $matches($task, $key)));
-$tabs = ['all'=>'All Tasks', 'today'=>'Today', 'upcoming'=>'Upcoming', 'completed'=>'Completed', 'overdue'=>'Overdue', 'missed'=>'Missed Habits'];
+$tabs = ['all'=>'All Tasks', 'today'=>'Today', 'upcoming'=>'Upcoming', 'completed'=>'Completed', 'overdue'=>'Overdue', 'missed'=>'Missed Habits', 'suspended'=>'Suspended Habits'];
 $pageTitle = 'Tasks - MeroTask';
 $tasksScriptVersion = filemtime(dirname(__DIR__, 2) . '/public/assets/js/tasks.js');
 $taskImportScriptVersion = filemtime(dirname(__DIR__, 2) . '/public/assets/js/task-import.js');
@@ -52,7 +53,7 @@ $pageScripts = ["js/action-loading.js?v={$actionLoadingScriptVersion}", 'js/cate
     <div class="management-tabs" role="group" aria-label="Task views"><?php foreach ($tabs as $key=>$label): ?><button type="button" data-tab="<?= e($key) ?>" aria-pressed="<?= $key === 'all' ? 'true' : 'false' ?>"><?= e($label) ?> (<span><?= e($count($key)) ?></span>)</button><?php endforeach; ?></div>
     <p class="management-feedback" id="management-feedback" role="status"></p>
     <section class="management-panel" aria-label="Tasks list">
-        <table class="management-table"><caption class="visually-hidden">Sample task management list</caption><thead><tr><th scope="col">Task</th><th scope="col">Due Date</th><th scope="col">Priority</th><th scope="col">LP (Reward/Penalty)</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead><tbody id="management-list"><?php foreach (array_slice(array_values(array_filter($tasks,static fn($task)=>$task['status']!=='missed')),0,4) as $task) include __DIR__ . '/partials/management-task-row.php'; ?></tbody></table>
+        <table class="management-table"><caption class="visually-hidden">Sample task management list</caption><thead><tr><th scope="col">Task</th><th scope="col">Due Date</th><th scope="col">Priority</th><th scope="col">LP (Reward/Penalty)</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead><tbody id="management-list"><?php foreach (array_slice(array_values(array_filter($tasks,static fn($task)=>!in_array($task['status'],['missed','suspended'],true))),0,4) as $task) include __DIR__ . '/partials/management-task-row.php'; ?></tbody></table>
         <p class="management-empty" id="management-empty" hidden></p>
         <div class="management-footer"><p id="management-count" role="status">Showing <?= e(min(4,$count('all'))) ?> of <?= e($count('all')) ?> tasks</p><nav id="management-pages" aria-label="Task pagination"></nav></div>
     </section>

@@ -1,10 +1,20 @@
 <?php
 $pageTitle = 'Settings - MeroTask';
 $pageStyles = ['css/category-select.css', 'css/settings.css'];
-$pageScripts = ['js/category-select.js', 'js/settings.js'];
+$pageScripts = ['js/category-select.js', 'js/settings.js', 'js/action-loading.js', 'vendor/sweetalert2/11.26.27/dist/sweetalert2.all.min.js', 'js/confirmation-dialog.js', 'js/break-mode.js'];
+$pageStyles = array_merge($pageStyles,['css/action-loading.css','vendor/sweetalert2/11.26.27/dist/sweetalert2.min.css']);
+$breakModeEnabled=!empty($applicationDataEnabled)&&!empty($features['break_mode']);
+$breakSnapshot=['periods'=>[],'server_now'=>gmdate(DATE_ATOM)];
+$breakError=$breakModeEnabled?'':'Break Mode is not ready to activate yet.';
+if($breakModeEnabled){
+    require_once dirname(__DIR__).'/Support/BreakPeriods.php';
+    try{$breakSnapshot=(new \MeroTask\Support\BreakPeriods($supabaseClient,$currentUser))->snapshot();}
+    catch(Throwable){$breakModeEnabled=false;$breakError='Unable to load Break Mode. Reload and try again.';}
+}
 $sections = [
     'profile' => ['Profile', 'user', 'Manage your display name, email and profile photo preview.'],
     'general' => ['General', 'settings', 'Choose your preferred date and calendar settings.'],
+    'break-mode' => ['Break Mode', 'pause', 'Temporarily suspend recurring habits and keep your break history.'],
     'tasks' => ['Task Preferences', 'tasks', 'Choose defaults for new tasks.'],
     'loyalty' => ['Loyalty Points', 'coins', 'Set suggested reward and penalty values for new tasks.'],
     'notifications' => ['Notifications', 'clock', 'Choose which reminders you would like to receive.'],
@@ -24,7 +34,7 @@ $selectField = static function (string $id, string $label, array $options, strin
 <?php include __DIR__ . '/partials/top-navigation.php'; ?>
 <main class="page-shell settings-page" id="main-content">
     <header class="settings-heading"><h1 class="page-title">Settings</h1><p>Manage your MeroTask preferences.</p></header>
-    <p class="settings-notice" role="note"><?= svg_icon('info') ?><span>Preview only. Changes stay on this page until you leave or reload. Account updates and backend operations are not connected.</span></p>
+    <p class="settings-notice" role="note"><?= svg_icon('info') ?><span>Preference sections are previews. Break Mode has its own availability and save controls below.</span></p>
     <div class="settings-layout">
         <nav class="settings-navigation" aria-label="Settings sections">
             <?php foreach ($sections as $key => [$label, $icon, $description]): ?>
@@ -35,7 +45,9 @@ $selectField = static function (string $id, string $label, array $options, strin
             <?php foreach ($sections as $key => [$label, $icon, $description]): ?>
             <section class="settings-panel" id="settings-<?= e($key) ?>" aria-labelledby="settings-title-<?= e($key) ?>"<?= $key !== 'profile' ? ' hidden' : '' ?>>
                 <header class="settings-panel-heading"><div><h2 id="settings-title-<?= e($key) ?>" tabindex="-1"><?= e($label) ?></h2><p><?= e($description) ?></p></div><span class="settings-dirty" data-dirty-label hidden>Unsaved changes</span></header>
-                <?php if (!in_array($key, ['security', 'backup', 'about'], true)): ?>
+                <?php if ($key === 'break-mode'): ?>
+                    <?php include __DIR__.'/partials/break-mode.php'; ?>
+                <?php elseif (!in_array($key, ['security', 'backup', 'about'], true)): ?>
                 <form class="settings-form" method="dialog" data-settings-form="<?= e($key) ?>">
                     <?php switch ($key): case 'profile': ?>
                     <div class="settings-photo"><span class="profile-trigger__avatar settings-avatar" id="settings-avatar"><span id="settings-initial">G</span><img id="settings-photo-preview" alt="Selected profile photo preview" hidden></span><div class="settings-photo-fields"><label for="settings-photo">Profile photo preview</label><input class="add-task-form__control" id="settings-photo" type="file" accept="image/jpeg,image/png,image/webp"><button class="button button--neutral" type="button" id="settings-remove-photo" hidden>Remove preview</button><small>JPG, PNG or WebP, up to 2 MB. Local preview only; no upload.</small><p id="settings-photo-error" class="settings-error" role="alert" hidden></p></div></div>

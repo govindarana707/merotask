@@ -212,7 +212,7 @@ $categoryIconsByName['Uncategorized'] = 'layers';
 
 $todayTasks = array_values(array_filter(
     $tasks,
-    static fn (array $task): bool => $task['status'] !== 'missed' && $task['due_date'] === $today->format('Y-m-d')
+    static fn (array $task): bool => !in_array($task['status'],['missed','suspended'],true) && $task['due_date'] === $today->format('Y-m-d')
 ));
 $statusOrder = ['in_progress' => 0, 'pending' => 1, 'completed' => 2];
 usort($todayTasks, static fn (array $first, array $second): int => $statusOrder[$first['status']] <=> $statusOrder[$second['status']]);

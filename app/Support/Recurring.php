@@ -47,7 +47,11 @@ final class Recurring
         foreach($this->rows() as $row) {
             if($row['cursor_date']!==null&&$row['cursor_date']>=$this->today)continue;
             $config=Schedule::validate($row['config']);
-            $dates=$row['active']?Schedule::dates($config,$row['cursor_date'],$this->today,$row['generated_count']):[];
+            // The RPC applies the occurrence-count cap after excluding break-covered dates.
+            $candidates=$config;
+            if($candidates['endCondition']==='after_occurrences')$candidates['endCondition']='never';
+            $canGenerate=$row['active']&&($config['endCondition']!=='after_occurrences'||$row['generated_count']<$config['occurrenceCount']);
+            $dates=$canGenerate?Schedule::dates($candidates,$row['cursor_date'],$this->today,$row['generated_count']):[];
             $count=$this->request('POST','/rest/v1/rpc/generate_routine',[
                 'p_id'=>$row['id'],'p_revision'=>$row['revision'],'p_dates'=>$dates,'p_through'=>$this->today,'p_timezone'=>$this->timezone
             ]);

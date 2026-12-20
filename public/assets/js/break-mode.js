@@ -1,0 +1,73 @@
+(() => {
+    'use strict';
+    const root=document.getElementById('break-mode');
+    if(!root)return;
+    const form=document.getElementById('break-form'),mode=document.getElementById('break-mode-start'),start=document.getElementById('break-start');
+    const resume=document.getElementById('break-resume'),indefinite=document.getElementById('break-indefinite'),error=document.getElementById('break-error');
+    const submit=form.querySelector('[type="submit"]'),history=document.getElementById('break-history'),ready=root.dataset.enabled==='true';
+    let snapshot=JSON.parse(document.getElementById('break-seed').textContent),offset=Date.parse(snapshot.server_now)-Date.now(),busy=false;
+    const element=(tag,text,className='')=>{const node=document.createElement(tag);node.textContent=text;node.className=className;return node;};
+    const format=(value,zone)=>new Intl.DateTimeFormat('en-GB',{timeZone:zone,dateStyle:'medium',timeStyle:'short'}).format(new Date(value));
+    function status(period){
+        const now=Date.now()+offset;
+        if(period.cancelled_at)return 'Cancelled';
+        if(period.resumed_at)return 'Resumed';
+        if(period.ends_at&&Date.parse(period.ends_at)<=now)return 'Expired';
+        return Date.parse(period.starts_at)>now?'Scheduled':'Active';
+    }
+    function render(){
+        const active=snapshot.periods.find(period=>status(period)==='Active');
+        document.getElementById('break-status').textContent=active
+            ? 'On break '+(active.ends_at?'until '+format(active.ends_at,active.timezone):'until you resume manually')+'.'
+            : 'No active break.';
+        history.replaceChildren();
+        if(!snapshot.periods.length)history.append(element('p',ready?'No breaks recorded yet.':'Break history will be available when Break Mode is enabled.','settings-hint'));
+        snapshot.periods.forEach(period=>{
+            const state=status(period),row=element('div','','settings-operation'),copy=element('div');
+            const end=period.resumed_at||period.ends_at;
+            copy.append(element('strong',state),element('small',format(period.starts_at,period.timezone)+' — '+(end?format(end,period.timezone):'Until manual resume')+' ('+period.timezone+')'));
+            if(period.reason)copy.append(element('p',period.reason,'break-reason'));
+            if(period.cancelled_at)copy.append(element('small','Cancelled '+format(period.cancelled_at,period.timezone)));
+            row.append(copy);
+            if(ready&&['Active','Scheduled'].includes(state)){
+                const button=element('button',state==='Active'?'Resume':'Cancel','button button--neutral');button.type='button';button.dataset.resumeBreak=period.id;button.dataset.breakState=state;button.disabled=busy;row.append(button);
+            }
+            history.append(row);
+        });
+    }
+    function fields(){
+        const scheduled=mode.value==='scheduled';document.getElementById('break-start-field').hidden=!scheduled;start.disabled=!ready||!scheduled;start.required=scheduled;
+        resume.disabled=!ready||indefinite.checked;resume.required=!indefinite.checked;
+        const date=new Intl.DateTimeFormat('en-CA',{timeZone:root.dataset.timezone,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(Date.now()+offset));
+        const next=(value)=>new Date(Date.parse(value+'T00:00:00Z')+86400000).toISOString().slice(0,10);
+        start.min=next(date);resume.min=scheduled&&start.value?next(start.value):next(date);
+        submit.textContent=scheduled?'Schedule Break':'Start Break';submit.disabled=!ready||busy;
+    }
+    function setSnapshot(value){snapshot=value;offset=Date.parse(value.server_now)-Date.now();render();fields();}
+    function showError(failure){error.textContent=failure.message||'Unable to update break.';error.hidden=false;MeroToast.show(error.textContent,'error');}
+    async function confirm(options){
+        busy=true;
+        try{return (await MeroConfirm.confirm({...options,confirmButtonColor:'#166534'})).isConfirmed;}
+        catch(failure){showError(failure);return false;}
+        finally{busy=false;}
+    }
+    async function mutate(button,label,route,body){
+        const loading=MeroActionLoading.start(button,label);if(!loading)return;
+        busy=true;submit.disabled=true;history.querySelectorAll('button').forEach(node=>{node.disabled=true;});error.hidden=true;
+        try{const result=await MeroApi.post(route,body);setSnapshot(result.data);MeroToast.show('Break updated.','success');MeroApi.emit('break:updated');}
+        catch(failure){showError(failure);}
+        finally{loading.finish();busy=false;render();fields();}
+    }
+    form.addEventListener('submit',async event=>{
+        event.preventDefault();if(!ready||busy||!form.reportValidity())return;
+        const body={mode:mode.value,start_date:mode.value==='scheduled'?start.value:null,resume_date:indefinite.checked?null:resume.value,reason:form.elements.reason.value.trim()};
+        if(!await confirm({title:mode.value==='scheduled'?'Schedule Break?':'Start Break?',text:'Recurring habits on covered dates will be suspended. Earlier missed deadlines still incur penalties. Normal tasks are unaffected.',confirmButtonText:'Confirm break'}))return;
+        await mutate(submit,'Saving break...','breaks/create',body);
+    });
+    history.addEventListener('click',async event=>{
+        const button=event.target.closest('[data-resume-break]');if(!button||busy||!ready)return;
+        if(await confirm({title:button.dataset.breakState==='Scheduled'?'Cancel Scheduled Break?':'Resume Habits?',text:'Covered dates stay suspended. Recurrence continues from the next eligible scheduled date.',confirmButtonText:'Confirm'}))await mutate(button,'Updating...','breaks/resume',{id:button.dataset.resumeBreak});
+    });
+    [mode,start,indefinite].forEach(node=>node.addEventListener('change',fields));
+    fields();render();window.setInterval(()=>{if(!busy&&document.visibilityState==='visible'){render();fields();}},30000);
+})();
