@@ -109,6 +109,23 @@
         }
     }
 
+    let breakClockOffset=0,breakResumePending=false;
+    function updateBreakNotices() {
+        const root=document.getElementById('dashboard-breaks');
+        if(!root)return;
+        const periods=[...root.querySelectorAll('[data-break-period]')];
+        if(!periods.length)return;
+        const now=Date.now()+breakClockOffset;
+        periods.forEach(notice=>{
+            const active=Date.parse(notice.dataset.breakStart)<=now;
+            notice.hidden=Boolean(notice.dataset.breakEnd)&&Date.parse(notice.dataset.breakEnd)<=now;
+            notice.dataset.breakActive=String(active);
+            notice.querySelector('[data-break-heading]').textContent=active?'Break Mode is active':'Upcoming scheduled break';
+            notice.querySelector('[data-resume-system]').hidden=!active;
+        });
+        root.hidden=periods.every(notice=>notice.hidden);
+    }
+
     function updateClock() {
         const now = new Date();
         const parts = hourFormatter.formatToParts(now);
@@ -119,6 +136,7 @@
         clockElement.textContent = clockFormatter.format(now);
         clockElement.dateTime = now.toISOString();
         greetingElement.textContent = greetingFor(hour);
+        updateBreakNotices();
 
         if (currentDate !== activeDate) {
             window.location.reload();
@@ -185,6 +203,8 @@
             });
             const loaded = document.importNode(rendered, true);
             container.replaceWith(loaded);
+            const breakNotices=document.getElementById('dashboard-breaks');
+            breakClockOffset=breakNotices?Date.parse(breakNotices.dataset.serverNow)-Date.now():0;
             setTimeZone(data.timezone);
             const clockBlock = document.querySelector('.clock-block');
             if (clockBlock) {
@@ -296,6 +316,28 @@
         const target = event.target;
 
         if (!(target instanceof Element)) {
+            return;
+        }
+
+        const resumeSystem=target.closest('[data-resume-system]');
+        if(resumeSystem){
+            if(breakResumePending)return;
+            breakResumePending=true;
+            let loading=null;
+            try{
+                const confirmation=await window.MeroConfirm.confirm({title:'Resume System?',text:'Covered habit dates stay suspended. Recurrence continues from the next eligible scheduled date.',confirmButtonText:'Resume System',confirmButtonColor:'#166534'});
+                if(!confirmation.isConfirmed)return;
+                loading=window.MeroActionLoading.start(resumeSystem,'Resuming...');
+                if(!loading)return;
+                await MeroApi.post('breaks/resume',{id:resumeSystem.dataset.resumeSystem});
+                window.MeroToast.show('System resumed successfully.','success');
+                MeroApi.emit('break:updated');
+                await loadDashboardData();
+            }catch(failure){
+                window.MeroToast.show(failure.message||'Unable to resume the system.','error');
+            }finally{
+                loading?.finish();breakResumePending=false;
+            }
             return;
         }
 

@@ -1,0 +1,9 @@
+.dashboard-breaks { display:grid; gap:var(--space-3); margin-bottom:var(--space-5); }
+.dashboard-break-notice { display:flex; align-items:center; justify-content:space-between; gap:var(--space-4); margin:0; padding:var(--space-4) var(--space-5); border:1px solid var(--color-border); border-radius:var(--radius-panel); background:var(--color-surface); }
+.dashboard-break-notice[data-break-active="true"] { background:var(--color-primary-soft); }
+.dashboard-break-copy { min-width:0; overflow-wrap:anywhere; }
+.dashboard-break-copy strong { font-weight:var(--font-weight-semibold); }
+.dashboard-break-copy p { margin:var(--space-1) 0 0; }
+.dashboard-break-dates { color:var(--color-muted); font-size:var(--font-size-meta); }
+.dashboard-break-notice .button { flex-shrink:0; }
+@media(max-width:600px) { .dashboard-break-notice { align-items:flex-start; flex-wrap:wrap; } }

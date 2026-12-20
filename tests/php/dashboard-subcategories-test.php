@@ -46,7 +46,7 @@ try {
     for($i=1;$i<=5;$i++)$request('POST','tasks/save',array_replace($base,['title'=>'Upcoming '.$i,'due_date'=>(new DateTimeImmutable($today))->modify('+'.$i.' days')->format('Y-m-d')]));
     SessionSecurity::start();$_SESSION['_merotask_preferences']=['user_id'=>$user->id,'timezone'=>'Asia/Kathmandu'];
     $transport->paths=[];$data=$request('GET','dashboard/data');
-    dash_sub_assert($transport->paths===['/rest/v1/tasks','/rest/v1/categories','/rest/v1/loyalty_transactions'],'Dashboard added an upstream request.');
+    dash_sub_assert($transport->paths===['/rest/v1/tasks','/rest/v1/categories','/rest/v1/loyalty_transactions','/rest/v1/break_periods'],'Dashboard added an unexpected upstream request.');
     $nested=array_values(array_filter($data['categories'],fn($item)=>$item['id']===$ownParent['id']))[0]['subcategories'];
     dash_sub_assert(count($nested)===2&&!str_contains(json_encode($data['categories']),'Foreign child'),'Nested owner-scoped options failed.');
     dash_sub_assert(!array_key_exists('subcategories',$categories->all()[0]),'Non-Dashboard category payload changed.');
@@ -71,4 +71,4 @@ try {
     }
     $auth->logout();
 }
-echo "Dashboard subcategories passed: nested options without extra upstream requests, ownership, escaped labels, legacy tasks, saves, actions, LP and four-task upcoming limit.\n";
+echo "Dashboard subcategories passed: nested options with expected request count, ownership, escaped labels, legacy tasks, saves, actions, LP and four-task upcoming limit.\n";

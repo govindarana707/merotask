@@ -1,4 +1,5 @@
 <div id="dashboard-data" aria-busy="false">
+        <?php include __DIR__.'/dashboard-break-mode.php'; ?>
         <section class="overview-grid" aria-label="Today's progress and summary">
             <article class="progress-card">
                 <h2 class="overview-title">Today's Progress</h2>

@@ -29,6 +29,17 @@ final class BreakPeriods
         }while(count($rows)===1000);
         return ['periods'=>$all,'server_now'=>gmdate(DATE_ATOM)];
     }
+    /** Only the current and nearest upcoming periods; never transfer Dashboard history. */
+    public function dashboard():array
+    {
+        $rows=$this->request('GET','/rest/v1/break_periods',query:[
+            'select'=>'id,starts_at,ends_at,reason','user_id'=>'eq.'.$this->user->id,
+            'cancelled_at'=>'is.null','resumed_at'=>'is.null','or'=>'(ends_at.is.null,ends_at.gt.'.gmdate(DATE_ATOM).')',
+            'order'=>'starts_at.asc,id.asc','limit'=>2,
+        ]);
+        if(!is_array($rows)||!array_is_list($rows))throw new ApiException('Unable to load break status.','BREAK_UNAVAILABLE',503);
+        return $rows;
+    }
     public function create(array $input):array
     {
         $mode=$input['mode']??null;$start=$input['start_date']??null;$resume=$input['resume_date']??null;$reason=$input['reason']??'';

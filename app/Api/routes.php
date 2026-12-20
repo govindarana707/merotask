@@ -66,7 +66,7 @@ return static function (ApiRouter $router, ?SupabaseHttpClient $supabase = null)
             return ApiResponse::success($operation==='save' ? ['subcategory'=>$service->save($request->body)] : $service->delete($request->body));
         });
     }
-    $router->register('GET', 'dashboard/data', static function (ApiRequest $request) use ($client): ApiResponse {
+    $router->register('GET', 'dashboard/data', static function (ApiRequest $request) use ($client,$features): ApiResponse {
         require_once dirname(__DIR__) . '/Support/Tasks.php';
         require_once dirname(__DIR__) . '/Support/Categories.php';
         require_once dirname(__DIR__) . '/Support/Loyalty.php';
@@ -91,6 +91,13 @@ return static function (ApiRouter $router, ?SupabaseHttpClient $supabase = null)
                 'DASHBOARD_UNAVAILABLE',
                 503
             );
+        }
+
+        $dashboardBreaks=[];$dashboardBreakError=false;
+        if(!empty($features['break_mode'])){
+            require_once dirname(__DIR__).'/Support/BreakPeriods.php';
+            try{$dashboardBreaks=(new \MeroTask\Support\BreakPeriods($supabaseClient,$user))->dashboard();}
+            catch(\MeroTask\Support\ApiException){$dashboardBreakError=true;}
         }
 
         // Reopen only after upstream reads finish. Confirm logout/session invalidation won any race,

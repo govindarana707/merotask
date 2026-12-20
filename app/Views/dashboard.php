@@ -7,7 +7,7 @@ $actionLoadingStyleVersion = filemtime(dirname(__DIR__, 2) . '/public/assets/css
 $sweetAlertVersion = '11.26.27';
 $sweetAlertAssets = 'vendor/sweetalert2/' . $sweetAlertVersion . '/dist/';
 $pageScripts = ["js/action-loading.js?v={$actionLoadingScriptVersion}", 'js/category-select.js', $sweetAlertAssets . 'sweetalert2.all.min.js', 'js/confirmation-dialog.js', 'js/dashboard.js'];
-$pageStyles = ['css/category-select.css', $sweetAlertAssets . 'sweetalert2.min.css', "css/action-loading.css?v={$actionLoadingStyleVersion}"];
+$pageStyles = ['css/category-select.css', 'css/dashboard-break-mode.css', $sweetAlertAssets . 'sweetalert2.min.css', "css/action-loading.css?v={$actionLoadingStyleVersion}"];
 include __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'document-head.php';
 ?>
 <body>
