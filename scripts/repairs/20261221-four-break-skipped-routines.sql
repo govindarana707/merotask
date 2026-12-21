@@ -15,10 +15,13 @@ begin
  ('cd8b5413-2847-41ba-b33f-0262e07985ad'::uuid,4))
  update public.routines r set break_retry_date=day,break_retry_revision=r.revision
  from targets t where r.id=t.id and r.revision=t.revision
- and r.user_id='5d82dd5e-029f-4dfc-b726-1bb54769f8c2' and r.active and r.cursor_date=day
+ and r.user_id='5d82dd5e-029f-4dfc-b726-1bb54769f8c2' and r.active and r.cursor_date=day and r.generated_count=6
+ and coalesce((select timezone from public.user_settings where user_id=r.user_id),'Asia/Kathmandu')='Asia/Kathmandu'
  and r.config->>'frequency'='daily' and r.config->>'endCondition'='never'
  and nullif(r.config->>'dueTime','') is null and (r.config->>'startDate')::date<=day
  and not exists(select 1 from public.tasks x where x.user_id=r.user_id and x.source_routine_id=r.id and x.scheduled_date=day)
+ and not exists(select 1 from public.break_periods b where b.user_id=r.user_id and b.cancelled_at is null
+     and b.starts_at<=now() and coalesce(least(b.ends_at,b.resumed_at),'infinity'::timestamptz)>now())
  and exists(select 1 from public.break_periods b where b.user_id=r.user_id and b.cancelled_at is null
      and b.starts_at<((day+1)::timestamp at time zone 'Asia/Kathmandu')
      and coalesce(least(b.ends_at,b.resumed_at),'infinity'::timestamptz)>day::timestamp at time zone 'Asia/Kathmandu'

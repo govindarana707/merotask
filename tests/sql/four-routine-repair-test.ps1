@@ -19,3 +19,15 @@ select 'Passed: exact four-routine repair, unique tasks, unchanged cursor, corre
 '@
 ($fixture+$repair+$verify) | docker exec -i supabase_db_merotask-local psql -U postgres -d postgres -v ON_ERROR_STOP=1 -q
 if($LASTEXITCODE -ne 0){throw 'Local four-routine repair regression failed.'}
+foreach($case in @(
+    "insert into public.break_periods(user_id,starts_at,timezone) values('5d82dd5e-029f-4dfc-b726-1bb54769f8c2',now(),'Asia/Kathmandu');",
+    "insert into public.user_settings(user_id,timezone) values('5d82dd5e-029f-4dfc-b726-1bb54769f8c2','UTC');",
+    "update public.routines set generated_count=7 where id='d23cf43e-d0ec-452f-bb08-2bab01f2be91';"
+)) {
+    # ON_ERROR_STOP closes the connection and rolls back the entire disposable fixture transaction.
+    $output=($fixture+$case+"`n"+$repair) | docker exec -i supabase_db_merotask-local psql -U postgres -d postgres -v ON_ERROR_STOP=1 -q 2>&1
+    if($LASTEXITCODE -eq 0 -or ($output -join "`n") -notmatch 'Expected all four unchanged missing routines') {
+        throw 'Repair did not reject changed hosted eligibility.'
+    }
+}
+Write-Output 'Passed: repair aborts on an active break, changed timezone or changed generated count; all fixtures rolled back.'
