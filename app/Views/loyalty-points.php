@@ -15,7 +15,7 @@ include __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'docu
         </section>
 
         <p class="loyalty-data-note" role="note">
-            Earn points by completing tasks on time. Missed deadlines incur one penalty per task. Balances may be negative.
+            Earn points by completing tasks on time. Penalties are settled once per task and cannot reduce your balance below -100 LP. A 0 LP penalty is already settled.
         </p>
 
         <section class="loyalty-overview" aria-label="Loyalty Points totals">
@@ -63,7 +63,7 @@ include __DIR__ . DIRECTORY_SEPARATOR . 'partials' . DIRECTORY_SEPARATOR . 'docu
                             <?php
                             $transactionType = $transaction['type'];
 
-                            if ($transactionType !== 'earned' && $transactionType !== 'deducted') {
+                            if (!in_array($transactionType,['earned','deducted','adjustment'],true)) {
                                 throw new UnexpectedValueException('Unknown loyalty transaction type.');
                             }
                             ?>

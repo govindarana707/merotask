@@ -1472,6 +1472,10 @@ textarea.add-task-form__control {
   overflow-wrap: anywhere;
 }
 
+.loyalty-table__points--adjustment {
+  color: var(--color-muted);
+}
+
 .loyalty-table__points--earned {
   color: var(--color-completed);
   font-weight: 500;

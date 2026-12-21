@@ -86,8 +86,9 @@ final class Reports
             $columns=[$type==='monthly'?'Category':'Routine','Completed','Planned'];if($suspended>0)$columns[]='Suspended';$rows=[];
             foreach($groups as $name=>[$done,$total,$paused]){$row=[$name,$done,$total];if($suspended>0)$row[]=$paused;$rows[]=$row;}
         } elseif($type==='loyalty') {
-            $earned=0;$penalty=0;$spent=0;foreach($entries as $entry){if($entry['kind']==='reward')$earned+=(int)$entry['points'];elseif($entry['kind']==='penalty')$penalty-=(int)$entry['points'];else$spent-=(int)$entry['points'];}
+            $earned=0;$penalty=0;$spent=0;$adjustments=0;foreach($entries as $entry){if($entry['kind']==='reward')$earned+=(int)$entry['points'];elseif($entry['kind']==='penalty')$penalty-=(int)$entry['points'];elseif($entry['kind']==='adjustment')$adjustments+=(int)$entry['points'];else$spent-=(int)$entry['points'];}
             $metrics=[['Earned',$earned.' LP'],['Penalties',$penalty.' LP'],['Redeemed',$spent.' LP'],['Net LP',$net.' LP']];
+            if($adjustments!==0)$metrics[]=['Adjustments',$adjustments.' LP'];
             $columns=['Activity','Kind','Points','Recorded'];$rows=array_map(static fn($row)=>[$row['task_name'],$row['kind'],$row['points'],
                 (new \DateTimeImmutable($row['created_at']))->setTimezone(new \DateTimeZone($timezone))->format('Y-m-d H:i')],array_reverse($entries));
         }

@@ -57,8 +57,8 @@ final class Loyalty
         $balance=0;$earned=0;$deducted=0;$transactions=[];
         foreach($all as $row) {
             $points=(int)$row['points'];$balance+=$points;
-            $earned+=max(0,$points);$deducted+=max(0,-$points);
-            $transactions[]=$row+['type'=>$row['kind']==='reward'?'earned':'deducted','balance_after'=>$balance];
+            if($row['kind']!=='adjustment'){$earned+=max(0,$points);$deducted+=max(0,-$points);}
+            $transactions[]=$row+['type'=>$row['kind']==='adjustment'?'adjustment':($row['kind']==='reward'?'earned':'deducted'),'balance_after'=>$balance];
         }
         return ['balance'=>$balance,'earned'=>$earned,'deducted'=>$deducted,'count'=>count($transactions),'transactions'=>array_reverse($transactions)];
     }
