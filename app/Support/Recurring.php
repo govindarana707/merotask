@@ -25,7 +25,8 @@ final class Recurring
 
     private function rows():array
     {
-        $rows=$this->request('GET','/rest/v1/routines',query:['select'=>'id,config,active,cursor_date,generated_count,revision,category_id,subcategory_id,categories(name),subcategories(name)',
+        // Optional retry fields arrive with the forward migration; keep older schemas readable pending deployment.
+        $rows=$this->request('GET','/rest/v1/routines',query:['select'=>'*,categories(name),subcategories(name)',
             'user_id'=>'eq.'.$this->user->id,'order'=>'created_at.asc','limit'=>1000]);
         if(!is_array($rows)||!array_is_list($rows))throw new ApiException('Unable to load routines.','ROUTINE_UNAVAILABLE',503);
         return $rows;
@@ -45,13 +46,16 @@ final class Recurring
     {
         $generated=0;
         foreach($this->rows() as $row) {
-            if($row['cursor_date']!==null&&$row['cursor_date']>=$this->today)continue;
+            $retry=($row['break_retry_date']??null)===$this->today
+                &&($row['break_retry_revision']??null)===$row['revision'];
+            if($row['cursor_date']!==null&&$row['cursor_date']>=$this->today&&!$retry)continue;
             $config=Schedule::validate($row['config']);
             // The RPC applies the occurrence-count cap after excluding break-covered dates.
             $candidates=$config;
             if($candidates['endCondition']==='after_occurrences')$candidates['endCondition']='never';
             $canGenerate=$row['active']&&($config['endCondition']!=='after_occurrences'||$row['generated_count']<$config['occurrenceCount']);
-            $dates=$canGenerate?Schedule::dates($candidates,$row['cursor_date'],$this->today,$row['generated_count']):[];
+            $candidateCursor=$retry?(new \DateTimeImmutable($this->today))->modify('-1 day')->format('Y-m-d'):$row['cursor_date'];
+            $dates=$canGenerate?Schedule::dates($candidates,$candidateCursor,$this->today,$row['generated_count']):[];
             $count=$this->request('POST','/rest/v1/rpc/generate_routine',[
                 'p_id'=>$row['id'],'p_revision'=>$row['revision'],'p_dates'=>$dates,'p_through'=>$this->today,'p_timezone'=>$this->timezone
             ]);

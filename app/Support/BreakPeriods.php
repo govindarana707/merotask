@@ -54,6 +54,8 @@ final class BreakPeriods
     {
         if(!Uuid::isValid($input['id']??null))throw ApiException::validation(['id'=>'Choose a break.']);
         $this->request('POST','/rest/v1/rpc/resume_break',['p_id'=>$input['id']]);
+        require_once __DIR__.'/Recurring.php';
+        (new Recurring($this->client,$this->user))->sync();
         return $this->snapshot();
     }
 }

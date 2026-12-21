@@ -4,11 +4,15 @@ create temporary table reactivation_check on commit drop as select gen_random_uu
 grant select on reactivation_check to authenticated;
 insert into auth.users(id,email) select owner_a,'resume-check-'||owner_a||'@example.invalid' from reactivation_check union all select owner_b,'resume-check-'||owner_b||'@example.invalid' from reactivation_check;
 insert into public.break_periods(id,user_id,starts_at,ends_at,timezone)
-select expired_break,owner_a,now()-interval '2 hours',now()-interval '1 hour','Asia/Kathmandu' from reactivation_check;
+select expired_break,owner_a,now()-interval '2 hours',now()+interval '1 hour','Asia/Kathmandu' from reactivation_check;
 -- This fixture may cross midnight; use UTC for a separate historical scheduled date below.
 insert into public.break_periods(user_id,starts_at,ends_at,timezone)
 select owner_a,(((now() at time zone 'Asia/Kathmandu')::date-2)::timestamp at time zone 'Asia/Kathmandu'),
 (((now() at time zone 'Asia/Kathmandu')::date-1)::timestamp at time zone 'Asia/Kathmandu'),'Asia/Kathmandu' from reactivation_check;
+create function pg_temp.expire_fixture_break() returns void language sql security definer set search_path='' as $$
+ update public.break_periods set ends_at=now()-interval '1 hour'
+ where id=(select expired_break from pg_temp.reactivation_check);
+$$;
 select set_config('request.jwt.claim.sub',owner_a::text,true) from reactivation_check;
 set local role authenticated;
 do $$
@@ -24,6 +28,7 @@ begin
  values(f.owner_a,'Deadline inside break',day,day,now()-interval '90 minutes',gen_random_uuid(),19) returning id into expired;
  insert into public.tasks(user_id,title,due_date,scheduled_date,source_routine_id,failure_penalty)
  values(f.owner_a,'Historical suspended',day-2,day-2,gen_random_uuid(),23) returning id into historical;
+ perform pg_temp.expire_fixture_break();
  select to_jsonb(t) into expired_row from public.tasks t where id=expired;
  select to_jsonb(t) into history_row from public.tasks t where id=historical;
  perform public.sync_loyalty();

@@ -46,8 +46,15 @@ try{
     $normalToday=$find($tasks->save(['title'=>'Normal during break','due_date'=>$today,'completion_reward'=>2]),'Normal during break');
     $tasks->status(['id'=>$normalToday['id'],'revision'=>$normalToday['revision'],'status'=>'completed']);
     break_assert($loyalty->balance()===-2,'Normal tasks stopped awarding their configured reward.');
+    // No task exists yet: generation must retain today's retry across Break Mode.
+    $missing=$client->request('POST','/rest/v1/routines',['user_id'=>$user->id,'config'=>Schedule::validate([
+        'name'=>'Missing during break','frequency'=>'daily','startDate'=>$today,'completionReward'=>4]),'active'=>true],$tokens->accessToken())->data[0];
+    break_assert($routines->sync()===0,'Generated a missing occurrence during break.');
+    break_assert(!array_filter($tasks->all(),fn($task)=>$task['source_routine_id']===$missing['id']),'Missing occurrence appeared during break.');
     $resumed=$breaks->resume(['id'=>$active['id']]);$period=array_values(array_filter($resumed['periods'],fn($row)=>$row['id']===$active['id']))[0];
     break_assert($period['resumed_at']!==null&&$period['reason']==='Rest <private>','Manual resume removed history.');
+    $recovered=$find($tasks->all(),'Missing during break');
+    break_assert($recovered['status']==='pending'&&$recovered['scheduled_date']===$today&&$recovered['break_id']===null,'Resume did not generate missing same-day occurrence.');
     $routines->sync();$loyalty->sync();$ids=array_column($tasks->all(),'id');$ledger=$loyalty->snapshot()['transactions'];
     $routines->sync();$loyalty->sync();break_assert(array_column($tasks->all(),'id')===$ids&&$loyalty->snapshot()['transactions']===$ledger,'Resume/repeated sync duplicated tasks or LP events.');
     $next=array_values(array_filter($routines->all(),fn($row)=>$row['id']===$routine['id']))[0]['nextOccurrence'];break_assert($next===$day->modify('+1 day')->format('Y-m-d'),'Normal next schedule changed.');
